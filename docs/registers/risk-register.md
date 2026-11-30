@@ -22,3 +22,4 @@ Likelihood (L) and impact (I): H / M / L.
 | RISK-010 | IP / licensing exposure (Laws text, real players, competitions, branding) | M | H | REQ-045; paraphrase-only policy; naming review at each gate | Claude | Open |
 | RISK-011 | Integrated-GPU performance conflicts with "modern graphics" expectations | H | M | Founder agrees visual targets with reference images at G4 | Founder | Open |
 | RISK-012 | Documents live only in the Claude Project until a repository exists | L | M | Repository adopted as single source of truth (D-004) | Founder / Claude | Closed 2026-11-30 |
+| RISK-013 | Secondary or summary sources (including the MCC change summary and automated summaries) mis-state Law clauses; errors propagate into the rules engine | M | H | K3 statements drafted only from primary text (CM-012 §3a); clause-by-clause V1 check; V2 independent review before merge | Claude | Open (materialised in WP-02 v0.1; mitigated in v0.2) |

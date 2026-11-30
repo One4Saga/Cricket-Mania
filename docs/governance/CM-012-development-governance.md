@@ -50,6 +50,22 @@ K1–K3 describe the world. K4–K6 are our proposals and always need a decision
 
 **Confidence** (for numeric parameters): `high` (regulation or peer-reviewed measurement) · `medium` (multiple consistent secondary sources) · `low` (single secondary source or expert estimate) · `pending` (not yet researched).
 
+### 3a. Verification levels (added 2026-11-30, review 01 §3)
+
+The evidence label states **what kind of support** a statement has. The verification level states **how far that support has been checked**. Every K1–K3 statement carries both.
+
+| Level | Meaning |
+|---|---|
+| V0 | Primary-source extraction: read or summarised from the source, not yet checked line by line |
+| V1 | Internally verified: the Lead Engineer checked the statement and its clause or page reference against the primary source text |
+| V2 | Independently verified: a second reviewer (ChatGPT or another qualified reviewer) checked it against the primary source |
+| V3 | Founder approved |
+
+Rules:
+- Nothing is described as independently verified below V2.
+- K3 Law statements are drafted from the primary Law text only, never from secondary summaries (RISK-013).
+- A failed or unavailable automated review leaves the level unchanged and is never evidence of correctness.
+
 **Conventional cricket beliefs** (e.g. "cloud cover helps swing") are recorded as K1 + HYPOTHESIS or DISPUTED until scientific evidence supports or rejects them.
 
 ## 4. Identifier conventions

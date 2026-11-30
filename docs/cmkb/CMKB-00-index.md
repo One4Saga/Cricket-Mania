@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Structure only (v0.1) |
+| Status | v0.2 — Laws Register started (WP-02) |
 | Maintainer | Claude (Lead Engineer) |
 | Updated | 2026-11-30 |
 
@@ -12,7 +12,7 @@ The CMKB is the authoritative, source-traceable record of cricket knowledge for 
 
 | ID | Domain | File | Depth | WP | Status |
 |---|---|---|---|---|---|
-| CMKB-01 | Laws and Regulations | `docs/cmkb/CMKB-01-laws.md` + `docs/cmkb/laws-register.md` | D3/D2 | WP-02, WP-10 | Not started |
+| CMKB-01 | Laws and Regulations | `docs/cmkb/CMKB-01-laws.md` + `docs/cmkb/laws-register.md` | D3/D2 | WP-02, WP-10 | Laws Register v0.2 (V1, internally verified against SRC-008) + 44 validation scenarios; V2 review pending |
 | CMKB-02 | Bowling | `docs/cmkb/CMKB-02-bowling.md` | D3 | WP-06 | Not started |
 | CMKB-03 | Batting | `docs/cmkb/CMKB-03-batting.md` | D3 | WP-07 | Not started |
 | CMKB-04 | Fielding | `docs/cmkb/CMKB-04-fielding.md` | D2 | WP-08 | Not started |

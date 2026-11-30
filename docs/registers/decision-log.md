@@ -19,6 +19,8 @@ Statuses: `Approved` · `Proposed` · `Superseded` · `Rejected`. Each decision 
 | D-007 | 2026-11-30 | Gate amendments: G2 includes a determinism and networking spike; Founder playtests at G5–G8; minimum-hardware measurement from G3; G0 time-boxed. | Original CM-000 sequence (as listed in Directive §11) | Proposed (see Q-005) |
 | D-008 | 2026-11-30 | G0 covers all 12 CMKB domains with the full 15-section template, at graded depth (D3/D2/D1) by simulation impact. | Equal full depth for all domains; Tier A only | Proposed |
 | D-009 | 2026-11-30 | Acquire a physical N150 test device before G3 starts (e.g. a GMKtec NucBox G3 Plus, 8 GB configuration). | Wait until G11; rely on DTM-1 calibration | Proposed |
+| D-010 | 2026-11-30 | No physics or modelling approach (analytical, event-based or physics-based) is committed in G0. Options are recorded in Laws Register §8 and compared by experiment at G2/G3 against RH-1, determinism and adjudication accuracy. | Rigid-body wicket model (v0.1 proposal, withdrawn) | Proposed |
+| D-011 | 2026-11-30 | Event-based adjudication (RN-001) is a candidate rules-engine approach, to be compared with the state-machine, snapshot and hybrid options in a G2 experiment. Not selected. | Select now; ignore | Proposed |
 
 ## Founder approvals
 
