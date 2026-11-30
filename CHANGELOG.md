@@ -2,6 +2,11 @@
 
 All notable changes to Cricket Mania are recorded here. Dates are UTC+2 (Gaborone).
 
+## 2026-11-30 — CMKB-12 Formats and Competition Regulations v0.1 (G0 · WP-15 part 1)
+
+### Added
+- `docs/cmkb/CMKB-12-formats.md`: men's ODI/T20I matrix (quotas, overs-per-hour, minimum overs, powerplays, free hit, over-rate clock, ties, points, tie-breaks); Super Over procedure including repeats; NRR with its DLS adjustments; reserve day; an internal ODI inconsistency (Appendix G 5 overs vs 13.7.2.2.3 20 overs) with simulation assumption SA-F-01; the REQ-069 layer mapping; VS-X-001–009.
+
 ## 2026-11-30 — Umpiring, DRS and scoring v0.2 (review 04)
 
 ### Changed
