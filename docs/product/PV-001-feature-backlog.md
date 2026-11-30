@@ -2,11 +2,29 @@
 
 | Field | Value |
 |---|---|
-| Status | DRAFT v0.1 — **classifications are proposals for Founder approval** |
+| Status | DRAFT v0.2 — **classifications are proposals for Founder approval** |
 | Governing principle | **CM-000M Gameplay First** (D-019): research comprehensively, simulate selectively, prioritise gameplay |
 | Inputs | CM-000G (geography and environment), CM-000H (ground geometry), CM-000I (broadcasting and replays), CM-000J (Test cricket), CM-000K (career and manager modes), CM-000L-a/b (championships), CM-000N (gameplay completeness) |
 | Canonical for | Product directions and feature classification. Research facts stay in the CMKB; requirements stay in the Requirements Register |
-| Updated | 2026-11-30 |
+| Updated | 2026-12-01 |
+
+## 0. Product directions at a glance (Founder summary, 2026-12-01)
+
+| Area | Product direction | Canonical home | Proposed class / phase |
+|---|---|---|---|
+| Product philosophy | Gameplay first; authenticity inspired by simulation, not a simulator | CM-000M; D-019 | Governs everything |
+| Geography | Regional and venue-specific playing conditions, from physics, never nationality | CMKB-07 (WP-09); REQ-076 | **E** (a few profiles) → B (catalogue) |
+| Ground geometry | Variable dimensions and asymmetric boundaries; rope set per match | CMKB-07; EXP-002 | **B** (in the first release if affordable) |
+| Bowling physics | Reverse swing, seam, drift, dip, turn and bounce from one compact parameter set | CMKB-08 (WP-04/05/06); EXP-001 | **E** |
+| Presentation | Cinematic broadcasting, commentary and replays reconstructed from authoritative events | PV-001 §3; REQ-074/078 | B (replays, director, graphics) · O (commentary) · post-G0 design |
+| Test cricket | Sessions, atmosphere, nerves, pressure and temperament — pressure on the human, never hidden manipulation | CM-000J; REQ-077 | B → D for the MVP; post-G0 design |
+| International tours | Home and away experiences through conditions and adaptation | CM-000J/K; CMKB-07 | D (needs a career or series layer) |
+| Career Mode | Individual cricketing progression that complements skill | CM-000K | D |
+| Manager Mode | Team development and management without micromanagement | CM-000K | D |
+| International championships | Five original championship concepts on one configurable competition system | CM-000L-a/b; CMKB-12 | D (structure) · O (presentation) |
+| Cricket ecosystem | Persistent calendars, rankings, records and qualification pathways | CM-000K/L | D |
+
+**Reading the classes:** E/B items shape the first prototypes and the architecture evaluation (G2). D items are recorded product directions. Their design happens after the core game is playable. They are kept in mind architecturally, so the core does not rule them out (e.g. event logs that support replays, competition rules as data), but they are not built early.
 
 ## 1. Why this document exists (Lead Engineer recommendation)
 

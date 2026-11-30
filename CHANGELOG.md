@@ -2,6 +2,12 @@
 
 All notable changes to Cricket Mania are recorded here. Dates are UTC+2 (Gaborone).
 
+## 2026-12-01 — Product directions summary; G0 exit proposal
+
+### Added
+- PV-001 v0.2 §0: product directions at a glance (Founder summary table), mapped to canonical homes and proposed classes.
+- `docs/research/G0-exit-proposal.md`: "sufficient for prototypes" G0 exit criteria and the first playable research harnesses EXP-003 to EXP-006 (Founder decision required).
+
 ## 2026-11-30 — Gameplay First and product-vision directives (CM-000G–N)
 
 ### Added
