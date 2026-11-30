@@ -2,6 +2,15 @@
 
 All notable changes to Cricket Mania are recorded here. Dates are UTC+2 (Gaborone).
 
+## 2026-11-30 — Laws Register v0.1 (G0 · WP-02 part 1)
+
+### Added
+- `docs/cmkb/laws-register.md`: index of all 42 Laws (2026 edition), with relevance, depth and 2026 changes; full paraphrased entries for Laws 17–23, 29–40, 24.2.1 and 25.8; Laws 4–8 dimensions (TOON); dismissal matrix; simulation-relevant 2026 changes; open items.
+- SRC-008 (MCC Laws 4th Edition full text).
+
+### Changed
+- CMKB-00 index status; SRC-002 marked as read.
+
 ## 2026-11-30 — Repository established (G0 · WP-01)
 
 ### Added
