@@ -2,6 +2,11 @@
 
 All notable changes to Cricket Mania are recorded here. Dates are UTC+2 (Gaborone).
 
+## 2026-11-30 — GOV-009 and GOV-010
+
+### Changed
+- CM-012 §3b: R2 sample size n = min(N, max(10, ⌈0.2N⌉)) (GOV-009); risk class may be set per section, parameter or statement, and documents with any R1 content are never R2 as a whole (GOV-010).
+
 ## 2026-11-30 — Governance review (GOV-001–GOV-008) and D-015 refinement
 
 ### Changed

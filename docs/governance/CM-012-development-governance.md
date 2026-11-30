@@ -73,13 +73,14 @@ Independent verification is proportionate to the consequence of an error.
 | Risk class | Scope | Independent verification required |
 |---|---|---|
 | **R1 — Critical** | Laws and playing conditions; dismissal, umpiring and review (DRS) decisions; scoring and attribution; critical physical models and the parameters they use; competitive integrity; any requirement that materially affects the product | **Exhaustive V2:** every statement checked against the primary source |
-| **R2 — Descriptive** | Background or descriptive knowledge not used directly as a rule, parameter or requirement (e.g. history, terminology, typical equipment ranges used only for context) | **Sampled V2:** a recorded random sample of at least 20% of statements, or 10 statements, whichever is larger, plus **targeted** checks on anything that later becomes a simulation parameter (it is then reclassified as R1) |
+| **R2 — Descriptive** | Background or descriptive knowledge not used directly as a rule, parameter or requirement (e.g. history, terminology, typical equipment ranges used only for context) | **Sampled V2:** a recorded random sample of size **n = min(N, max(10, ⌈0.20 × N⌉))**, where N is the number of eligible R2 statements (so sets of 10 or fewer are reviewed in full). Plus **targeted** checks on anything that later becomes a simulation parameter (it is then reclassified as R1) (GOV-009) |
 
 Rules:
 - Every factual statement still has supporting evidence (§3), whatever its class.
 - A sampled review is recorded as **V2-sampled (n of N)** and is never presented as exhaustive.
 - If a sample finds any material error, the whole set is reviewed exhaustively.
-- Each document states its risk class. When in doubt, use R1.
+- Risk class may be assigned at **document, section, parameter or statement** level (GOV-010). A document containing **any** R1 content (a Law requirement or a simulation parameter) is never classified R2 as a whole. Mixed documents mark their R1 sections or items explicitly, and everything unmarked defaults to R1.
+- When in doubt, use R1.
 
 **Conventional cricket beliefs** (e.g. "cloud cover helps swing") are recorded as K1 + HYPOTHESIS or DISPUTED until scientific evidence supports or rejects them.
 
