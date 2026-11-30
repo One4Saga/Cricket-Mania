@@ -1,0 +1,18 @@
+rope distance from pitch centre: min 52.3 m, max 83.4 m (ICC 2026: 59.43–82.29 m)
+max radial error vs dense reference:
+  circle (mean R)           18.28 m
+  ellipse (4 distances)     17.68 m
+  radial table N=8          4.23 m
+  radial table N=16         1.78 m
+  radial table N=32         0.64 m
+  radial table N=64         0.17 m
+  polygon N=16              1.46 m
+  polygon N=32              0.36 m
+  polygon N=64              0.09 m
+boundary decision agreement for landings within ±3 m of the rope:
+  ellipse         58.60 %
+  radial N=32    97.20 %
+  radial N=64    99.30 %
+query cost (CPython): radial table 0.39 us; polygon-64 point-in-polygon 3.8 us
+cardinal distances (straight+, square+, straight-, square-), centred strip vs 9 m offset:
+   [71.3, 61.3, 71.3, 61.3] -> [71.2, 52.3, 71.2, 70.3]
