@@ -2,6 +2,13 @@
 
 All notable changes to Cricket Mania are recorded here. Dates are UTC+2 (Gaborone).
 
+## 2026-12-01 — WP-04/05 ball physics, part 1
+
+### Added
+- `docs/cmkb/CMKB-08-ball-physics.md` v0.1: ball lifecycle with the minimal model and class per stage; a 9 + 3 number release and ball state that generates all delivery variations without scripted trajectories; the speed-independent swing relation (SRC-011); a pitch-contact model (e_n, μ, σ); model options A–D; gaps G-08-01–06; VS-P-001–007.
+- `experiments/physics/EXP-001-flight-model-fidelity`: a closed form errs by up to 71 cm in length; RK2 at 60 Hz is within 1 cm; flight cost is negligible.
+- SRC-037–SRC-040.
+
 ## 2026-11-30 — Repository established (G0 · WP-01)
 
 ### Added

@@ -1,0 +1,18 @@
+cases=546
+max |pitch-length error|  = 71.2 cm
+max |lateral error|       = 7.4 cm
+max |time-to-bounce error|= 21.1 ms
+speed lost to bounce: -1.4–13.6 %
+swing at 1500 m / sea level: 0.837–0.872
+worst length cases (kmh, elev, h0, Cs, Cl, Cd, alt, x_num, dx):
+   [155, -4, 2.3, 0.0, 0.0, 0.5, 0, 18.5, -0.712]
+   [155, -4, 2.3, -0.1, 0.0, 0.5, 0, 18.497, -0.71]
+   [140, 0, 2.0, 0.0, 0.1, 0.5, 0, 21.279, -0.69]
+cost per delivery (CPython, dev container): analytic 0.4 us, numeric dt=1ms 179 us
+dt=2.0 ms: max position error at bounce vs 0.1 ms reference = 3.1 cm
+dt=5.0 ms: max position error at bounce vs 0.1 ms reference = 8.1 cm
+dt=8.3 ms: max position error at bounce vs 0.1 ms reference = 13.6 cm
+dt=16.7 ms: max position error at bounce vs 0.1 ms reference = 27.2 cm
+RK2 dt=8.3 ms: max position error at bounce = 0.15 cm
+RK2 dt=16.7 ms: max position error at bounce = 0.09 cm
+RK2 dt=33.3 ms: max position error at bounce = 0.86 cm
