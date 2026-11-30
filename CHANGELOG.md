@@ -2,6 +2,12 @@
 
 All notable changes to Cricket Mania are recorded here. Dates are UTC+2 (Gaborone).
 
+## 2026-11-30 — Law 19 interaction analysis and MCC request (WP-02 part 1)
+
+### Added
+- `docs/research/MCC-interpretation-request-01.md`: analysis across Laws 19.4/19.5/19.7/19.8/20.1/33.2/33.3; four questions for MCC; draft message (not sent; Founder approval required).
+- VS-L-046 (relay-catch timing); Q-L-06, Q-L-07.
+
 ## 2026-11-30 — Laws Register v0.2.1 (WP-02 part 1)
 
 ### Added

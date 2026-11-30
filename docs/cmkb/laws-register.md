@@ -37,7 +37,7 @@ Simulation notes are K4 and gameplay notes are K5. All are labelled PROPOSAL or 
 | Gameplay proposal | K5 · PROPOSAL | A player-facing choice; needs a Founder decision |
 | Implementation decision | K6 | None made in G0 (D-010, D-011) |
 
-**Open interpretations:** Q-L-01 to Q-L-05 (`law-validation-scenarios.md` §3).
+**Open interpretations:** Q-L-01 to Q-L-07 (`law-validation-scenarios.md` §3). The airborne-boundary cases (Q-L-02, Q-L-06, Q-L-07) are analysed across Laws 19.4, 19.5, 19.7, 19.8, 20.1, 33.2 and 33.3 in `docs/research/MCC-interpretation-request-01.md`.
 
 **Note on SRC-002.** The MCC change summary mis-attributes at least two clauses when compared with the full text: No ball revocation is 21.11, not 21.12; and the 21.9 description does not match the 2026 text. In this register the 2026-change column in §2 is therefore marked V0 wherever it has not been checked against SRC-008 (RISK-013).
 

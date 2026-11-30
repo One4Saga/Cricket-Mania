@@ -106,6 +106,22 @@ Every scenario records the fields below. Fields that do not apply are marked `�
 
 ### Boundary fielding and catches (F-002, F-007)
 
+**VS-L-046 — Relay catch: completed before, or after, the relaying fielder lands outside**
+- Law: 19.5.2.2, 20.1.1.3, 33.3, 33.2.2.3 · Edition: 2026 · PC deps: —
+- Pre: as VS-L-007 up to the point where F1, having jumped from outside, parries the ball to F2 inside the field.
+- Events:
+  - **(a)** t4: F2 completes the catch (controls both ball and movement); t5: F1 lands outside.
+  - **(b)** t4: F1 lands outside; t5: F2 completes the catch.
+- Adjudication:
+  - **(b)** Boundary (19.5.2.2); not out.
+  - **(a)** **OPEN (Q-L-06).** If the ball was dead at catch completion (20.1.1.3), F1's later landing would not breach 19.5.2.2 → Out Caught. Not confirmed.
+- Scoring: (b) boundary value per Q-L-02. (a) per Q-L-06.
+- Dismissal: (a) OPEN; (b) not out.
+- State: counts Y.
+- Sources: SRC-008 · Verif.: V1 (Law text) / OPEN (application)
+- Uncert.: the order of completion and landing may be milliseconds apart, so the simulation needs an event-ordering tolerance (D-015).
+
+
 **VS-L-045 — Pure boundary save (not a catch)**
 - Law: 19.4.1, 19.4.2, 19.5.1, 19.5.2, 19.5.2.1, 19.7.2, 19.7.1 · Edition: 2026 · PC deps: —
 - Pre: legal delivery, struck by the bat.
@@ -639,7 +655,9 @@ All grounding scenarios are **K4 ASSUMPTION — provisional.** See §4.9 of the 
 | ID | Question | Route |
 |---|---|---|
 | Q-L-01 | 19.7.4 runs replacing the allowance for 18.12.2 vs 18.11.2.1 original ends | WP-10 review |
-| Q-L-02 | Boundary value (4/6) when 19.5.2.1 or 19.5.2.2 is breached | **Unresolved interpretation.** Not settled by SRC-008, SRC-003, SRC-009 or SRC-010. Action: seek an MCC Laws interpretation (Founder or Lead Engineer to submit a query to MCC); meanwhile, record readings R1 and R2 in VS-L-009 and **do not encode either as a requirement** |
+| Q-L-02 | Boundary value (4/6) when 19.5.2.1 or 19.5.2.2 is breached | **Unresolved interpretation.** Not settled by SRC-008, SRC-003, SRC-009 or SRC-010. Action: MCC interpretation request drafted (`docs/research/MCC-interpretation-request-01.md`, Q1), awaiting Founder approval to send; meanwhile, record readings R1 and R2 in VS-L-009 and **do not encode either as a requirement** |
+| Q-L-06 | Relay catch completed before the relaying fielder lands outside: is the ball dead, so no breach of 19.5.2.2? | MCC request 01, Q3 |
+| Q-L-07 | Instant at which a deemed 19.5.2.x boundary is "scored" for 19.7.3 run counting | MCC request 01, Q2 |
 | Q-L-03 | Batter ends after a 28.2 illegal-fielding Dead ball when crossed | WP-10 review |
 | Q-L-04 | Deterministic proxy for "finally settled" | CMKB-11 |
 | Q-L-05 | Scope of the 30.1.2 protection when turning for a further run | CMKB-11 / MCC interpretations |
