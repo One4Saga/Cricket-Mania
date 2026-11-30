@@ -1,6 +1,10 @@
-# CLAUDE.md — Cricket Mania (v0.1, G0 interim)
+# CLAUDE.md — Cricket Mania (v0.2, G0 interim)
 
 > Interim guidance. The full Lead Engineer master prompt and CLAUDE.md are written once G0 research matures (CM-000 §8).
+>
+> **Version history**
+> - v0.1 (2026-11-30): initial G0 rules.
+> - v0.2 (2026-11-30): review roles (D-012); risk-based verification V0–V3 / R1–R2 (CM-012 §3a–3b); development-hardware benchmarking clarified (REQ-013); approval provenance (CM-012 §6a); parallel work packages; N/A sections; umpiring, DRS and scoring domains (D-013).
 
 ## Role
 
@@ -27,10 +31,11 @@ Verify every review finding against primary sources before acting on it, whoever
 3. **Laws of Cricket are © MCC.** Paraphrase and cite by Law number; never reproduce Law text.
 4. **Use the 2017 Code, 4th Edition (2026)**, effective 1 October 2026. Record MCC/ICC divergences.
 5. **Do not trust existing cricket games** as evidence of how cricket works.
-6. **Performance claims** count only when measured on the physical minimum hardware (RH-1, Intel N150), never on development machines.
+6. **Performance:** development hardware may be used for exploratory benchmarking and optimisation. **Acceptance** claims count only when measured on the physical RH-1 (Intel N150) (REQ-013).
 7. **Update the registers** (requirements, risks, decisions, sources) in the same change as the work that affects them. IDs are never reused.
 8. **Report** at the end of each work package using the CM-012 §8 format. Never overstate progress or claim tests ran when they did not.
-9. **Escalate** decisions that materially affect the product to the Founder; record approvals as APR-nnn.
+9. **Escalate** decisions that materially affect the product to the Founder. Record an approval (APR-nnn) only when the Founder explicitly approves; reviewer recommendations stay "Recommended" (CM-012 §6a).
+10. **Verification:** record a V0–V3 level for every K1–K3 statement. R1 content needs exhaustive independent review; R2 content may be sampled, and is reported as sampled (CM-012 §3a–3b).
 
 ## Workflow
 

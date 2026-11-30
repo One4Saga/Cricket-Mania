@@ -25,7 +25,7 @@ Status values and IDs follow CM-012. "Gate" is where the requirement is first ve
 | REQ-010 | Browser support: Chrome, Edge, Firefox, Safari (latest two majors) | Proposed | CM-001 | G4 |
 | REQ-011 | First playable download ≤ 30 MB compressed | Proposed | CM-001 | G4 |
 | REQ-012 | Defined CPU, GPU, memory, load-time, bandwidth and sustained-thermal budgets | Confirmed (budgets open) | Dir §2, §8 | G4 |
-| REQ-013 | Performance claims are valid only when measured on physical representative hardware | Confirmed | Dir §2 | Every gate |
+| REQ-013 | Formal minimum-hardware acceptance is demonstrated only on the physical RH-1 reference hardware. Development hardware (e.g. DTM-1) may be used for exploratory benchmarking, profiling and optimisation, but its results are never presented as acceptance evidence (GOV-005) | Confirmed | Dir §2; CM-000 directive 2026-11-30 | Every gate |
 
 ## 2. Cricket authenticity and simulation
 
@@ -79,12 +79,14 @@ Status values and IDs follow CM-012. "Gate" is where the requirement is first ve
 | ID | Requirement | Status | Source | Gate |
 |---|---|---|---|---|
 | REQ-060 | Umpiring, the Decision Review System, and scoring and statistics are first-class domains, researched to the same standard as batting, bowling, fielding and physics | Confirmed | CM-000C; D-013 | G0 |
-| REQ-061 | Objectively measurable events (e.g. foot position, bounce location, contact, crossing, grounding, wicket broken, boundary contact) are adjudicated deterministically from simulation ground truth | Proposed | CM-000C; D-015 | G8 |
+| REQ-061 | Objectively measurable events (e.g. foot position, bounce location, contact, crossing, grounding, wicket broken, boundary contact) are adjudicated deterministically from simulation ground truth **within validated numerical tolerances** | Proposed | CM-000C; D-015 | G8 |
 | REQ-062 | Subjective decisions use transparent, documented and configurable rules. No hidden umpiring bias, arbitrary decisions or artificial difficulty manipulation | Confirmed | CM-000C | G8 |
 | REQ-063 | Umpiring and review outcomes do not depend on client hardware, frame rate or network conditions | Confirmed | CM-000C; REQ-032 | G10 |
 | REQ-064 | Models distinguish physical ground truth, observation, interpretation, initial decision, review evidence, final decision and match-state consequences | Confirmed (research) | CM-000C | G0/G8 |
 | REQ-065 | Review interfaces and visualisations are original; no proprietary review-technology branding, interfaces or copyrighted assets without permission | Confirmed | CM-000C; REQ-045 | Every gate |
 | REQ-066 | Precision umpiring, human-like umpiring and traditional (no-review) umpiring are evaluated as options; none is selected in G0 | Confirmed (research) | CM-000C | G0 → G12 |
+| REQ-067 | Competitive match rules and umpiring configuration are fixed and visible to all participants before a match begins | Proposed | D-015 (reviewer recommendation) | G10 |
+| REQ-068 | Final adjudication is identical on all participating clients. Significant decisions are explainable to players and reproducible from the match record | Proposed | D-015 (reviewer recommendation) | G10 |
 
 ## 7. Open questions
 

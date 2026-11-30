@@ -81,7 +81,7 @@ Performance targets must be validated on a **physical** RH-1 device, never on es
 | Display | 1920×1080, 60 Hz |
 | Graphics APIs | WebGL2 (ANGLE/D3D11) and WebGPU (D3D12) both available |
 
-DTM-1 is for development, debugging and relative comparisons only. It is several times faster than RH-1 and is **not** evidence that a performance target has been met.
+DTM-1 may be used for development, debugging, exploratory benchmarking, profiling and optimisation. It is several times faster than RH-1, so its results are **never** acceptance evidence. Formal minimum-hardware acceptance is demonstrated on the physical RH-1 (REQ-013, GOV-005).
 
 ### 5.3 Test device plan (D-009)
 
@@ -105,7 +105,7 @@ The gate sequence is G0–G15 as listed in Directive §11. Proposed amendments (
 - G2 includes a determinism and networking spike.
 - Founder playtests at G5, G6, G7 and G8, in addition to G12.
 - RH-1 measurement is an exit criterion from G3 onward.
-- G0 is time-boxed.
+- G0 has a **maximum** planning allocation, not a mandatory duration (G0 plan; GOV-007).
 
 ## 8. Roles
 

@@ -2,6 +2,15 @@
 
 All notable changes to Cricket Mania are recorded here. Dates are UTC+2 (Gaborone).
 
+## 2026-11-30 — Governance review (GOV-001–GOV-008) and D-015 refinement
+
+### Changed
+- CM-012: §3a verification levels (same text as PR #1); new §3b risk-based verification (R1 exhaustive, R2 sampled); §6 independent review now applies at every gate, by risk class (GOV-001); new §6a approval provenance (GOV-008); new §9a N/A sections.
+- D-008 revised to 14 domains (GOV-003). D-015 rewritten with the reviewer's principles, including validated tolerances; status "Recommended (reviewer), awaiting Founder approval".
+- REQ-013 clarifies that development hardware may be used for benchmarking but not for acceptance (GOV-005). REQ-061 adds tolerances. New REQ-067 and REQ-068.
+- G0 plan: 5 weeks is a **maximum** allocation (GOV-007); WP-14 adds officials, the Spirit of Cricket, penalties and interrupted matches including DLS licensing; "dependencies limit conclusions, not learning".
+- CLAUDE.md v0.2 (GOV-004); Charter DTM-1 wording.
+
 ## 2026-11-30 — G0 mandate update (CM-000B, CM-000C)
 
 ### Added

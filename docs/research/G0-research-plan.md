@@ -6,7 +6,7 @@
 | Status | DRAFT v0.3 — awaiting Founder approval |
 | Author | Claude (Lead Engineer) |
 | Governing mandate | CM-000A §4–§6, §12–§13; CM-000B; CM-000C |
-| Proposed time-box | 5 weeks from Founder approval (Q-004) |
+| Planning allocation | **Maximum** 5 weeks from Founder approval; no minimum. G0 closes as soon as its acceptance criteria are met. Critical research is never rushed to meet the date (GOV-007, Q-004) |
 
 **Change history**
 - v0.1: tiered plan with 8 Tier A areas.
@@ -22,6 +22,10 @@ G0 builds an authoritative, source-traceable Cricket Mania Knowledge Base (CMKB)
 No production gameplay code is written in G0. Small, labelled research experiments (EXP-nnn) are allowed.
 
 > **Efficiency principle (CM-000B §10):** research thoroughly, validate intelligently, document efficiently. One canonical source per requirement or decision; other documents refer to it.
+>
+> **Dependencies limit conclusions, not learning** (Founder directive, 2026-11-30 §8). Literature research may start in any domain at any time. Only conclusions, requirements and implementation commitments wait for verified dependencies, and dependent findings are labelled provisional.
+>
+> Template sections that do not apply are marked "N/A — reason" (CM-012 §9a).
 
 ## 2. Domain template (all domains)
 
@@ -105,6 +109,7 @@ Each item is classified as one of: legal specification (K3), typical real-world 
 | CMKB-11 Umpiring and Officiating | Terminology and taxonomy; officials, responsibilities and **jurisdiction matrix**; positioning, movement and observation; **signal register**; **decision and adjudication register** (delivery legality, Wide, all dismissals, catches and boundaries, crease, dead ball, precedence); appeals, consultation and withdrawal workflows; dangerous and unfair bowling; player safety; conduct; match management; interruptions; scoring communication; exceptional and disputed scenarios |
 | CMKB-13 Decision Review System | Third-umpire referrals; player reviews; **protocol matrix** by format; eligibility and allocations; Umpire's Call; ball tracking; bat and body contact detection; replays; crease and grounding replays; boundary and catch reviews; front-foot monitoring; evidence interpretation; final decision and match-state update |
 | CMKB-14 Scoring, Statistics and Analytics | Scoring notation and attribution conventions (including bowler credit, SA-09); scorecards; statistics definitions; records; analytics metrics |
+| Match management (added 2026-11-30) | All officials (on-field, third, fourth, match referee); the Spirit of Cricket; fielding restrictions; penalties; dangerous and unfair bowling; player conduct; interrupted matches and rain rules, including the **Duckworth–Lewis–Stern** method and its **intellectual-property and licensing** position; computational and gameplay implications |
 | Cross-cutting | **Seven-layer adjudication model**: physical ground truth → observation → interpretation → initial decision → review evidence → final decision → match-state consequences. Feasibility of precision, human-like and traditional (no-review) umpiring. Competitive-integrity analysis. Performance implications on RH-1. **Original** review interface and visualisation concepts (no proprietary branding or assets). Validation scenarios (`VS-U-nnn`, `VS-R-nnn`, `VS-S-nnn`). |
 
 WP-14 conclusions that depend on WP-02 entries below V2 are marked **provisional** (D-014).
@@ -148,7 +153,7 @@ These are not citations until they are entered in the Source Registry.
 
 1. All 14 CMKB domain files exist, with all 15 template sections.
 2. D3 sections: ≥ 90% of numeric parameters at medium confidence or better; every low or pending entry has a validation plan for G3.
-3. Every VERIFIED statement cites a registered source. Every K1–K3 statement reaches **V2** before G0 closes.
+3. Every factual statement cites a registered source. Independent verification follows CM-012 §3b: **exhaustive V2 for R1** content (Laws, playing conditions, dismissals, umpiring, DRS, scoring, critical physical models, competitive integrity) and **sampled V2 for R2** content, reported as such.
 4. The Laws Register covers all 42 Laws (2026 edition) and the known MCC/ICC divergences.
 5. Conventional beliefs are labelled HYPOTHESIS or DISPUTED unless supported by evidence.
 6. The Physics Research Report presents modelling options with accuracy and cost trade-offs, and **selects no engine** (D-010).
