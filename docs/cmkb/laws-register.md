@@ -2,280 +2,532 @@
 
 | Field | Value |
 |---|---|
-| Status | DRAFT v0.1 (WP-02, part 1) |
+| Status | DRAFT v0.2 (WP-02 part 1, revised after independent review 01) |
 | Edition | MCC Laws of Cricket, 2017 Code, **4th Edition (2026)**, effective 1 October 2026 |
-| Primary sources | SRC-008 (full text), SRC-002 (change summary), SRC-001 |
+| Primary source | SRC-008 (full text; SHA-256 recorded in the Source Registry) |
+| Secondary sources | SRC-002 (MCC change summary), SRC-001, SRC-004 |
 | Category | K3 (Law) unless marked otherwise |
 | Updated | 2026-11-30 |
 
-**Copyright:** the Laws are © Marylebone Cricket Club. Everything below is a paraphrase cited by clause number. Read SRC-008 for the authoritative wording.
+**Change history**
+- v0.1: index of 42 Laws plus entries for Laws 17–23 and 29–40, drafted from automated summaries of SRC-008 and SRC-002.
+- v0.2: every entry was re-checked line by line against the extracted SRC-008 text. Corrections follow review 01 (F-001–F-010, see `docs/research/reviews/WP-02-review-01-resolution.md`) and the self-audit (SA-01–SA-14). New §3 covers cross-cutting rules. Scenarios moved to `docs/cmkb/law-validation-scenarios.md`. Implementation commitments were removed (§8).
 
-**Review status:** clause paraphrases in §3 were extracted with automated reading of SRC-008. Every entry is marked `review: pending` until a second reader (ChatGPT or the Founder) checks it against the PDF. Until then, treat them as VERIFIED-pending, not final.
+**Copyright:** the Laws are © Marylebone Cricket Club. Everything below is a paraphrase cited by clause number; no Law text is reproduced. Read SRC-008 for the authoritative wording.
 
-**Not yet covered:** ICC playing conditions and MCC/ICC divergences (WP-10); full entries for the remaining Laws (WP-10).
+## Verification status (CM-012 §3a)
+
+| Level | Meaning | This document |
+|---|---|---|
+| V0 | Primary-source extraction (read or summarised, not yet checked line by line) | — |
+| V1 | Internally verified: Claude checked each paraphrase and clause number against the primary text | **All K3 entries in §1–§7** |
+| V2 | Independently verified by a second reviewer against the primary text | Pending (review 02) |
+| V3 | Founder approved | Pending |
+
+Simulation notes are K4 and gameplay notes are K5. All are labelled PROPOSAL or ASSUMPTION and none are binding.
+
+**Note on SRC-002.** The MCC change summary mis-attributes at least two clauses when compared with the full text: No ball revocation is 21.11, not 21.12; and the 21.9 description does not match the 2026 text. In this register the 2026-change column in §2 is therefore marked V0 wherever it has not been checked against SRC-008 (RISK-013).
 
 ---
 
 ## 1. Edition facts
 
-- **[K3 · VERIFIED]** The 2026 edition is the 4th edition of the 2017 Code, with 73 material changes, in force from 1 October 2026 (SRC-001, SRC-002).
-- **[K3 · VERIFIED]** The edition removes gendered language throughout (SRC-002).
-- **[K3 · VERIFIED]** Law 29 is now titled "The wicket is broken" (3rd edition: "The wicket is down"). Law 30 is "Batter out of their ground" (SRC-008).
-- **[K1 · VERIFIED]** ICC's Cricket Committee was to consider adopting the changes into international playing conditions (SRC-004). Whether, and which, changes have been adopted is **not yet verified** (Q-003, WP-10).
+- **[K3 · VERIFIED · V1]** The 2026 edition is the 4th edition of the 2017 Code. It has 73 material changes and takes effect on 1 October 2026 (SRC-001, SRC-002).
+- **[K3 · VERIFIED · V1]** Law 29 is titled "The wicket is broken" and Law 30 "Batter out of their ground" (SRC-008).
+- **[K1 · VERIFIED]** ICC's Cricket Committee was to consider adopting these changes into international playing conditions (SRC-004). Current ICC adoption is **unverified** (Q-003; WP-10).
 
 ## 2. Index of all 42 Laws
 
-Simulation relevance:
-- **S**: shapes physics or delivery-level adjudication.
-- **M**: match engine (state, scoring, sequencing).
-- **A**: administrative or off-field (modelled lightly, or not at all).
-- **C**: conduct and fair play.
+Relevance codes:
+- **S** — shapes physics or delivery-level adjudication
+- **M** — match engine
+- **A** — administrative or off-field
+- **C** — conduct
 
-Depth follows the G0 plan (D3/D2/D1).
+The "2026 changes" column comes from SRC-002 (V0) unless a § reference shows the clause was checked against SRC-008.
 
-| Law | Title (2026) | Group | Rel. | Depth | 2026 changes (clauses) | Status |
-|---|---|---|---|---|---|---|
-| Pre. | The Spirit of Cricket | Preamble | C | D2 | — | WP-10 |
-| 1 | The players | Players & officials | M | D2 | 1.2 | WP-10 |
-| 2 | The umpires | Players & officials | M | D2 | 2.4, 2.7.4, 2.13.2.2 (new) | WP-10 |
-| 3 | The scorers | Players & officials | A | D1 | — | WP-10 |
-| 4 | The ball | Equipment & ground | S | D3 | 4.1, 4.4, 4.6 | §4 values; CMKB-06 |
-| 5 | The bat | Equipment & ground | S | D3 | 5.8; App. B.7 | §4 values; CMKB-06 |
-| 6 | The pitch | Equipment & ground | S | D3 | — | §4 values; CMKB-06 |
-| 7 | The creases | Equipment & ground | S | D3 | — | §4 values; CMKB-06 |
-| 8 | The wickets | Equipment & ground | S | D3 | 8.1 | §4 values; CMKB-06 |
-| 9 | Preparation and maintenance of the playing area | Equipment & ground | A | D2 | 9.2 | WP-09/10 |
-| 10 | Covering the pitch | Equipment & ground | A | D1 | 10.2 | WP-10 |
-| 11 | Intervals | Match structure | A | D1 | — | WP-10 |
-| 12 | Start of play; cessation of play | Match structure | M | D2 | 12.2, 12.3, 12.5.2 | WP-10 |
-| 13 | Innings | Match structure | M | D2 | — | WP-10 |
-| 14 | The follow-on | Match structure | M | D1 | — | WP-10 |
-| 15 | Declaration and forfeiture | Match structure | M | D1 | 15.1, 15.2 | WP-10 |
-| 16 | The result | Match structure | M | D2 | 16.3.2 | WP-10 |
-| 17 | The over | Over & scoring | M | D3 | 17.5.2 | **§3.1** |
-| 18 | Scoring runs | Over & scoring | M | D3 | 18.5.1, 18.5.2 (new), 18.11.1, 18.13 | **§3.2** |
-| 19 | Boundaries | Over & scoring | S | D3 | 19.5.2 (new), 19.8 | **§3.3** |
-| 20 | Dead ball | Ball state & extras | S | D3 | 20.1.1.1, 20.4.2, 20.4.2.4, 20.4.2.10, 20.4.2.13 | **§3.4** |
-| 21 | No ball | Ball state & extras | S | D3 | 21.6, 21.7, 21.9 (new), 21.12 | **§3.5** |
-| 22 | Wide ball | Ball state & extras | S | D3 | 22.1.3 | **§3.6** |
-| 23 | Bye and Leg bye | Ball state & extras | S | D3 | 23.3 | **§3.7** |
-| 24 | Fielder's absence; substitutes | Participants | M | D2 | 24.2.1 (new), 24.2.8 | §3.8 (24.2.1 only) |
-| 25 | Batter's innings; runners | Participants | M | D2 | 25.6.5, 25.6.6, 25.7.2, 25.8 | §3.8 (25.8 only) |
-| 26 | Practice on the field | Participants | A | D1 | 26.4.1 | WP-10 |
-| 27 | The wicket-keeper | Participants | S | D3 | 27.3.1, 27.4.1.1, 27.5 | WP-10 (priority) |
-| 28 | The fielder | Participants | S | D3 | 28.2.1 | WP-10 (priority) |
-| 29 | The wicket is broken | Wicket & ground | S | D3 | — (title change) | **§3.9** |
-| 30 | Batter out of their ground | Wicket & ground | S | D3 | — | **§3.10** |
-| 31 | Appeals | Appeals & dismissals | M | D3 | 31.7 | **§3.11** |
-| 32 | Bowled | Appeals & dismissals | S | D3 | 32.1.2 | **§3.12** |
-| 33 | Caught | Appeals & dismissals | S | D3 | 33.2.2 | **§3.13** |
-| 34 | Hit the ball twice | Appeals & dismissals | S | D3 | 34.3, 34.4 | **§3.14** |
-| 35 | Hit wicket | Appeals & dismissals | S | D3 | 35.1.1, 35.2 | **§3.15** |
-| 36 | Leg before wicket | Appeals & dismissals | S | D3 | 36 (terminology) | **§3.16** |
-| 37 | Obstructing the field | Appeals & dismissals | S | D3 | 37.1.3 (new), 37.5.2 | **§3.17** |
-| 38 | Run out | Appeals & dismissals | S | D3 | 38.3, 38.5 | **§3.18** |
-| 39 | Stumped | Appeals & dismissals | S | D3 | — | **§3.19** |
-| 40 | Timed out | Appeals & dismissals | M | D2 | — | **§3.20** |
-| 41 | Unfair play | Fair play & conduct | C | D2 | 41.4, 41.6–41.8, 41.16, 41.17.2, 41.17.5–6 (new) | WP-10 |
-| 42 | Players' conduct | Fair play & conduct | C | D1 | 42.3.1, 42.4.2.3.3 | WP-10 |
-| App. A | Definitions and explanations | Appendices | S | D3 | A2.7, A2.8, A.6.6, A9.4–A9.6, A10.2, A.12.3 | WP-10 (priority: front/back foot, crossing, holding the ball) |
-| App. B | Law 5 (The bat) | Appendices | S | D2 | B.7 | CMKB-06 |
-| App. C | Laws 6 and 7 (pitch, creases) | Appendices | S | D2 | — | CMKB-06 |
-| App. D | Law 8 (The wickets) | Appendices | S | D2 | — | CMKB-06 |
-| App. E | Wicket-keeping gloves | Appendices | S | D1 | — | WP-10 |
+| Law | Title (2026) | Rel. | Depth | 2026 changes per SRC-002 | Covered in |
+|---|---|---|---|---|---|
+| Pre. | The Spirit of Cricket | C | D2 | — | WP-10 |
+| 1 | The players | M | D2 | 1.2 | WP-10 |
+| 2 | The umpires | M | D2 | 2.4, 2.7.4, 2.13.2.2 (new) | §3.2 (2.13.2) |
+| 3 | The scorers | A | D1 | — | WP-10 / CMKB-14 |
+| 4 | The ball | S | D3 | 4.1, 4.4, 4.6 | §5 |
+| 5 | The bat | S | D3 | 5.8; App. B.7 | §5 |
+| 6 | The pitch | S | D3 | — | §5 |
+| 7 | The creases | S | D3 | — | §5 |
+| 8 | The wickets | S | D3 | 8.1 | §5 |
+| 9 | Preparation and maintenance of the playing area | A | D2 | 9.2 | WP-09/10 |
+| 10 | Covering the pitch | A | D1 | 10.2 | WP-10 |
+| 11 | Intervals | A | D1 | — | WP-10 |
+| 12 | Start of play; cessation of play | M | D2 | 12.2, 12.3, 12.5.2 | WP-10 |
+| 13 | Innings | M | D2 | — | WP-10 |
+| 14 | The follow-on | M | D1 | — | WP-10 |
+| 15 | Declaration and forfeiture | M | D1 | 15.1, 15.2 | WP-10 |
+| 16 | The result | M | D2 | 16.3.2 | WP-10 |
+| 17 | The over | M | D3 | 17.5.2 | §4.1 |
+| 18 | Scoring runs | M | D3 | 18.5.1, 18.5.2, 18.11.1, 18.13 | §3.5–§3.7, §4.2 |
+| 19 | Boundaries | S | D3 | 19.5.2 (new), 19.8 | §4.3 |
+| 20 | Dead ball | S | D3 | 20.1.1.1, 20.4.2.x | §3.1, §4.4 |
+| 21 | No ball | S | D3 | 21.6, 21.7, 21.9, 21.12 (see note above) | §4.5 |
+| 22 | Wide ball | S | D3 | 22.1.3 | §4.6 |
+| 23 | Bye and Leg bye | S | D3 | 23.3 | §4.7 |
+| 24 | Fielder's absence; substitutes | M | D2 | 24.2.1 (new), 24.2.8 | §3.9 (24.2.1) |
+| 25 | Batter's innings; runners | M | D2 | 25.6.5, 25.6.6, 25.7.2, 25.8 | §3.9 (25.8) |
+| 26 | Practice on the field | A | D1 | 26.4.1 | WP-10 |
+| 27 | The wicket-keeper | S | D3 | 27.3.1, 27.4.1.1, 27.5 | §3.8 |
+| 28 | The fielder | S | D3 | 28.2.1 | §3.9 |
+| 29 | The wicket is broken | S | D3 | title | §4.8 |
+| 30 | Batter out of their ground | S | D3 | — | §3.6, §4.9 |
+| 31 | Appeals | M | D3 | 31.7 | §4.10 (umpiring depth → CMKB-11) |
+| 32 | Bowled | S | D3 | 32.1.2 | §4.11 |
+| 33 | Caught | S | D3 | 33.2.2 | §4.12 |
+| 34 | Hit the ball twice | S | D3 | 34.3, 34.4 | §4.13 |
+| 35 | Hit wicket | S | D3 | 35.1.1, 35.2 | §4.14 |
+| 36 | Leg before wicket | S | D3 | terminology | §4.15 |
+| 37 | Obstructing the field | S | D3 | 37.1.3 (new), 37.5.2 | §4.16 |
+| 38 | Run out | S | D3 | 38.3, 38.5 | §4.17 |
+| 39 | Stumped | S | D3 | — | §4.18 |
+| 40 | Timed out | M | D2 | — | §4.19 |
+| 41 | Unfair play | C | D2 | 41.4, 41.6–41.8, 41.16, 41.17.x | §3.9 (41.4, 41.5); rest WP-10 |
+| 42 | Players' conduct | C | D1 | 42.3.1, 42.4.2.3.3 | WP-10 |
+| App. A | Definitions and explanations | S | D3 | A2.7, A2.8, A.6.6, A9.4–A9.6, A10.2, A.12.3 | §3.10 |
+| App. B | Law 5 (The bat) | S | D2 | B.7 | CMKB-06 |
+| App. C | Laws 6 and 7 | S | D2 | — | CMKB-06 |
+| App. D | Law 8 | S | D2 | — | CMKB-06 |
+| App. E | Wicket-keeping gloves | S | D1 | — | WP-10 |
 
-## 3. Full entries — delivery, scoring and dismissal Laws
+## 3. Cross-cutting rules
 
-Format for each entry:
-- **Rules:** paraphrased.
-- **2026:** what changed in this edition.
-- **Sim:** K4 PROPOSAL.
-- **Test:** validation scenarios.
+These rules apply across individual Laws. A single Law paraphrase is not enough wherever one of them applies (review 01 §2). All are **[K3 · VERIFIED · V1]** unless marked otherwise.
 
-All entries: `review: pending`.
+### 3.1 Ball lifecycle and dead-ball timing
+- The ball comes into play when the bowler starts the run-up, or starts the bowling action if there is no run-up (20.5).
+- The ball becomes dead when any of the following happens (20.1.1):
+  - it is finally settled;
+  - a boundary is scored;
+  - a batter is dismissed — dead from the **instant of the incident** causing the dismissal (20.1.1.3);
+  - it becomes trapped between a batter's bat and person, or lodges in a batter's or umpire's clothing or equipment;
+  - a penalty-run offence occurs under 24.4 or 28.2 (that ball does not count in the over);
+  - a fielding-side helmet is struck (28.3);
+  - the match is concluded.
+- **Finally settled** means the ball is in any fielder's hand(s) or stationary on the ground, **and** the bowler's-end umpire determines it is no longer in play (20.1.2). This is a matter for the umpire alone (20.2).
+- When an umpire calls Dead ball under 20.4.2.1–20.4.2.14, the ball is dead from the instant of the causing incident (20.4.2).
+- Some calls are delayed so that the non-offending side is not disadvantaged. For these the ball is dead at the moment of the call: 23.3, 25.7, 34.4, 41.2.1 and 42.1.2. Under 34.4 the call is delayed further so that a catch can be completed.
+- Over and Time are never called until the ball is dead (20.3). Once the ball is dead, no revoked decision can bring it back into play (20.6).
+- **Counting in the over** (20.7, 17.3):
+  - A delivered ball that becomes dead before the striker had an opportunity to play it does not count.
+  - Otherwise it is a valid ball unless No ball or Wide was called, or it falls under 20.4.2.6, 24.4, 28.2, 41.4 or 41.5.
+  - Under 20.4.2.5 (striker not ready) the ball does not count only if the striker made no attempt to play it **and** had an adequate reason (20.7.2).
+  - A ball that is not delivered never counts, even if a batter is dismissed (17.3.1).
 
-### 3.1 LAW-17 The over
-- **Rules:** An over is 6 valid balls, bowled from alternate ends (17.1). It starts when the bowler starts the run-up, or the action if there is no run-up (17.2). Balls called dead before the striker could play them, No balls, Wides and certain penalty situations do not count (17.3). Over is called after 6 valid balls, once the ball is dead (17.4). A miscounted over stands; an over that runs long ends at the next dead ball (17.5). A bowler cannot bowl consecutive overs or parts of consecutive overs in one innings (17.6). An incapacitated or suspended bowler's over is completed by another bowler from the same end (17.8).
-- **Sim:** The over counter counts valid balls only. "Balls per over" is a playing-condition parameter. The miscount rule (17.5) is not modelled, because the engine never miscounts.
-- **Test:** 6 valid + 2 Wides + 1 No ball = 9 deliveries in the over. The same bowler cannot be selected for the next over. An injured bowler mid-over is replaced, and the over is completed from the same end.
+### 3.2 Several contraventions in one delivery
+- When more than one contravention occurs in the same delivery, each Law's sanctions are applied independently unless the Laws state otherwise. If the sanctions contradict each other, those for the **first** contravention apply (2.13.2.2).
+- Signals to the scorers are given in the order the events occurred (2.13.2.1).
+- **[K4 · PROPOSAL]** These two rules make the order of events legally significant. This is the main reason event-ordered adjudication is being investigated (RN-001).
 
-### 3.2 LAW-18 Scoring runs
-- **Rules:** Runs come from batters crossing and making good their ground, from boundaries, or from penalty runs (18.1). An unintentional short run is not scored, but is disregarded if a boundary results (18.4). A deliberate short run means all batting-side runs are disallowed, 5 penalty runs go to the fielding side, and the fielding captain chooses which batter faces next (18.5.2). Runs off the bat go to the striker. Otherwise they are recorded as penalty runs, byes, leg byes, No ball extras or Wides. The bowler is debited with the striker's runs, No ball extras and Wides (18.10).
-- **2026:** Batters may turn back after crossing. Deliberate short running must be intended to deceive. The fielding side decides who takes strike after deliberate short running. Three "fielders choose the striker" situations are now gathered in 18.13.
-- **Sim:** Runs are a state machine per batter: crossed → completed. Short-run detection needs a crease-grounding check at each turn (see Law 30). Attribution (striker / extras type / bowler debit) is a pure function, and is ideal for exhaustive unit tests.
-- **Test:** Batter turns without grounding → 1 short. Deliberate short → 0 runs, +5 to the fielding side, fielding captain picks the striker. Edge to the boundary → 4 to the striker, debited to the bowler.
+### 3.3 No ball / Wide precedence and revocation
+- A No ball call overrides a Wide call at any time (21.12). The Wide is revoked if the delivery is called No ball (22.3.2).
+- **No ball revocation is 21.11, not 21.12** (corrects v0.1).
+  - The No ball is revoked if Dead ball is called under 20.4.2.4 (bails fall before the striker could play the ball), 20.4.2.5 (striker not ready), 20.4.2.8 (bowler accidentally drops the ball) or 20.4.2.10 (ball not delivered). It is also revoked if the ball was dead for any reason before the bowler released it (21.11.1).
+  - It is revoked under 20.4.2.6 (striker distracted) **unless** the No ball was called under 21.6, the bowler breaking the wicket (21.11.2).
+- A Wide is revoked if the ball touches the striker's bat or person before touching any fielder (22.3.1).
+- A No ball called during a deliberate fielder distraction or obstruction under 41.4 still stands (41.4.2).
+- Neither a No ball nor a Wide call makes the ball dead by itself (21.13, 22.5).
 
-### 3.3 LAW-19 Boundaries
-- **Rules:** Unless agreed otherwise, a Boundary 6 is worth 6 and a Boundary 4 is worth 4 (19.6.2). A 6 needs the ball struck by the bat and first grounded beyond the boundary without touching the ground inside the field (19.7.1). A 4 is scored when the ball lands inside then crosses, or crosses without being struck by the bat (19.7.2). The batting side gets the greater of the boundary allowance or the runs completed, including a run in progress if the batters have crossed (19.7.3). For an overthrow or wilful act by a fielder, the batting side gets the allowance plus the runs completed at the moment of the throw or act (19.8).
-- **2026:** A fielder may make only one jump from outside the boundary when catching, ending "bunny-hop" catches (19.5.2, new). An overthrow is now defined and is distinguished from a misfield, which is not an overthrow (19.8).
-- **Sim:** Needs boundary geometry plus a ball–ground contact history (first grounding point). It also needs fielder–boundary contact tracking with a per-catch count of airborne excursions from outside the boundary. Overthrow vs misfield classification needs a definition-driven test set (read 19.8 in full during review).
-- **Test:** Byes crossing the boundary → 4 byes (not struck by the bat). A struck ball landing on the rope → 4. Runs completed 3 + crossed on the 4th, then a boundary → the greater rule applies. A fielder outside the rope jumps twice to complete a catch → not a fair catch.
+### 3.4 Dismissal precedence
+- Bowled takes precedence over every other method (32.2).
+- Caught takes precedence over every method except Bowled (33.5).
+- Stumped takes precedence over Run out when Stumped's conditions are met (39.1.2, 38.2.2.1).
+- Obstructing the field: wilful obstruction that prevents a catch → the striker is out Obstructing (37.3.1). Off a No ball, the batter who caused it is out (37.3.3), except a striker making a lawful second strike in defence of the wicket.
+- After a No ball only Laws 34, 37 and 38 can dismiss a batter (21.17). After a Wide only Laws 35, 37, 38 and 39 can (22.9).
 
-### 3.4 LAW-20 Dead ball
-- **Rules:** The ball becomes dead when it is finally settled, a boundary is scored, a batter is dismissed, it lodges in a batter's or umpire's clothing or equipment, a penalty offence occurs, or the match ends (20.1). The umpire calls Dead ball for listed events, such as serious injury, a bail falling without intervention, distraction of the striker, or the bowler dropping the ball before delivery. Some of these do not count in the over (20.4.2). The ball comes back into play when the bowler starts the run-up or action (20.5). A Dead ball call cannot be reversed once made (20.6).
-- **2026:** "Finally settled" no longer requires the ball in the bowler's or keeper's hands; any fielder holding it, or the ball stationary, can qualify (20.1.1.1). No Dead ball if the keeper dislodges a bail before the ball reaches the striker (20.4.2.4). A ball leaving the bowler's hand without being delivered may be called Dead ball (20.4.2.10).
-- **Sim:** "Finally settled" is a judgement in the Laws. The engine needs an explicit, testable proxy (K4 ASSUMPTION, to be designed in G8), e.g. no run in progress and the ball held or stationary for a defined time. This is a key place where a human umpire's judgement must become a deterministic rule.
-- **Test:** Ball stationary in the outfield, batters in their grounds → dead after the proxy time. Bail falls in the wind before delivery → Dead ball, does not count.
-- **Gap:** The full list in 20.4.2 has not been extracted yet.
+### 3.5 Penalty runs
+- 5-run or 1-run penalties are awarded under 18.5, Laws 21 and 22, 24.4, 26.4, 27.4.2, 28.2, 28.3, 28.6.3, 41 and 42 (18.6).
+- Penalties are restricted under 18.5, 23.3, 25.7, 28.3, 34, 41.14 and 41.15 (18.6).
+- When runs are disallowed, the 1-run No ball or Wide penalty stands and 5-run penalties are still allowed, **except** those under 28.3, the helmet penalty (18.2).
+- On a dismissal, penalty runs awarded to either side stand (18.8).
+- Penalty-run scoring is not affected by a boundary (19.7.5).
+- Boundaries from an overthrow or wilful act include penalty runs to either side (19.8.1).
 
-### 3.5 LAW-21 No ball
+### 3.6 Crossing, grounds and ends
+- **Crossed** means the whole of one batter's person and bat has passed the whole of the other's (A.6.6).
+- The **original end** is where a batter was when the ball came into play (A.6.7). The **wicket they have left** is the end where they were at the start of the run in progress (A.6.8).
+- A batter's ground is the whole area behind the popping crease at that end (A.6.5). Which ground belongs to which batter is set by 30.2.
+- **Return to original end** (18.11):
+  - after dismissal Bowled, Stumped, Hit the ball twice, LBW, Hit wicket, Caught, or under 25.6.4 or 25.6.5;
+  - after a boundary, unless it came from an overthrow or wilful act;
+  - when runs are disallowed (except under 18.5.2).
+- **Return to the wicket left** (18.12):
+  - after Run out (other than 25.6.4/25.6.5), or Obstructing that does not prevent a catch — only if the batters had not crossed at the instant of the incident (18.12.1);
+  - if the ball becomes dead during a run for any reason other than a dismissal, and the batters had not crossed (18.12.2).
+  - For an overthrow, 18.12.2 applies from the instant of the throw or wilful act (19.8.1).
+- **Players decide the end or striker** (18.13; corrects v0.1's "three fielder-decided situations"):
+  - Obstructing that prevents a catch — the fielding captain decides where the not-out batter goes (18.13.1, 37.5.2).
+  - Deliberate short running — the fielding captain decides who faces (18.13.2).
+  - Deliberate distraction, deception or obstruction of a batter under 41.5 — **the batters** decide who faces (18.13.3).
+- A run that is **disallowed** is cancelled and the batters are returned to their original ends. A run that is **not scored** (e.g. a short run) is simply not recognised, and the batters are not returned on that account (A.11).
+
+### 3.7 Score attribution
+- If the ball was struck by the bat, all runs go to the striker, except 5-run penalties (scored as Penalty runs) and the 1-run No ball penalty, which is a No ball extra (18.10.1).
+- If the ball was not struck by the bat, runs are Penalty runs, Byes, Leg byes, No ball extras or Wides. Byes or leg byes off a No ball: only the 1-run penalty is a No ball extra; the rest are byes or leg byes (18.10.2).
+- The bowler is debited with the striker's runs, No ball extras and Wides (18.10.3). All runs from a Wide are Wides, debited to the bowler except 5-run penalties (22.7).
+- On a dismissal only penalty runs stand (18.8), except:
+  - Obstructing: runs completed before the offence count, unless the obstruction prevented a catch;
+  - Run out: runs completed before the wicket was broken count; the run in progress does not (18.8.2, 38.5).
+- When the ball becomes dead other than at a dismissal, completed runs count plus the run in progress if the batters had crossed (18.9), subject to 23.3, 28.3 and 41.5.8.
+- **Unintentional short run** (18.4):
+  - the short run is not scored unless a boundary results;
+  - a boundary does **not** excuse short running if it came from an overthrow or wilful act (18.4.2; corrects v0.1);
+  - two batters short on the same run count as one short run.
+- **Deliberate short run** (18.5.1.1): an attempt to make it look as if more than one run was taken while a batter deliberately fails to make good their ground. Abandoning a run is not deliberate short running when there was no intent to deceive (18.5.1.2).
+  - Penalty (18.5.2): all runs disallowed; 5 runs to the fielding side; other applicable 5-run penalties except 28.3; the fielding captain chooses the striker.
+
+### 3.8 Wicket-keeper rules
+- The keeper is the only fielder allowed gloves and external leg guards. These count as part of their person for 28.2 (27.1).
+- A keeper who, by their actions and position when the ball comes into play, plainly cannot perform normal keeping duties loses keeper status for 33.2, 39, 28.1, 28.4 and 28.5 (27.1).
+- **Position (27.3):** from the instant of delivery, the keeper must stay wholly behind the striker's wicket until the ball touches the striker's bat or person, passes the striker's wicket, or the striker attempts a run. Breach → No ball, called by the striker's-end umpire (27.3.2).
+- **Movement (27.4):** after the ball comes into play and before it reaches the striker, the keeper may move:
+  - a few paces forward, unless this brings them within reach of the wicket;
+  - laterally, in response to the line of the delivery;
+  - in response to the stroke being played or intended.
+
+  Any other significant movement is unfair → Dead ball, the No ball or Wide penalty if applicable, and 5 penalty runs to the batting side (27.4.2).
+- **Interference (27.5):**
+  - Keeper interfering with the striker's right to play the ball → 20.4.2.6 applies.
+  - Keeper or another fielder interfering with a legal second strike → Dead ball; the striker is not dismissed; the ball counts in the over.
+  - Wilful interference → 41.4 also applies.
+- **Striker interfering with the keeper** while playing or defending the wicket → not out, except under 37.3 (27.6).
+- **Stumped:** a rebound from the keeper's person or equipment, or a ball kicked or thrown on by the keeper, counts as the keeper breaking the wicket (39.2).
+
+### 3.9 Fielder restrictions and fielding-side offences
+- **Fielder intercepting a delivery (21.9; corrects v0.1).** Except in 27.3 circumstances, if a delivered ball touches any part of a fielder's person before it touches the striker's bat or person or passes the striker's wicket → No ball and immediately Dead ball. If the fielder's action is a **deliberate attempt to obstruct the striker** from playing the ball, 41.4 applies instead.
+- **41.4** (deliberate attempt to distract or obstruct the striker while preparing to receive or receiving):
+  - immediate Dead ball and 5 penalty runs to the batting side;
+  - neither batter can be dismissed and the ball does not count;
+  - any No ball call stands.
+- **41.5** (wilful distraction, deception or obstruction of either batter after the striker has received the ball):
+  - Dead ball; no dismissal; 5 penalty runs (subject to the Law 42 route under 41.5.5);
+  - completed runs scored (41.5.8);
+  - the batters choose the striker (18.13.3).
+- **Illegal fielding (28.2):** wilfully fielding with anything other than the person, using deliberately extended clothing, or contact with a deliberately discarded object.
+  - Consequences: immediate Dead ball; the No ball or Wide penalty stands; completed runs plus the run in progress if crossed; the ball does not count; 5 penalty runs.
+  - Contact with an item that fell or was dropped accidentally is not illegal (28.2.2).
+- **Fielding helmet struck (28.3):** Dead ball; the No ball or Wide signal if applicable; 5 penalty runs; completed runs plus the run in progress if crossed. Under 23.3, 25.7 or 34 circumstances, all runs are disallowed instead.
+- **On-side limit (28.4):** at the instant of delivery, no more than two fielders other than the keeper may be behind the popping crease on the on side. A fielder counts as behind unless their whole person, grounded or airborne, is in front of the line. Breach → No ball.
+- **Encroaching (28.5):** no fielder other than the bowler may be grounded on or extended over the pitch until the ball touches the striker's bat or person or passes the bat. Breach by a non-keeper → No ball (for the keeper see 27.3).
+- **Fielder movement (28.6):** unfair movement before the ball reaches the striker → Dead ball, the No ball or Wide penalty if applicable, and 5 penalty runs.
+- **Fielders inside the boundary (24.2.1):** a fielder may be outside the boundary when the ball comes into play, but all fielders must be inside it at the instant of delivery.
+- **Striker within the pitch (25.8):** the striker may only attempt to play the ball while some part of their bat or person, grounded or raised, is within the pitch. If none is, from the ball coming into play until the striker has finished receiving it → Dead ball (also 20.4.2.13).
+
+### 3.10 Key definitions (Appendix A)
+- **A.2.7–A.2.8 Held / complete control of the ball.** The ball is held when it is completely controlled in a fielder's palm or fingers, or in the palm or fingers of the keeper's glove. Complete control means that, without contact with any other person or object, the fielder could keep holding the ball as long as they choose or dispose of it as they choose.
+- **33.3 Completing a catch** requires complete control of **both the ball and the fielder's own movement** (see §4.12).
+- **A.6.6 Crossing** — see §3.6.
+- **A.6.10 Normal batting position** — one from which a striker could reasonably be expected to defend the wicket. It is used in 22.1.1.
+- **A.6.11 Waist height** — where the top of the trousers would conventionally sit with the batter standing upright at the popping crease.
+- **A.9.3 Delivery stride:** begins when the back foot lands for that stride and ends when the front foot lands. The following stride ends when the back foot lands again (this matters for 21.6).
+- **A.9.4–A.9.5 Back foot / front foot:** the back foot is on the same side as the bowling arm; the front foot is on the opposite side.
+- **A.9.6 Foot landing:** a foot lands at the moment some part of it first touches the ground. Only that first point of contact counts as grounded at landing (this matters for 21.5).
+- **A.12.1 Person:** the body plus clothing and legitimate external protective equipment worn, excluding a batter's bat.
+  - A batter's hand not holding the bat is part of the person. A glove held but not worn is part of a batter's person.
+  - An item held in a fielder's hand is **not** part of the fielder's person. Only attached items count.
+- **A.13** defines off side, on side, and in front of / behind the popping crease.
+
+## 4. Law entries
+
+Format: **Rules** (K3 · V1), **Sim** (K4 · PROPOSAL/ASSUMPTION), **Scenarios** (IDs in `law-validation-scenarios.md`). Corrections from v0.1 are marked ⚑.
+
+### 4.1 LAW-17 The over
 - **Rules:**
-  - The bowler must declare the mode of delivery. An undeclared change, or underarm bowling without agreement, is a No ball (21.1).
-  - The ball must not be thrown: the elbow must not straighten from shoulder height until release (21.2). A first offence brings a No ball and final warning; a repeat brings suspension for the innings (21.3).
-  - **Foot faults (21.5):** the back foot must land within, and not touching, the return crease on the declared side. The front foot must land with some part behind the popping crease, on the same side as that return crease.
-  - It is a No ball if the bowler breaks the wicket from the ball coming into play until the follow-through stride is complete (21.6).
-  - It is a No ball if the ball bounces more than once or rolls before reaching the popping crease, or first lands off the pitch before reaching the line of the striker's wicket (21.7).
-  - It is a No ball and immediately Dead ball if the ball stops in front of the striker's wicket, or so wide that the striker would have to leave the pitch to play it (21.8). The same applies if a fielder touches the ball before it reaches the striker's bat or person, or passes the wicket (21.9).
-  - The 1-run penalty is immediate and stands even if a batter is out (21.14). It is a No ball extra debited to the bowler; runs off the bat go to the striker (21.15).
-  - A No ball does not count in the over (21.16). Off a No ball, a batter can only be out Hit the ball twice, Obstructing the field or Run out (21.17).
-- **2026:** A distraction No ball stands even if the batter pulls out because of the distraction (21.6). Catching a high, looping delivery before the batter can play it is treated as deliberate obstruction (21.9, new). The No ball is revoked if the ball was already dead before delivery; for a batter backing away, it stands only if the bowler broke the wicket at the bowler's end (21.12).
-- **Clause check needed:** the 21.9 summaries from SRC-002 and SRC-008 differ in emphasis. Reconcile in review.
+  - An over is 6 valid balls from alternate ends (17.1). It starts when the bowler starts the run-up or action (17.2).
+  - Ball validity is set by 17.3 and 20.7 (see §3.1). Over is called only when the ball is dead (17.4, 20.3). The umpire's count stands (17.5).
+  - No bowler may bowl consecutive overs, or parts of consecutive overs, in one innings (17.6). An unfinished over is completed after an interval (17.7.2).
+  - An incapacitated or suspended bowler's over is completed by another bowler (17.8), who may not have bowled any part of the previous over or bowl any part of the next.
+- **Sim:** The over is a count of valid balls, with validity derived from §3.1. Balls per over is a playing-condition parameter.
+- **Scenarios:** VS-L-031.
+
+### 4.2 LAW-18 Scoring runs
+- **Rules:**
+  - A run is scored when the batters cross and make good their ground from end to end, when a boundary is scored, or when penalty runs are awarded (18.1).
+  - A run is short if a batter fails to make good their ground when turning for a further run. A short run does not make the next run short, and the striker may start the first run from in front of the popping crease (18.3).
+  - For short-run, crossing, ends and attribution rules, see §3.5–§3.7.
+- ⚑ v0.1 summarised 18.4 incompletely (it missed the overthrow exception). It also misstated 18.13 as three fielder-decided cases (one is decided by the batters).
+- **Sim:** Crossing (A.6.6) and making good the ground (30.1) are geometric tests on whole-body and bat extents. The engine must track, for each batter, the original end and the wicket left at the start of each run.
+- **Scenarios:** VS-L-001–VS-L-005, VS-L-032.
+
+### 4.3 LAW-19 Boundaries
+- **Rules:**
+  - **Ball grounded beyond the boundary (19.4):** it touches the boundary or a boundary marker, the ground beyond, or an object grounded beyond. It is also regarded as grounded beyond if a fielder who is grounded beyond the boundary touches it, or if a fielder who caught it within the boundary becomes grounded beyond while in contact with it before completing the catch.
+  - **Fielder grounded beyond the boundary (19.5.1):** some part of their person touches the boundary or marker, the ground beyond, an object touching the ground beyond, or another fielder grounded beyond — the last only if the umpire considers the contact was intended to assist fielding.
+  - ⚑ **Airborne fielders (19.5.2; replaces v0.1's "one jump" summary):**
+    - An airborne fielder counts as grounded beyond the boundary if, **before their first contact with the ball**, their final contact with the ground was not entirely within the boundary. This applies to any fielder touching the ball after delivery, whether or not another fielder touched it first.
+    - **19.5.2.1:** if that first contact was lawful, the fielder may then jump from outside the boundary to touch the ball while airborne. After that airborne contact, **every later ground contact by that fielder until the ball is dead must be within the field of play**. Any ground contact outside the boundary during that delivery, whether or not touching the ball, results in a boundary.
+    - **19.5.2.2:** a fielder who has jumped from outside and returns the ball into the field (to another fielder or onto the ground) must land within the boundary **and remain there** until the ball is dead; otherwise a boundary is scored.
+  - **Boundary values:** 6 and 4 unless agreed otherwise (19.6).
+    - A 6 needs the ball struck by the bat and first grounded beyond the boundary without touching the ground within the field. A previous touch by a fielder does not matter (19.7.1).
+    - A 4 is a ball grounded beyond that first grounded within, or was not struck by the bat (19.7.2).
+    - Except under 19.8, the batting side gets the greater of the allowance or the runs completed plus any run in progress on which the batters had crossed when the boundary was scored (19.7.3). If runs exceed the allowance, they replace it for 18.12.2 (19.7.4).
+    - Penalty runs are unaffected by a boundary (19.7.5).
+  - ⚑ **Overthrow or wilful act (19.8.1; corrects v0.1).** Runs = penalty runs to either side + the boundary allowance + runs completed at the instant of the throw or act + **the run in progress if the batters had crossed at that instant**. 18.12.2 applies from the instant of the throw or act.
+  - **Definitions (19.8.2):**
+    - An overthrow is when, in the umpire's opinion, a fielder directs the ball towards the wickets to run out a batter or prevent further runs, and it then crosses the boundary.
+    - It is **not** an overthrow when the ball crosses the boundary from an attempt to stop it, or from a short pass to another fielder near the boundary.
+    - A wilful act, for this Law only, is any deliberate fielder action not intended to prevent runs, effect a run out or complete a catch.
+- **Sim (K4 · PROPOSAL):** The adjudicator needs:
+  - per-fielder ground-contact history for the delivery (inside/outside, timestamps);
+  - the time of each fielder's first ball contact;
+  - a per-fielder "jumped from outside and touched the ball airborne" flag that imposes a remain-inside obligation until the ball is dead;
+  - intent-to-assist judgement for fielder–fielder contact (a subjective judgement → CMKB-11);
+  - the batters' crossing state at the instant of any throw;
+  - throw classification (directed at the wickets / stopping / short pass) for 19.8.2, which is a judgement call.
+
+  A simple jump counter is insufficient.
+- **Scenarios:** VS-L-001–VS-L-012.
+
+### 4.4 LAW-20 Dead ball
+- **Rules:** see §3.1.
+  - The listed Dead ball calls (20.4.2.1–20.4.2.14) cover: unfair play; possibly serious injury; umpire consultation; bails falling unaided before the striker could play; striker not ready; striker distracted; deliberate distraction under 41.4 or 41.5; bowler accidentally dropping the ball; bowler throwing at the striker's end before the delivery stride; ball not delivered (other than a 38.3 run-out attempt); ball unrecoverable; interference by a person, animal or object (the boundary stands if both umpires agree it would have been reached anyway); striker playing with no part within the pitch; and any other Law requiring the call.
+  - ⚑ v0.1 implied a keeper-specific Dead ball rule in 20.4.2.4. The actual condition is bails falling **without intervention from any player or their equipment**.
+- **Sim:** "Finally settled" needs an umpire determination (20.1.2). → K4 ASSUMPTION: a deterministic settle rule, to be designed and validated with CMKB-11.
+- **Scenarios:** VS-L-033, VS-L-034.
+
+### 4.5 LAW-21 No ball
+- **Rules:**
+  - **Mode (21.1):** the umpire confirms the arm and over/round the wicket. An undeclared change → No ball. Underarm bowling is allowed only by prior agreement.
+  - **Arm (21.2):** once the arm reaches shoulder level in the delivery swing, the elbow must not straighten, partially or completely, until release. Wrist flexion and rotation are allowed. Thrown or underarm deliveries: first a warning, then suspension for the innings (21.3).
+  - **Throw before the delivery stride (21.4):** the bowler throws at the striker's end before entering the delivery stride → not a No ball; Dead ball under 20.4.2.9.
+  - **Feet (21.5):**
+    - the back foot must land within, and not touching, the return crease on the declared side;
+    - ⚑ the front foot must land with some part of it, **grounded or raised**, both on the same side of the line joining the middle stumps as that return crease **and** behind the popping crease.
+
+    Landing is defined at first contact (A.9.6).
+  - **Breaking the wicket (21.6):** the bowler breaks the wicket after the ball comes into play and before the stride after the delivery stride is complete → No ball. This includes clothing or objects falling from the bowler. It does not apply if the non-striker is dismissed under 38.3.
+  - ⚑ **Bouncing or off the pitch (21.7):** applies only to a ball that has **not previously touched the striker's bat or person**. No ball if it:
+    - bounces more than once, or rolls, before reaching the popping crease (21.7.1); or
+    - **first lands or subsequently bounces, wholly or partially, off the pitch** before reaching the line of the striker's wicket (21.7.2). On non-turf pitches the same applies to the artificial surface.
+  - **Stops or too wide (21.8):** the ball comes to rest in front of the line of the striker's wicket, or is so far from the pitch that the striker would have to leave the pitch to play it → No ball and immediate Dead ball.
+  - ⚑ **Fielder intercepting (21.9):** see §3.9. Ordinary interception → No ball and immediate Dead ball. The keeper's position is handled by 27.3. Deliberate obstruction → 41.4.
+  - **Other Laws requiring No ball (21.10):** 27.3, 28.4, 28.5, 41.6, 41.7 and 41.8.
+  - ⚑ **Revocation (21.11)** and **No ball overriding Wide (21.12):** see §3.3. v0.1 mislabelled revocation as 21.12.
+  - **Effects:**
+    - the ball stays in play (21.13);
+    - 1-run penalty, instant, stands even on a dismissal unless revoked (21.14);
+    - scored as a No ball extra debited to the bowler; runs off the bat go to the striker, otherwise they are byes or leg byes (21.15);
+    - does not count in the over (21.16);
+    - only Laws 34, 37 and 38 can dismiss (21.17).
+- ⚑ v0.1 attributed "a distraction No ball stands" to 21.6. The actual rule is 21.11.2: a distraction Dead ball revokes a No ball unless the No ball was under 21.6.
+- **Sim (K4):**
+  - foot-landing events (first contact point) relative to the crease lines;
+  - per-bounce landing footprints (whole ball vs partial contact) against the pitch rectangle (6.1), up to the line of the striker's wicket;
+  - a bounce counter up to the popping crease;
+  - "previously touched bat or person" gating.
+
+  **Throwing (21.2):** K5 PROPOSAL — the game never generates illegal arm actions, rather than adjudicating them. This is a Founder decision for later.
+- **Scenarios:** VS-L-013–VS-L-017, VS-L-024–VS-L-028, VS-L-041–VS-L-044.
+
+### 4.6 LAW-22 Wide ball
+- **Rules:**
+  - **Judging a Wide (22.1.1):** the ball (not a No ball) passes wide of where the striker is standing, or has stood at any point since the ball came into play, **and** would also have passed wide of a striker in a normal batting position.
+  - **"Wide"** means not sufficiently within reach to be hit with the bat by a normal cricket stroke (22.1.2). Any delivery that, after landing, passes or would pass over the head height of the striker standing upright at the popping crease is also wide (22.1.3).
+  - **Call and effect (22.2):** called as the ball passes the striker's wicket, but it is a Wide from the moment of the delivery stride.
+  - **Revocation (22.3):** see §3.3.
+  - **Not a Wide (22.4):** the striker's own movement takes the ball wide or brings it within reach, or the ball touches the striker's bat or person only as it passes.
+  - **Effects:**
+    - the ball stays in play (22.5);
+    - 1-run penalty, instant, stands on a dismissal unless revoked (22.6);
+    - all runs are Wides, debited to the bowler except 5-run penalties (22.7);
+    - does not count (22.8);
+    - only Laws 35, 37, 38 and 39 can dismiss (22.9).
+- **Note:** SRC-002 describes the over-head-height Wide (22.1.3) as new in 2026; this is V0 until checked against the 3rd edition.
 - **Sim:**
-  - Foot faults need foot landing positions relative to the crease lines at back-foot and front-foot contact. These are proposed as outputs of the bowling-action model (K4).
-  - The bounce rule (21.7) needs pitch-boundary geometry and a bounce counter before the popping crease.
-  - The throwing rule (21.2) is a biomechanics limit. Proposal: the game never generates illegal actions, rather than adjudicating them (K5).
-- **Test:** Front foot entirely beyond the popping crease → No ball. Ball bounces twice before the popping crease → No ball. Run out off a No ball → out, plus the 1-run penalty stands. Caught off a No ball → not out.
+  - the reach envelope for a "normal cricket stroke" from both the actual and a normal batting position;
+  - the striker's standing height at the popping crease (a player attribute);
+  - the trajectory at the striker's plane.
 
-### 3.6 LAW-22 Wide ball
+  "Reach" is a judgement → CMKB-11 (deterministic vs configurable).
+- **Scenarios:** VS-L-024, VS-L-025, VS-L-036.
+
+### 4.7 LAW-23 Bye and Leg bye
 - **Rules:**
-  - It is a Wide if the ball (not a No ball) passes wide of where the striker stands or has stood, and would also have passed wide of a normal guard position (22.1.1). It is not a Wide if it was within reach of a normal cricket stroke (22.1.2).
-  - It is a Wide if, after pitching, the ball passes or would pass over head height of the striker standing upright at the popping crease (22.1.3).
-  - The umpire calls it as the ball passes the striker's wicket; it is a Wide from the moment the bowler enters the delivery stride (22.2).
-  - The call is revoked if the ball touches the striker's bat or person before any fielder, or if a No ball is called (22.3).
-  - It is not a Wide if the striker's own movement takes the ball wide or brings it within reach, or if the ball merely brushes the striker as it passes (22.4).
-  - The ball stays in play (22.5). The 1-run penalty is immediate, stands even if a batter is out, and is added to other runs (22.6). All runs, including any boundary, are scored as Wides and debited to the bowler, except 5-run penalties (22.7).
-  - A Wide does not count in the over (22.8). Off a Wide, a batter can only be out Hit wicket, Obstructing the field, Run out or Stumped (22.9).
-- **2026:** A bouncer passing over head height is now a **Wide** instead of a No ball (22.1.3). This is a notable change for short-ball adjudication.
-- **Sim:**
-  - Wide judgement is partly a judgement call ("within reach of a normal cricket stroke"). It needs a deterministic reach envelope based on the striker's stance and movement (K4 ASSUMPTION, G8).
-  - Head-height Wides need the striker's standing height as a player attribute, plus the ball trajectory at the popping-crease plane.
-  - The Law-level rule (one Wide over head height) must stay separate from playing conditions such as bouncer limits per over (to be checked in ICC conditions, WP-10).
-- **Test:** A bouncer clearing the upright striker's head → Wide, +1. The same ball when the striker ducks low → still judged against the upright height (22.1.3). The striker walks across and the ball passes wide → not a Wide (22.4.1). A stumping off a Wide → out, +1 stands.
+  - **Byes (23.1):** a non-Wide ball passes the striker without touching bat or person. Runs and boundaries are byes, plus the No ball penalty if applicable.
+  - **Leg byes (23.2.1):** if the ball first strikes the striker's person, runs count only if the umpire is satisfied the striker either attempted to play it with the bat or tried to avoid being hit.
+  - ⚑ **Attribution when the condition is met (23.2.2; corrects v0.1):**
+    - If there is no further contact with the striker's bat or person, or only **inadvertent** further contact, runs are leg byes. However, if that inadvertent further contact was with the **bat**, the runs go to the striker (23.2.2.1).
+    - A **wilful** lawful second strike is governed by 34.3 and 34.4: no runs may be scored (23.2.2.2).
+    - Runs not credited to the striker are leg byes, plus the No ball penalty if applicable (23.2.3).
+  - **Leg byes not awarded (23.3):** if neither condition is met, no leg byes are scored. If the ball does not otherwise become dead, Dead ball is delayed until the ball reaches the boundary or the first run is completed. Then:
+    - all runs are disallowed;
+    - the batters return to their original ends;
+    - a No ball is signalled if applicable (its 1-run penalty stands, 18.2);
+    - any applicable 5-run penalty is awarded, except 28.3.
+- **Sim (K4 · PROPOSAL, strong candidate):** "Attempted to play" and "tried to avoid" can be derived from the controlling player's input state (shot or evasion initiated). "Inadvertent vs wilful" second contact can also be input-derived. → CMKB-11 for the subjective-judgement policy.
+- **Scenarios:** VS-L-018–VS-L-023.
 
-### 3.7 LAW-23 Bye and Leg bye
+### 4.8 LAW-29 The wicket is broken
 - **Rules:**
-  - Byes are runs when a non-Wide ball passes the striker without touching bat or person. A No ball penalty is added if applicable (23.1).
-  - Leg byes are runs when the ball first hits the striker's person. They count only if the umpire is satisfied the striker tried to play it with the bat or tried to avoid being hit (23.2.1).
-  - Subsequent non-inadvertent contact with the bat credits the runs to the striker instead (23.2.2.1).
-  - If the leg-bye conditions are not met, no runs are allowed. The umpire delays the Dead ball call until the boundary is reached or the first run is completed, then disallows the runs and returns the batters (23.3).
-- **Sim:** "Tried to play or tried to avoid" is a judgement call. Proposal: derive it from the player's input state (a shot or evasion was initiated), so the rule is decided by intent the engine knows exactly (K4 PROPOSAL, a strong candidate).
-- **Test:** A padded-away ball with no shot and no evasion input → runs disallowed, batters returned. A missed pull hitting the hip → leg byes.
+  - The wicket is broken when at least one bail is completely removed from the top of the stumps, or at least one stump is removed from the ground (29.1).
+  - It is broken **fairly** (29.2.1) by:
+    - the ball;
+    - the striker's bat, held or not in hand, or a detached part of it;
+    - the striker's person or detached clothing or equipment (not the helmet);
+    - a fielder's hand or arm, with the ball held in the hand(s) used or in the hand of the arm used — including a fielder striking or pulling a stump out that way.
+  - Disturbing a bail is not complete removal, but a bail lodging between two stumps is (29.2.2).
+  - With one bail off, removing the other bail or a stump suffices (29.3).
+  - The wicket is not remade by an umpire while the ball is in play, but fielders may replace bails or stumps (29.4).
+  - Without bails, the umpire decides whether the wicket has been broken (29.5).
+- ⚑ v0.1 proposed rigid-body stump and bail modelling. That proposal is withdrawn; see §8.
+- **Scenarios:** VS-L-029, VS-L-030.
 
-### 3.8 LAW-24.2.1 and LAW-25.8 (selected clauses)
-- **24.2.1 (2026, new):** Fielders may be outside the boundary when the ball comes into play, but all must be inside the boundary at the instant of delivery. Briefly leaving the field while fielding is not absence.
-- **25.8 (2026):** The striker may only play the ball while some part of their bat or person is within the pitch. If no part is within the pitch from the ball coming into play until the striker has finished receiving it, Dead ball is called.
-- **Sim:** Both are positional checks at defined instants (release; run-up to completion of receiving). They are cheap, deterministic and testable.
-
-### 3.9 LAW-29 The wicket is broken
-- **Rules:** The wicket is broken when at least one bail is completely removed from the top of the stumps, or at least one stump is struck out of the ground (29.1). It is broken fairly by:
-  - the ball;
-  - the striker's bat, held or detached;
-  - the striker's person or equipment (with a helmet exception in 29.2.1.4);
-  - a fielder's hand or arm holding the ball.
-
-  A bail that is only disturbed does not count, unless it lodges between two stumps (29.2.2). With one bail already off, the wicket can be broken by removing the other bail or striking out a stump (29.3).
-- **Sim:** Requires rigid-body stump and bail modelling, or an equivalent event model with explicit "bail completely removed" and "lodged between stumps" outcomes. Stump and bail dimensions are in §4.
-- **Test:** The ball clips a bail, which lifts and re-seats → not broken. A bail lodges between the off and middle stumps → broken.
-
-### 3.10 LAW-30 Batter out of their ground
-- **Rules:** A batter is out of their ground unless some part of their person or bat is grounded behind the popping crease (30.1.1). A batter running or diving who has grounded part of their body or bat beyond the crease is not out of their ground if contact is later lost (30.1.2). 30.2 sets which ground belongs to which batter.
-- **Sim:** Needs a "grounded behind the crease" contact test for the bat and body every simulation step during running. The 30.1.2 "bounce-up" protection needs a latch: once grounded beyond the crease during this run, the batter stays safe.
-- **Test:** A diving batter's bat grounds, then lifts as the bails come off → not out. A bat in the air over the crease line at the moment the wicket is broken → out.
-
-### 3.11 LAW-31 Appeals
+### 4.9 LAW-30 Batter out of their ground
 - **Rules:**
-  - No batter is given out without an appeal, but a batter who leaves when out is dismissed anyway (31.1–31.2).
-  - An appeal must be made before the bowler starts the run-up or action for the next ball, and before Time is called (31.3). "How's That?" covers every mode of dismissal (31.4).
-  - The striker's-end umpire answers Hit wicket, Stumped and Run out at that end; the bowler's-end umpire answers everything else (31.5). If still in doubt after consultation, the answer is Not out (31.6).
-  - A batter who leaves under a reasonable misapprehension may be recalled before the next ball comes into play (31.7).
-- **2026:** Protection for a misapprehension applies only if the misapprehension is reasonable; examples are given (31.7).
-- **Sim:** Proposal: the fielding-side AI or human appeals; the engine adjudicates deterministically. "Doubt = Not out" maps to an engine confidence threshold only where the engine models uncertainty, e.g. umpire error as a gameplay option (K5, Founder decision later).
+  - A batter is out of their ground unless some part of their person or bat is grounded behind the popping crease at that end (30.1.1).
+  - ⚑ **Exception (30.1.2):** a batter **running or diving towards their ground and beyond**, who has grounded some part of their person or bat beyond the popping crease, is not out of their ground if contact is subsequently lost — between the ground and the person or bat, or between the bat and the person.
+  - **Ground ownership (30.2):**
+    - if only one batter is in a ground, it is theirs;
+    - if both are in one ground, it belongs to the one who stays;
+    - if neither is in a ground, each belongs to the nearer batter (if level, the batter who was nearer just before).
+  - Special rules apply for a striker with a runner (30.2.5).
+  - The non-striker should stand on the opposite side of the wicket to the bowling arm unless the umpire permits otherwise (30.3).
+- **Sim (K4 · ASSUMPTION, provisional; corrects v0.1's "latch"):** the 30.1.2 protection is tied to a specific running or diving movement. It is **not** a persistent safe state. The Law text does not define when the protection ends. Proposed rule:
+  - **Activation:** grounding beyond the popping crease during a running or diving movement towards that ground.
+  - **Retention:** only while that same continuous movement carries on with momentum towards or beyond the ground, without the batter re-establishing a stationary stance.
+  - **Ends:** when the movement ends (the batter regains a controlled stance), when the batter sets off for a further run or turns back, or when the batter intentionally moves out of the ground for any other purpose (e.g. to inspect the pitch).
+  - After the protection ends, 30.1.1 applies again in full. The separate injury-avoidance exception in 38.2.1.1 and 39.3.1 is a different rule.
+  - This must be validated against umpiring guidance and expert review in WP-14 / CMKB-11 before it becomes a requirement.
+- **Scenarios:** VS-L-037–VS-L-040.
 
-### 3.12 LAW-32 Bowled
-- **Rules:** The striker is out Bowled if the wicket is broken by a delivery that is not a No ball, even if it touched the bat or person first (32.1.1). Not out if the ball first touched another player, the non-striker's wicket or an umpire (32.1.2). Bowled takes precedence over other modes (32.2). It is not possible off a No ball or a Wide (21.17, 22.9).
-- **2026:** A straight hit that rebounds from the bowler's-end stumps onto the striker's wicket is no longer Bowled (32.1.2).
-- **Test:** An inside edge onto the stumps → Bowled. A ball deflecting off the keeper's pad onto the stumps → not Bowled (consider Run out or Stumped instead).
-
-### 3.13 LAW-33 Caught
+### 4.10 LAW-31 Appeals
 - **Rules:**
-  - The striker is out if a non-No ball touches the bat without first touching a fielder, and is held by a fielder before it touches the ground (33.1).
-  - The catch is fair only if neither the ball nor any fielder touching it is grounded beyond the boundary before it is completed (33.2.1).
-  - It is still fair if held against the ground, lodged in clothing, taken after a lawful second strike (provided the ball did not touch the ground in between), or after the ball touched the wicket, an umpire, another fielder, a runner or the other batter (33.2.2).
-  - A catch starts at the first fielder contact and ends when the fielder has complete control (33.3). No runs are scored except penalties (33.4).
-  - Caught takes precedence except over Bowled (33.5). It is not possible off a No ball or a Wide.
-- **2026:** For a catch across two strikes, the ball must not touch the ground between them (33.2.2). See also the one-jump boundary rule (19.5.2) and the "complete control" definitions (App. A2.7–A2.8).
-- **Sim:** Needs fielder–ball contact sequencing, a "complete control" state (definition-driven), ground-contact checks for the ball, and boundary-contact checks for every fielder in contact during the catch.
-- **Test:** A relay catch (deflected by one fielder, caught by another) → out. A catch completed after the fielder's foot touches the rope → not out, 6 runs.
+  - No batter is given out without a fielder's appeal, but a batter who is out and leaves the wicket is dismissed (31.1–31.2).
+  - **Timing (31.3):** an appeal is valid before the bowler starts the run-up or action for the next ball, and before Time is called. The call of Over does not invalidate an appeal made before the next over starts, if Time has not been called.
+  - "How's That?" covers all methods (31.4).
+  - **Jurisdiction (31.5):** the striker's-end umpire answers Hit wicket, Stumped and Run out at the keeper's end; the bowler's-end umpire answers all others. After a Not out, either umpire may answer a further appeal on a matter within their jurisdiction.
+  - **Consultation (31.6):** consultation is on points of fact; if doubt remains after consultation → Not out.
+  - **Misapprehension (31.7):** Dead ball and recall of a batter who left under a reasonable misapprehension. The recall is possible until the next ball comes into play, or, for the final wicket, until the umpires leave the field.
+  - **Withdrawal of an appeal (31.8):** only with the consent of the umpire whose jurisdiction it is, and before the next ball comes into play (or before the umpires leave the field if the innings is complete).
+- ⚑ v0.1 omitted 31.8 and the Over/Time detail in 31.3.
+- **Sim:** full umpiring treatment → CMKB-11 (umpiring work package).
 
-### 3.14 LAW-34 Hit the ball twice
-- **Rules:** The striker is out for wilfully striking the ball again before a fielder has touched it, except to guard the wicket (34.1.1). Not out when returning the ball to a fielder (with consent, cf. 37.4) or after a fielder has touched it (34.2). A lawful second strike to guard the wicket is allowed, even off a No ball (34.3). No runs come from a lawful second strike (34.4). The bowler gets no credit (34.5). It is possible off a No ball; it is not listed as possible off a Wide (22.9).
-- **Sim:** Rare in play. Model it as "second contact with intent = attack" vs "guarding the wicket" from input state.
-
-### 3.15 LAW-35 Hit wicket
-- **Rules:** After the bowler enters the delivery stride, and while the ball is in play, the striker is out if their bat or person breaks the wicket while:
-  - preparing to receive or receiving the delivery;
-  - recovering balance;
-  - setting off for a first run;
-  - making a lawful second strike (35.1.1).
-
-  If this happens before the delivery stride, the ball is dead (35.1.2). There are several not-out cases (35.2), including breaking the wicket to avoid a run out, stumping or throw-in, contact with a fielder, and a No ball. It is possible off a Wide; not possible off a No ball.
-- **2026:** "Receiving the ball" lasts until the batter regains balance after playing it (35.1.1). Detached equipment, or significant contact, prevents a later Hit wicket; a bat that hits the keeper and then the wicket → Not out (35.2).
-- **Sim:** Needs a batter-phase state machine (preparing / receiving / recovering balance / setting off) with explicit phase boundaries. The 2026 "regains balance" end-point needs a deterministic proxy (K4 ASSUMPTION).
-- **Test:** A back-foot pull where the heel clips the stump → out. The bat flies out of the hand, hits the keeper, then the stumps → not out.
-
-### 3.16 LAW-36 Leg before wicket
-- **Rules:** The striker is out LBW only if **all** of these hold (36.1):
-  1. The delivery is not a No ball.
-  2. The ball pitches between wicket and wicket, or on the off side (or is intercepted before pitching).
-  3. The striker intercepts it with their person, not the bat first, and the point of impact is between wicket and wicket. Impact outside the off stump also counts if no genuine attempt was made to play the ball with the bat.
-  4. The ball would have hit the wicket.
-
-  Only the first interception counts; simultaneous bat-and-person contact counts as bat (36.2). The off side is fixed by the striker's stance when the ball comes into play (36.3). Not possible off a No ball or a Wide.
-- **Sim:** LBW is the cleanest showcase for a physics-plus-Laws engine. The pitching point, impact point and projected path are exact in simulation, so the engine can adjudicate LBW deterministically from the trajectory, without human umpire error, unless gameplay deliberately introduces it (K5).
-  - Two inputs are judgement calls: "genuine attempt to play" and "stance when the ball comes into play" (which matters for switch hits and reverse sweeps). Both need input-derived definitions.
-  - The projected path after impact is a K4 model choice: how the hypothetical trajectory is extrapolated.
-- **Test:** Pitched outside leg → not out. Impact outside off with no shot offered → out (if hitting). Inside edge onto the pad → not out. A switch-hit stance change after the ball comes into play → the off side does not change.
-
-### 3.17 LAW-37 Obstructing the field
+### 4.11 LAW-32 Bowled
 - **Rules:**
-  - Either batter is out for wilfully obstructing or distracting the fielding side by word or action while the ball is in play.
-  - The striker is also out for wilfully striking the ball with a hand not holding the bat (37.1).
-  - Not out if the obstruction is accidental, made to avoid injury, or a lawful second strike (37.2).
-  - Wilful obstruction preventing a catch → the striker is out (37.3).
-  - Returning the ball to a fielder without consent → out (37.4).
-  - The bowler gets no credit (37.6). It is possible off both a No ball and a Wide.
-- **2026:** Dropping or throwing the bat to hit the ball or avoid dismissal can be Obstructing the field (37.1.3, new). After this dismissal, the fielding captain chooses the striker (37.5.2).
-- **Sim:** Proposal: model it only through explicit, input-attributable actions (e.g. a batter deliberately changing running line into a throw path), never through inferred intent.
+  - The striker is out Bowled if their wicket is broken by a delivery that is not a No ball, even if the ball first touched the striker's bat or person (32.1.1).
+  - Not out Bowled if, before hitting the wicket, the ball touched **any other player**, the non-striker's wicket, or an umpire. The striker can still be out under Laws 37, 38 or 39 (32.1.2).
+  - Bowled takes precedence over all other methods (32.2).
+- **Scenarios:** VS-L-028, VS-L-029.
 
-### 3.18 LAW-38 Run out
+### 4.12 LAW-33 Caught
 - **Rules:**
-  - Either batter is out if out of their ground while the ball is in play and the wicket is fairly broken by a fielder's action, or by the ball rebounding from a fielder. This applies even off a No ball (except 38.2.2.2), and whether or not a run is attempted (38.1).
-  - Not out if the batter left the ground to avoid injury, or if the ball had not touched a fielder before the wicket was broken (38.2.1).
-  - The striker is not run out if Stumped applies, or off a No ball when out of their ground but not attempting a run and the keeper breaks the wicket unaided (38.2.2).
-  - The non-striker may be run out for leaving early, up to the moment the bowler's arm reaches its highest point (38.3).
-  - The bowler gets no credit (38.6). It is possible off a No ball and a Wide.
-- **Sim:** This is the central fielding-to-Laws interaction. The engine needs: ground state (Law 30), a fielder-touch flag for the ball, and the wicket-broken event (Law 29). Non-striker backing up (38.3) needs the arm-at-highest-point instant as an output of the bowling-action model.
-- **Test:** A straight drive deflected by the bowler's hand onto the non-striker's stumps with the non-striker out of their ground → run out. The same drive hitting the stumps untouched → not out (32.1.2 and 38.2.1).
+  - **Out Caught (33.1):** a non-No-ball touches the striker's bat (without touching a fielder first) and is held as a fair catch before touching the ground.
+  - **Fair catch (33.2.1):** neither the ball, at any time, nor any fielder in contact with it, is grounded beyond the boundary before the catch is completed (see 19.4 and 19.5).
+  - **Also fair (33.2.2):**
+    - the ball is held even when the holding hand touches the ground, is hugged to the body, or lodges in protective equipment or, accidentally, in clothing;
+    - the catch follows lawful multiple strikes, provided the ball has not been grounded since the first strike (a "strike" includes contact with the person, as long as at least one is with the bat);
+    - the catch follows contact with the wicket, an umpire, another fielder, a runner or the other batter;
+    - the catch follows the ball crossing the boundary in the air, provided 33.2.1 is met;
+    - the catch comes off an in-field obstruction not designated as a boundary.
+  - ⚑ **Making a catch (33.3; corrects v0.1):** the catch starts at the first contact between the ball and a fielder's person. It ends only when a fielder has **complete control over both the ball and their own movement**. Ball control is defined in A.2.7–A.2.8.
+  - **Runs (33.4):** no runs, only penalties. The non-striker returns to their original end.
+  - **Precedence (33.5):** see §3.4.
+- **Sim (K4 · PROPOSAL):**
+  - Two independent completion conditions: (a) ball control per A.2.8, as a hold state; (b) movement control, meaning the fielder's motion is no longer involuntary (momentum, stumble, slide).
+  - Both are judgements; candidate deterministic proxies go to CMKB-11.
+  - Boundary checks (19.4, 19.5) apply throughout the catch window for **every** fielder in contact with the ball.
+- **Scenarios:** VS-L-006–VS-L-012.
 
-### 3.19 LAW-39 Stumped
+### 4.13 LAW-34 Hit the ball twice
 - **Rules:**
-  - The striker is out Stumped if, off a delivery that is not a No ball, they are out of their ground (other than to avoid injury) without attempting a run, and the keeper breaks the wicket without another fielder's help (39.1.1).
-  - Stumped applies even when Run out would also be justified (39.1.2).
-  - A rebound from the keeper's person or equipment counts as the keeper breaking the wicket (39.2).
-  - Possible off a Wide, and the 1-run penalty stands (39.4). Not possible off a No ball.
-- **Sim:** Depends on the keeper's standing position (standing up vs back, CMKB-05) and the Law 27 position rules (WP-10).
+  - **Out (34.1):** while the ball is in play, after it has struck the striker's person or been struck by the bat, and before a fielder touches it, the striker wilfully strikes it again with the bat or person (other than a hand not holding the bat), except solely to guard the wicket. This applies whether or not a No ball is called.
+  - **Not out (34.2):** striking it to return it to a fielder (see 37.4), or after a fielder has touched it.
+  - **Lawful repeat strikes (34.3):** allowed solely to guard the wicket, even off a No ball, but not to prevent a catch (37.3). A fielder interfering with a legal second strike → Dead ball, no dismissal, the ball counts.
+  - **No runs (34.4):** Dead ball is delayed until the boundary or the first run is completed, and further delayed to allow a catch. Then all runs are disallowed, the batters return to their original ends, a No ball is signalled if applicable, and 5-run penalties are awarded except 28.3.
+  - **No bowler credit (34.5).**
+- **Scenarios:** VS-L-021.
 
-### 3.20 LAW-40 Timed out
-- **Rules:** After a wicket or retirement, the incoming batter must be ready to receive, or the other batter ready for the next ball, within **3 minutes**, or the incoming batter is out Timed out (40.1.1). For extended delays, Law 16.3 applies from the end of the 3 minutes (40.1.2). The bowler gets no credit (40.2).
-- **Sim:** In multiplayer, this maps to a disconnect or inactivity policy. That is a game-specific variation (layer 3) that must not alter the Law layer (REQ-022).
+### 4.14 LAW-35 Hit wicket
+- **Rules:**
+  - **Out (35.1.1):** after the bowler enters the delivery stride and while the ball is in play, the striker breaks their own wicket with the bat or person (as in 29.2.1.2–29.2.1.4) while:
+    - preparing to receive or receiving the delivery;
+    - recovering balance after receiving it;
+    - setting off for the first run immediately after playing at the ball;
+    - setting off immediately for the first run without having attempted to play it;
+    - making a lawful second strike to guard the wicket.
+  - Breaking the wicket before the delivery stride → Dead ball (35.1.2).
+  - **Not out (35.2):**
+    - the wicket is broken after receiving is complete (other than in the balance-recovery and setting-off cases);
+    - detached equipment, or a bat not held, touched another person first;
+    - the break is a direct consequence of contact with a fielder;
+    - the striker was running, other than setting off immediately for the first run;
+    - the striker was avoiding a run out, stumping or throw-in;
+    - the bowler did not deliver after entering the stride;
+    - the delivery was a No ball.
+  - **Runs (35.3):** only the Wide penalty and any 5-run penalties.
+- **Sim:** a batter-phase state machine (prepare → receive → recover balance → set off) with explicit phase-end proxies. K4 ASSUMPTION, to be validated with CMKB-11.
 
-## 4. Equipment and field dimensions (Laws 4–8)
+### 4.15 LAW-36 Leg before wicket
+- **Rules:** out LBW only if all of these apply (36.1):
+  1. the delivery is not a No ball;
+  2. the ball, unless intercepted without landing, first lands between wicket and wicket or on the off side;
+  3. without touching the bat first, it is intercepted by the striker's person;
+  4. the impact point (even above bail height) is between wicket and wicket — or, if no genuine attempt was made to play the ball with the bat, between wicket and wicket or outside the line of off stump;
+  5. but for the interception, the ball would have hit the wicket.
+  - Only the first interception counts. Simultaneous bat-and-person contact counts as bat first (36.2.1–36.2.2).
+  - ⚑ **Projection rule (36.2.3; corrects v0.1):** the ball's path before the interception is assumed to continue after it, whether or not it would subsequently have landed. The extrapolation basis is therefore set by the Law itself, not freely chosen. How "path" is modelled (e.g. including any modelled aerodynamic curvature) remains a K4 question shared with CMKB-13 (ball-tracking).
+  - The off side is set by the striker's batting position when the ball comes into play (36.3; A.13).
+- **Scenarios:** VS-L-035.
 
-**[K3 · VERIFIED-pending review]** (SRC-008). These move to CMKB-06 in WP-03.
+### 4.16 LAW-37 Obstructing the field
+- **Rules:**
+  - **Out (37.1):**
+    - either batter wilfully attempts to obstruct or distract the fielding side by word or action while the ball is in play (37.1.1);
+    - the striker, while receiving (including a defensive second strike), wilfully strikes the ball with a hand not holding the bat (37.1.2);
+    - the striker, while receiving, deliberately drops or throws the bat to hit the ball or to avoid any dismissal other than Hit wicket (37.1.3);
+    - this applies whether or not a No ball is called (37.1.4).
+  - **Not out (37.2):** the act was accidental, was to avoid injury, or was a lawful second strike (subject to 37.3).
+  - **Preventing a catch (37.3):** see §3.4.
+  - **Returning the ball (37.4):** returning the ball to a fielder with the bat or person without a fielder's consent → out.
+  - **Runs (37.5):** completed runs before the offence count, plus penalties — unless a catch was prevented. In that case no runs except 5-run penalties, and the fielding captain chooses who faces.
+  - **No bowler credit (37.6).**
+- **Sim:** model only through explicit, input-attributable actions; never infer intent from outcomes. K4 PROPOSAL.
+
+### 4.17 LAW-38 Run out
+- **Rules:**
+  - **Out (38.1):** either batter, out of their ground while the ball is in play, whose wicket is fairly broken by a fielder's action or by the ball rebounding off a fielder. This applies even off a No ball (except 38.2.2.2), and whether or not a run is being attempted.
+  - **Not out (38.2):**
+    - the batter had been in their ground and left it to avoid injury;
+    - the delivered ball had not touched a fielder before the wicket was broken;
+    - the striker is out Stumped instead;
+    - off a No ball, the striker is out of their ground but not attempting a run, and the keeper breaks the wicket unassisted — unless the striker's runner is out of their ground.
+  - **Non-striker leaving early (38.3):** liable from the ball coming into play until the bowler's arm reaches the highest point of the normal delivery swing, by the bowler throwing at, or breaking with the hand, the wicket. After that point it is no longer possible.
+    - Ball not delivered: the umpire decides on appeal, otherwise Dead ball; the ball does not count.
+    - Ball delivered: if not out, play continues and 21.6 applies; if out, the ball does not count.
+  - **Which batter (38.4):** the batter whose ground is at the end where the wicket is broken (30.2).
+  - **Runs (38.5):** the run in progress is not scored; completed runs and penalties stand. Special rules apply with runners.
+  - **No bowler credit (38.6).**
+- **Scenarios:** VS-L-029, VS-L-032.
+
+### 4.18 LAW-39 Stumped
+- **Rules:**
+  - **Out (39.1):** off a non-No-ball, the striker is out of their ground (other than to avoid injury after receiving the delivery) and not attempting a run, and the keeper breaks the wicket without another fielder's intervention. This applies even if Run out is also justified. See 25.6.2, 25.6.5 and 27.3.
+  - **Keeper rebounds (39.2):** a rebound from the keeper, or a ball kicked or thrown on by the keeper, counts as the keeper breaking the wicket.
+  - **Not out (39.3):** if not Stumped, the striker may still be Run out where 38.1 applies (except 38.2.2.2).
+  - **Wide (39.4):** stumped off a Wide → the 1-run penalty stands. If that Wide penalty itself wins the match, no stumping is possible.
+- **Scenarios:** VS-L-026, VS-L-027.
+
+### 4.19 LAW-40 Timed out
+- **Rules:**
+  - The incoming batter must be ready to receive, or the other batter ready for the next ball, within **3 minutes** of the dismissal or retirement, unless Time has been called. Otherwise the incoming batter is out Timed out (40.1.1).
+  - For extended delays, 16.3 applies from the end of the 3 minutes (40.1.2).
+  - No bowler credit (40.2).
+- **Sim:** in multiplayer, this maps to an inactivity or disconnect policy at the game-variation layer (REQ-022). That is a K5 decision.
+
+## 5. Equipment and field dimensions (Laws 4–8)
+
+**[K3 · VERIFIED · V1]** (SRC-008). These move to CMKB-06 in WP-03.
 
 ```toon
 law_dims[22]{id,law,item,min,max,unit}:
-  LAW-4.1a,4.1,ball_size1_mass,156,163,g
+  LAW-4.1a,4.1,ball_size1_mass_new,156,163,g
   LAW-4.1b,4.1,ball_size1_circumference,22.4,22.9,cm
   LAW-4.1c,4.1,ball_size2_mass,142,149,g
   LAW-4.1d,4.1,ball_size2_circumference,21.5,22.0,cm
@@ -285,71 +537,94 @@ law_dims[22]{id,law,item,min,max,unit}:
   LAW-5.7b,5.7.2,bat_blade_width,,10.8,cm
   LAW-5.7c,5.7.2,bat_blade_depth,,6.7,cm
   LAW-5.7d,5.7.2,bat_edge_thickness,,4.0,cm
-  LAW-5.7e,5.7.3,bat_handle_share_of_length,,52,%
+  LAW-5.7e,5.7.3,bat_handle_share_of_length_over_size6,,52,%
   LAW-6.1a,6.1,pitch_length,20.12,20.12,m
   LAW-6.1b,6.1,pitch_width,3.05,3.05,m
   LAW-7.2,7.2,bowling_crease_length,2.64,2.64,m
   LAW-7.3,7.3,popping_crease_to_bowling_crease,1.22,1.22,m
   LAW-7.4,7.4,return_crease_offset_from_centre,1.32,1.32,m
   LAW-8.1,8.1,wicket_width,22.86,22.86,cm
-  LAW-8.2a,8.2,stump_height_above_surface,71.12,71.12,cm
+  LAW-8.2a,8.2,stump_top_height_above_surface,71.12,71.12,cm
   LAW-8.2b,8.2,stump_diameter,3.50,3.81,cm
   LAW-8.3a,8.3.1,bail_max_projection_above_stumps,,1.27,cm
   LAW-8.3b,8.3.2,bail_overall_length,10.95,10.95,cm
-  LAW-4.4,4.4,new_ball_available_after_overs_multiday,80,,overs
+  LAW-4.4,4.4,new_ball_after_overs_multiday,80,,overs
 ```
 
 Notes:
-- The bat mass is **not** limited by the Laws (no mass clause appears in 5.7). Typical bat masses are a K1 matter for CMKB-06.
-- Ball size categories were renamed Size 1, 2 and 3 in 2026 (4.1). Size 1 limits are unchanged; Sizes 2 and 3 have tighter tolerances (SRC-002).
+- All values in the table were checked against the extracted text of SRC-008. Ball values are for a new ball.
+- The bat has no mass limit in Law 5.
+- 6.1: where an adjacent artificial pitch is closer than 1.52 m to the middle-stump line, the pitch on that side ends at the junction of the two surfaces.
 
-## 5. Dismissal matrix
+## 6. Dismissal matrix
 
-**[K3 · VERIFIED-pending review]** (SRC-008: 21.17, 22.9, and the individual Laws).
+**[K3 · VERIFIED · V1]** (21.17, 22.9, 31.5 and the individual Laws).
 
 ```toon
-dismissals[10]{law,mode,off_no_ball,off_wide,bowler_credit,adjudicating_umpire}:
-  32,Bowled,no,no,pending,bowler_end
-  33,Caught,no,no,pending,bowler_end
-  34,Hit the ball twice,yes,no,no,bowler_end
-  35,Hit wicket,no,yes,pending,striker_end
-  36,Leg before wicket,no,no,pending,bowler_end
-  37,Obstructing the field,yes,yes,no,bowler_end
-  38,Run out,yes,yes,no,end_where_wicket_broken
-  39,Stumped,no,yes,pending,striker_end
-  40,Timed out,n/a,n/a,no,either
-  —,Retired out,pending,pending,pending,pending
+dismissals[9]{law,mode,off_no_ball,off_wide,laws_state_no_bowler_credit,answering_umpire}:
+  32,Bowled,no,no,not_stated,bowler_end
+  33,Caught,no,no,not_stated,bowler_end
+  34,Hit the ball twice,yes,no,yes,bowler_end
+  35,Hit wicket,no,yes,not_stated,striker_end
+  36,Leg before wicket,no,no,not_stated,bowler_end
+  37,Obstructing the field,yes,yes,yes,bowler_end
+  38,Run out,yes,yes,yes,striker_end_if_keeper_end_else_bowler_end
+  39,Stumped,no,yes,not_stated,striker_end
+  40,Timed out,n/a,n/a,yes,not_specified_in_31.5
 ```
 
-- `pending` bowler credit: the clause stating credit for Laws 32, 33, 35, 36 and 39 has not yet been extracted.
-- Adjudication follows 31.5. Run out at the keeper's end is the striker's-end umpire; at the bowler's end it is the bowler's-end umpire.
-- "Retired out" (Law 25) is to be confirmed in WP-10.
+- ⚑ **Bowler credit (resolves a v0.1 "pending" item).** The Laws only state the **absence** of bowler credit (34.5, 37.6, 38.6, 40.2). They contain **no** clause positively crediting the bowler for Bowled, Caught, Hit wicket, LBW or Stumped. Crediting those to the bowler is a scoring convention [K1 · pending source] → CMKB-14.
+- "Retired out" (Law 25) → WP-10.
 
-## 6. Notable 2026 changes for simulation design
+## 7. Simulation-relevant points in the 2026 edition
 
-These are flagged for the Physics Research Report and the G3/G8 test design.
+The clause content below is V1. The "new in 2026" status relies on SRC-002 (V0) until compared against the 3rd edition.
 
-| Clause | Change | Why it matters |
+| Clause | Content (V1) | Why it matters |
 |---|---|---|
-| 22.1.3 | A bouncer over head height → **Wide** (was No ball) | Short-ball adjudication; needs the striker's height attribute |
-| 19.5.2 | One jump only from outside the boundary when catching | Boundary-catch physics and fielder state tracking |
-| 19.8 | Overthrow defined; misfield is not an overthrow | Run attribution after deflections |
-| 32.1.2 | A straight hit rebounding from the bowler's stumps onto the striker's wicket is not Bowled | Rare but deterministic edge case for the test suite |
-| 35.1.1, 35.2 | "Receiving" lasts until balance is regained; detached equipment prevents Hit wicket | Batter-phase state machine |
-| 21.9, 37.1.3 | Grabbing a looping delivery; deliberately dropping or throwing the bat | Fielder and batter intent modelled from inputs |
+| 22.1.3 | Over head height of a striker standing upright → Wide | Short-ball adjudication; needs a standing-height attribute |
+| 19.5.2–19.5.2.2 | Airborne fielder rules; continuing obligation to remain inside | Per-fielder contact history (§4.3) |
+| 19.8.2 | Overthrow, misfield and wilful act defined | Run attribution; judgement classification |
+| 32.1.2 | Not Bowled if the ball touched another player, the non-striker's wicket or an umpire first | Deterministic edge cases |
+| 35.1.1, 35.2 | Receiving phases; detached equipment and fielder-contact exceptions | Batter-phase state machine |
+| 21.9 / 41.4 | Fielder interception → No ball; deliberate obstruction → 41.4 | Intent from inputs |
+| 37.1.3 | Dropping or throwing the bat → Obstructing | Input-attributable action |
 | 24.2.1 | All fielders inside the boundary at delivery | Positional check at release |
-| 25.8 | Striker must have some part within the pitch | Positional check during delivery |
-| 27.3.1 | Keeper's gloves may be in front of the stumps until release | Keeper positioning model (CMKB-05) |
-| 20.1.1.1 | "Finally settled" broadened | Dead-ball proxy design |
+| 25.8 | Striker must have some part within the pitch | Positional check during receiving |
+| 27.3.1 | Keeper wholly behind from the instant of delivery | Keeper positioning (CMKB-05) |
+| 20.1.2 | Finally settled = held by any fielder or stationary, plus the umpire's determination | Settle rule (CMKB-11) |
+| 2.13.2.2 | Several contraventions: independent sanctions; first contravention wins on conflict | Event ordering (RN-001) |
 
-## 7. Open items
+## 8. Modelling approach options — not selected (F-009)
+
+**[K4 · PROPOSAL]** No modelling or implementation approach is committed in G0. All options remain open for comparative experiments at G2/G3 (D-010). Each must respect RH-1 (Intel N150, integrated graphics), determinism (REQ-034) and the fixed step (REQ-033).
+
+| Concern | Analytical / closed-form | Event-based (discrete contacts and states) | Physics-based (numerical or rigid-body) |
+|---|---|---|---|
+| Ball flight | Parametric trajectories; very cheap; limited fidelity | — | ODE integration of drag, lift and swing forces; fidelity scales with step and cost |
+| Ball–pitch and ball–bat contact | Restitution/friction maps applied at the contact instant | Contact events with impulse rules on simplified geometry | Full collision solver |
+| Wicket break (29) | Probability or threshold of bail dislodgement from impact parameters | "Bail removed / disturbed / lodged" outcome events | Rigid-body stumps and bails |
+| Fielder–boundary (19.4, 19.5) | — | Contact-history events per fielder | Body–ground contact from an animation or physics rig |
+| Batter grounding (30) | — | Grounding and crossing events from pose sampling | Contact from a skeletal physics rig |
+
+Evaluation criteria for G2/G3:
+- adjudication accuracy against the validation scenarios;
+- determinism across browsers;
+- CPU cost per delivery on RH-1;
+- implementation complexity.
+
+## 9. Validation scenarios
+
+Moved to `docs/cmkb/law-validation-scenarios.md` (VS-L-001 onwards), using the F-010 template. These are research-stage specifications, not executable tests.
+
+## 10. Open items
 
 | Item | Next step |
 |---|---|
-| Second-reader check of all §3–§5 paraphrases against SRC-008 | ChatGPT or Founder review (RISK-008) |
-| Reconcile the 21.9 summaries (SRC-002 vs SRC-008) | Read clause 21.9 in full |
-| Extract the full 20.4.2 Dead ball list | WP-10 |
-| Bowler credit clauses (32, 33, 35, 36, 39) | WP-10 |
-| Laws 27, 28 and Appendix A definitions (front/back foot, crossing, holding the ball) | WP-10, priority |
-| ICC playing conditions per format; MCC/ICC divergences | WP-10 (Q-003) |
-| Remaining Laws 1–3, 9–16, 24–26, 41–42, Preamble | WP-10 |
+| Independent (V2) review of v0.2 | Review 02 (ChatGPT/Codex or Founder) |
+| Confirm which 2026 changes are new by diffing against the 3rd edition (2022) | WP-10 |
+| Settle-rule, movement-control, reach-envelope and phase-end proxies | CMKB-11 (umpiring WP) |
+| Boundary value when 19.5.2.1 or 19.5.2.2 is breached (4 vs 6) | WP-10; see VS-L-009 uncertainty |
+| Laws 24–26 (runners, retirements), 27.1 forfeiture detail, 41.6–41.8 (dangerous bowling) | WP-10 / CMKB-11 |
+| ICC playing conditions and divergences | WP-10 (Q-003) |
+| Bowler-credit convention source | CMKB-14 |

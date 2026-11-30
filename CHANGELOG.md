@@ -2,6 +2,19 @@
 
 All notable changes to Cricket Mania are recorded here. Dates are UTC+2 (Gaborone).
 
+## 2026-11-30 — Laws Register v0.2 (G0 · WP-02 part 1, review 01 remediation)
+
+### Changed
+- `docs/cmkb/laws-register.md` → v0.2. Every K3 entry re-verified against the extracted SRC-008 text (V1). F-001–F-010 resolved. 14 self-audit defects corrected. New cross-cutting rules section (§3). Implementation commitments removed (§8).
+- CM-012 §3a: verification levels V0–V3 replace "VERIFIED-pending".
+- Source Registry: SRC-008 hash and extraction method; SRC-002 reliability note.
+
+### Added
+- `docs/cmkb/law-validation-scenarios.md`: F-010 template and VS-L-001–VS-L-044.
+- `docs/research/RN-001-event-based-adjudication.md`.
+- `docs/research/reviews/`: review 01 directive and resolution record.
+- RISK-013; D-010, D-011.
+
 ## 2026-11-30 — Laws Register v0.1 (G0 · WP-02 part 1)
 
 ### Added
