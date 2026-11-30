@@ -25,7 +25,7 @@ The CMKB is the authoritative, source-traceable record of cricket knowledge for 
 | CMKB-11 | Umpiring and Officiating (D-013) | `docs/cmkb/CMKB-11-umpiring.md` | D3/D2 | WP-14 | Draft v0.1 (V1) |
 | CMKB-13 | Decision Review System (D-013) | `docs/cmkb/CMKB-13-review-system.md` | D2 | WP-14 | Draft v0.1 (V1, ODI only) |
 | CMKB-14 | Scoring, Statistics and Analytics (D-013) | `docs/cmkb/CMKB-14-scoring-statistics.md` | D2/D1 | WP-14, WP-15 | Structure + first findings |
-| CMKB-12 | Formats | `docs/cmkb/CMKB-12-formats.md` | D2/D1 | WP-11 | Not started |
+| CMKB-12 | Formats and Competition Regulations | `docs/cmkb/CMKB-12-formats.md` | D2/D1 | WP-15 | Draft v0.1 (V1; ODI/T20I men's Oct 2026) |
 | — | Terminology & Taxonomy | `docs/cmkb/terminology.md` | — | WP-12 | Not started |
 
 ## 2. Domain file template

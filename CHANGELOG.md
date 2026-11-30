@@ -2,6 +2,19 @@
 
 All notable changes to Cricket Mania are recorded here. Dates are UTC+2 (Gaborone).
 
+## 2026-11-30 — WP-15 review 05 resolution (FMT-001–010)
+
+### Changed
+- CMKB-12 v0.2: quotas corrected (only N mod 5 bowlers get the extra over); Super Over eligibility corrected (batters barred from all later Super Overs, bowlers only from the next); minimum-overs exceptions; Appendix G re-assessed as a scope-limited editorial carry-over (SA-F-01 kept); tie-breaks relabelled competition defaults; free hit and over clock completed; integer ball counts canonical.
+
+### Added
+- §4.5 T20I addendums; SA-F-02 (Super Overs excluded from NRR); VS-X-010–013; SRC-036 (T20 World Cup 2026 playing conditions); `docs/research/reviews/WP-15-review-05-resolution.md`.
+
+## 2026-11-30 — CMKB-12 Formats and Competition Regulations v0.1 (G0 · WP-15 part 1)
+
+### Added
+- `docs/cmkb/CMKB-12-formats.md`: men's ODI/T20I matrix (quotas, overs-per-hour, minimum overs, powerplays, free hit, over-rate clock, ties, points, tie-breaks); Super Over procedure including repeats; NRR with its DLS adjustments; reserve day; an internal ODI inconsistency (Appendix G 5 overs vs 13.7.2.2.3 20 overs) with simulation assumption SA-F-01; the REQ-069 layer mapping; VS-X-001–009.
+
 ## 2026-11-30 — Umpiring, DRS and scoring v0.2 (review 04)
 
 ### Changed
