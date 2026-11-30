@@ -2,6 +2,11 @@
 
 All notable changes to Cricket Mania are recorded here. Dates are UTC+2 (Gaborone).
 
+## 2026-12-01 — Independent review request
+
+### Added
+- Review request for the independent advisor (R1 exhaustive, R2 sampled; experiment reproduction).
+
 ## 2026-12-01 — WP-04/05 ball physics, part 1
 
 ### Added
