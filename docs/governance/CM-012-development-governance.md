@@ -16,7 +16,7 @@ When documents conflict, the higher one wins until the conflict is resolved and 
 | Rank | Document | Role |
 |---|---|---|
 | 1 | Founder decisions recorded in the Decision Log | Final authority |
-| 2 | CM-000A Foundational Directive v1.0, amended by CM-000B (Progression), CM-000C (Umpiring) and CM-000D (Founder leadership directive) | Governing mandate; a later directive prevails where they differ |
+| 2 | CM-000A Foundational Directive v1.0, amended by CM-000B (Progression), CM-000C (Umpiring), CM-000D (Leadership), CM-000E (Regulations research) and CM-000F (Public research only) | Governing mandate; a later directive prevails where they differ |
 | 3 | CM-001 Project Charter | Vision, scope, principles, test hardware |
 | 4 | Registers (Requirements, Risk, Decision, Source) | Single source of truth for their subject |
 | 5 | CM-002 to CM-015 and the CMKB | Specifications and knowledge |
@@ -141,6 +141,9 @@ report{completed,verified,sources,findings,assumptions,open_questions,risks,file
 Rules: never exaggerate progress; never claim a test ran when it did not; never call research comprehensive when gaps remain.
 
 ## 9. Sources and copyright
+
+- **Public sources only (D-018, CM-000F):** all research uses publicly accessible information. **No contact** with external authorities, rights holders, researchers or manufacturers, for any purpose.
+- **Unresolved interpretations:** record the competing readings (K3 · OPEN) and assess their practical significance. Where needed, adopt a **simulation assumption** labelled K4 · ASSUMPTION with its rationale, kept distinct from official regulation. Defer non-essential features where the uncertainty creates material legal or technical risk.
 
 - No fabricated sources, quotations, findings, laws or measurements.
 - Every source is entered in the Source Registry with title, publisher, URL, publication date, version and access date.

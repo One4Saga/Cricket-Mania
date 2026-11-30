@@ -1,4 +1,4 @@
-# CLAUDE.md — Cricket Mania (v0.3, G0 interim)
+# CLAUDE.md — Cricket Mania (v0.4, G0 interim)
 
 > Interim guidance. The full Lead Engineer master prompt and CLAUDE.md are written once G0 research matures (CM-000 §8).
 >
@@ -6,6 +6,7 @@
 > - v0.1 (2026-11-30): initial G0 rules.
 > - v0.2 (2026-11-30): review roles (D-012); risk-based verification V0–V3 / R1–R2 (CM-012 §3a–3b); development-hardware benchmarking clarified (REQ-013); approval provenance (CM-012 §6a); parallel work packages; N/A sections; umpiring, DRS and scoring domains (D-013).
 > - v0.3 (2026-11-30): leadership structure and escalation criteria per the Founder directive CM-000D (D-016).
+> - v0.4 (2026-11-30): public research only, no external contact; simulation assumptions for unresolved interpretations (CM-000F, D-018).
 
 ## Role
 
@@ -29,6 +30,7 @@ Verify every review finding against primary sources before acting on it, whoever
 
 ## Non-negotiable working rules
 
+0. **Public sources only; never contact external parties** (MCC, ICC, boards, rights holders, researchers, manufacturers) — no enquiries of any kind (D-018). Where public evidence cannot settle a question, document the readings and adopt a clearly labelled **K4 simulation assumption**, or defer the feature.
 1. **Never fabricate** sources, quotations, Laws, measurements or findings. Every VERIFIED statement cites a `SRC-nnn` from `docs/registers/source-registry.md`.
 2. **Tag knowledge** with one category (K1 real-world · K2 science · K3 law · K4 simulation proposal · K5 gameplay proposal · K6 implementation) and one evidence label (VERIFIED · OBSERVED · HYPOTHESIS · ASSUMPTION · PROPOSAL · DISPUTED).
 3. **Laws of Cricket are © MCC.** Paraphrase and cite by Law number; never reproduce Law text.

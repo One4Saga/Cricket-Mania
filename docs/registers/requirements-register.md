@@ -93,7 +93,8 @@ Status values and IDs follow CM-012. "Gate" is where the requirement is first ve
 | ID | Requirement | Status | Source | Gate |
 |---|---|---|---|---|
 | REQ-069 | Research must separate mandatory Laws, format playing conditions, competition regulations, match configuration, interruption management, revised-target calculation, result determination and tournament management (research direction; extends REQ-022) | Confirmed (research) | CM-000E; D-017 | G0 → G2 |
-| REQ-070 | No proprietary method (e.g. DLS, VJD), its tables, software or name is implemented or shipped without documented legal rights. Where rights are uncertain, lawful alternatives are researched | Confirmed | CM-000E | Every gate |
+| REQ-070 | No proprietary method (e.g. DLS, VJD), its tables, software or name is implemented or shipped without rights established from public information. Where rights cannot be established, an independently developed alternative is used, or the feature is deferred | Confirmed | CM-000E | Every gate |
+| REQ-072 | Research relies exclusively on publicly accessible information; no external contact or licensing enquiries. Unresolved interpretations are handled by labelled simulation assumptions or deferral | Confirmed | CM-000F; D-018 | Every gate |
 | REQ-071 | Researched regulations are not automatically MVP features. MVP inclusion is a separate Founder decision | Confirmed | CM-000E | G9/G13 |
 
 ## 7. Open questions

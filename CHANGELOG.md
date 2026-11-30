@@ -2,6 +2,14 @@
 
 All notable changes to Cricket Mania are recorded here. Dates are UTC+2 (Gaborone).
 
+## 2026-11-30 — Founder public-research directive (CM-000F)
+
+### Added
+- CM-000F; D-018 and APR-008; REQ-072; CM-012 §9 (public sources only; simulation assumptions for unresolved interpretations); CLAUDE.md v0.4 rule 0.
+
+### Changed
+- REQ-070 and RISK-017: no licensing enquiries; alternatives or deferral.
+
 ## 2026-11-30 — Founder regulations directive (CM-000E)
 
 ### Added
