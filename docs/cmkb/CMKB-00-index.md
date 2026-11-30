@@ -22,7 +22,9 @@ The CMKB is the authoritative, source-traceable record of cricket knowledge for 
 | CMKB-08 | Cricket Physics | `docs/cmkb/CMKB-08-physics.md` | D3 | WP-04, WP-05 | Not started |
 | CMKB-09 | Player Characteristics | `docs/cmkb/CMKB-09-players.md` | D2 | WP-11 | Not started |
 | CMKB-10 | Strategy | `docs/cmkb/CMKB-10-strategy.md` | D2 | WP-11 | Not started |
-| CMKB-11 | Umpiring and Statistics | `docs/cmkb/CMKB-11-umpiring-statistics.md` | D2/D1 | WP-11 | Not started |
+| CMKB-11 | Umpiring and Officiating (D-013) | `docs/cmkb/CMKB-11-umpiring.md` | D3/D2 | WP-14 | Draft v0.1 (V1) |
+| CMKB-13 | Decision Review System (D-013) | `docs/cmkb/CMKB-13-review-system.md` | D2 | WP-14 | Draft v0.1 (V1, ODI only) |
+| CMKB-14 | Scoring, Statistics and Analytics (D-013) | `docs/cmkb/CMKB-14-scoring-statistics.md` | D2/D1 | WP-14, WP-15 | Structure + first findings |
 | CMKB-12 | Formats | `docs/cmkb/CMKB-12-formats.md` | D2/D1 | WP-11 | Not started |
 | — | Terminology & Taxonomy | `docs/cmkb/terminology.md` | — | WP-12 | Not started |
 
