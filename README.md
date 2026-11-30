@@ -18,10 +18,10 @@ A browser-based, real-time multiplayer cricket game. Outcomes emerge from simula
 
 | Area | Path | Contents |
 |---|---|---|
-| Governance | [`docs/governance/`](docs/governance/) | CM-000 framework, CM-000A Foundational Directive, CM-001 Charter, CM-012 Governance Framework |
+| Governance | [`docs/governance/`](docs/governance/) | CM-000 framework; CM-000A Foundational Directive, amended by CM-000B (Progression) and CM-000C (Umpiring); CM-001 Charter; CM-012 Governance Framework |
 | Registers | [`docs/registers/`](docs/registers/) | Requirements, risks, decisions, sources |
 | Research | [`docs/research/`](docs/research/) | G0 research plan; reports as they are produced |
-| Knowledge base | [`docs/cmkb/`](docs/cmkb/) | Cricket Mania Knowledge Base (CMKB), 12 domains |
+| Knowledge base | [`docs/cmkb/`](docs/cmkb/) | Cricket Mania Knowledge Base (CMKB), 14 domains, including umpiring (CMKB-11), the review system (CMKB-13) and scoring (CMKB-14) |
 
 Start with the [Charter](docs/governance/CM-001-project-charter.md) and the [Foundational Directive](docs/governance/CM-000A-foundational-directive-v1.0.md).
 
@@ -35,7 +35,8 @@ Start with the [Charter](docs/governance/CM-001-project-charter.md) and the [Fou
 
 - **Founder & Product Owner:** vision and final authority.
 - **Claude:** Lead Engineer & Development Orchestrator.
-- **ChatGPT:** Research & Product Architect, independent review (role to be reconfirmed).
+- **ChatGPT:** Independent Research, Architecture and Quality Reviewer.
+- **Codex:** supplementary automated code reviewer.
 
 ## Intellectual property
 

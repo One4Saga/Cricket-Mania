@@ -74,7 +74,19 @@ Status values and IDs follow CM-012. "Gate" is where the requirement is first ve
 | REQ-050 | MVP: single-player vs AI and 1v1 online; one limited-overs format (T20 or shorter) | Proposed | CM-001 §3 | G13 |
 | REQ-051 | Research covers all formats (Test, ODI, T20, T10, custom) even though the MVP ships one | Confirmed | Dir §5 CMKB-12 | G0 |
 
-## 6. Open questions
+## 6. Umpiring, review and scoring (CM-000C)
+
+| ID | Requirement | Status | Source | Gate |
+|---|---|---|---|---|
+| REQ-060 | Umpiring, the Decision Review System, and scoring and statistics are first-class domains, researched to the same standard as batting, bowling, fielding and physics | Confirmed | CM-000C; D-013 | G0 |
+| REQ-061 | Objectively measurable events (e.g. foot position, bounce location, contact, crossing, grounding, wicket broken, boundary contact) are adjudicated deterministically from simulation ground truth | Proposed | CM-000C; D-015 | G8 |
+| REQ-062 | Subjective decisions use transparent, documented and configurable rules. No hidden umpiring bias, arbitrary decisions or artificial difficulty manipulation | Confirmed | CM-000C | G8 |
+| REQ-063 | Umpiring and review outcomes do not depend on client hardware, frame rate or network conditions | Confirmed | CM-000C; REQ-032 | G10 |
+| REQ-064 | Models distinguish physical ground truth, observation, interpretation, initial decision, review evidence, final decision and match-state consequences | Confirmed (research) | CM-000C | G0/G8 |
+| REQ-065 | Review interfaces and visualisations are original; no proprietary review-technology branding, interfaces or copyrighted assets without permission | Confirmed | CM-000C; REQ-045 | Every gate |
+| REQ-066 | Precision umpiring, human-like umpiring and traditional (no-review) umpiring are evaluated as options; none is selected in G0 | Confirmed (research) | CM-000C | G0 → G12 |
+
+## 7. Open questions
 
 | ID | Question | Raised by | Blocks |
 |---|---|---|---|
@@ -83,4 +95,4 @@ Status values and IDs follow CM-012. "Gate" is where the requirement is first ve
 | Q-003 | Which ICC playing conditions are authoritative while ICC has not yet adopted all 2026 MCC changes? | Claude | REQ-021 |
 | Q-004 | Is G0 time-boxed, and if so for how long? | Claude | G0 plan |
 | Q-005 | Do the CM-001 §7 gate amendments still stand? (The Directive §11 lists the original gate sequence.) | Claude | Gate plan |
-| Q-006 | Does ChatGPT remain the independent reviewer? (The Directive does not mention the role.) | Claude | CM-012 §12 |
+| Q-006 | ~~Does ChatGPT remain the independent reviewer?~~ **Resolved by D-012** (2026-11-30) | Claude | — |

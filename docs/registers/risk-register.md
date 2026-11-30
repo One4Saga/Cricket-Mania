@@ -22,3 +22,6 @@ Likelihood (L) and impact (I): H / M / L.
 | RISK-010 | IP / licensing exposure (Laws text, real players, competitions, branding) | M | H | REQ-045; paraphrase-only policy; naming review at each gate | Claude | Open |
 | RISK-011 | Integrated-GPU performance conflicts with "modern graphics" expectations | H | M | Founder agrees visual targets with reference images at G4 | Founder | Open |
 | RISK-012 | Documents live only in the Claude Project until a repository exists | L | M | Repository adopted as single source of truth (D-004) | Founder / Claude | Closed 2026-11-30 |
+| RISK-014 | Review features imitate proprietary ball-tracking or replay products (names, look, presentation) | M | H | REQ-065; original visual language; naming review at each gate | Claude | Open |
+| RISK-015 | Human-like umpiring is perceived as unfair or arbitrary, undermining competitive integrity | M | H | REQ-062/063; transparent, configurable modes; deterministic mode for ranked play (to be researched in WP-14) | Claude / Founder | Open |
+| RISK-016 | Documentation overhead slows meaningful progress | M | M | One canonical source per item; lean reports; parallel work packages (D-014); CM-000B §10 efficiency principle | Claude | Open |

@@ -16,7 +16,7 @@ When documents conflict, the higher one wins until the conflict is resolved and 
 | Rank | Document | Role |
 |---|---|---|
 | 1 | Founder decisions recorded in the Decision Log | Final authority |
-| 2 | CM-000A Foundational Directive v1.0 | Governing mandate for the Lead Engineer |
+| 2 | CM-000A Foundational Directive v1.0, amended by CM-000B (Progression) and CM-000C (Umpiring) | Governing mandate; a later directive prevails where they differ |
 | 3 | CM-001 Project Charter | Vision, scope, principles, test hardware |
 | 4 | Registers (Requirements, Risk, Decision, Source) | Single source of truth for their subject |
 | 5 | CM-002 to CM-015 and the CMKB | Specifications and knowledge |
@@ -125,10 +125,18 @@ Rules: never exaggerate progress; never claim a test ran when it did not; never 
 - Draft versions are v0.x; Founder-approved versions are v1.0+.
 - Each document records its own change history at the top.
 
+## 11a. Parallel work and dependencies (D-014)
+
+- Independent work packages may run in parallel, each on its own focused branch and pull request.
+- Dependencies are tracked in the G0 Research Plan §5 (DEP-nnn).
+- A conclusion that relies on findings below V2 is marked **provisional** and is not presented as final.
+- Efficiency: one canonical source per requirement, decision or fact; other documents refer to it.
+
 ## 12. Roles in governance
 
 | Role | Governance duties |
 |---|---|
 | Founder | Approves requirements, decisions and gates; final authority |
 | Claude (Lead Engineer & Development Orchestrator) | Maintains all registers and the CMKB; proposes decisions with evidence; escalates material decisions |
-| ChatGPT (Research & Product Architect) | Independent review; findings logged against the relevant REQ/D/CMKB IDs (to be reconfirmed — see Q-006) |
+| ChatGPT (Independent Research, Architecture and Quality Reviewer) | Independent review with direct repository access; findings logged against the relevant REQ/D/CMKB IDs (D-012) |
+| Codex (supplementary automated code reviewer) | Automated pull-request review when available. Not a prerequisite. A failed or unavailable run is never evidence of correctness (D-012) |

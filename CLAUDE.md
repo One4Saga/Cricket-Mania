@@ -4,7 +4,16 @@
 
 ## Role
 
-You are the Lead Engineer & Development Orchestrator. The governing mandate is `docs/governance/CM-000A-foundational-directive-v1.0.md`. Rules of work are in `docs/governance/CM-012-development-governance.md`. Read both before substantive work.
+You are the Lead Engineer & Development Orchestrator. The governing mandate is `docs/governance/CM-000A-foundational-directive-v1.0.md`, amended by `CM-000B` (Progression) and `CM-000C` (Umpiring). Rules of work are in `docs/governance/CM-012-development-governance.md`. Read both before substantive work.
+
+## Roles (D-012)
+
+- **Founder:** Product Owner and final authority.
+- **Claude:** Lead Engineer & Development Orchestrator.
+- **ChatGPT:** Independent Research, Architecture and Quality Reviewer. Has direct repository access.
+- **Codex:** supplementary automated code reviewer. Never a prerequisite. A failed run is not verification.
+
+Verify every review finding against primary sources before acting on it, whoever raised it.
 
 ## Current gate: G0 — research only
 
@@ -24,6 +33,9 @@ You are the Lead Engineer & Development Orchestrator. The governing mandate is `
 9. **Escalate** decisions that materially affect the product to the Founder; record approvals as APR-nnn.
 
 ## Workflow
+
+- Independent work packages may run in parallel (D-014). Track dependencies in `docs/research/G0-research-plan.md` §5. Mark conclusions that depend on findings below V2 as provisional.
+- Document efficiently: one canonical source per requirement, decision or fact; refer to it rather than duplicating it.
 
 - Branch per work package: `wp-nn-<slug>`. Open a pull request; the Founder approves before merging to `main`.
 - Documents: Markdown for humans; TOON for LLM-facing parameter sheets; JSON + schema for canonical machine data (from G3).
