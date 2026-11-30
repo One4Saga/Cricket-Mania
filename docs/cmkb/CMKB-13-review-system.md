@@ -2,11 +2,11 @@
 
 | Field | Value |
 |---|---|
-| Status | DRAFT v0.1 (WP-14 part 1) |
+| Status | DRAFT v0.2 (WP-14; review 04 observations UMP-001/002, DRS-001–005 resolved — see `docs/research/reviews/WP-14-review-04-resolution.md`) |
 | Depth | D2 protocols and eligibility; D2 ball tracking and contact detection; D1 broadcast presentation |
 | Risk class | **R1** (CM-012 §3b) |
-| Primary source | SRC-026: ICC Men's ODI Playing Conditions, effective July 2025, Appendix D "DRS and Third Umpire Protocol" (PDF SHA-256 recorded in the Source Registry). Verification **V1** |
-| Scope limit | **ODI only.** Test and T20I protocols are not yet read. **Do not assume they are identical** (pending, part 2) |
+| Primary sources | **Current (effective October 2026): ICC Men's ODI (SRC-032), Test (SRC-033) and T20I (SRC-034) Playing Conditions, Appendix D.** SRC-026 (ODI, July 2025) is **superseded** and kept for history only. Verification **V1** |
+| Scope | **Men's international Test, ODI and T20I (October 2026).** Differences are in §4.0. Women's, event-specific and domestic conditions are **not verified** and must not be assumed equal (UMP-002) |
 | IP note | REQ-065 / RISK-014: technologies are described by **function**. Product names appear only where the ICC text names its approved suppliers, as factual citations, and **never** as game branding |
 | Updated | 2026-11-30 |
 
@@ -38,11 +38,29 @@ It also covers how a simulation could provide an original, efficient equivalent.
 | Automatic | Third umpire | **Every front-foot landing** (App. D §2 preamble with Law 21.5); **every Short run call** (2.5) |
 | Player Review | The **dismissed batter** (for Out) or the **fielding captain** (for Not out) | Any dismissal decision **except Timed out**. Nothing else (3.1) |
 
-## 4. Verified real-world characteristics (ODI, SRC-026)
+## 4. Verified real-world characteristics
+
+### 4.0 Versions and format differences (UMP-001, UMP-002)
+
+[K3 · VERIFIED · V1] Method: word-level comparison of the Appendix D text in SRC-026, SRC-032, SRC-033 and SRC-034.
+
+| Item | ODI Jul 2025 (superseded) | ODI Oct 2026 | Test Oct 2026 | T20I Oct 2026 |
+|---|---|---|---|---|
+| Unsuccessful Player Reviews per team per innings | 2 | 2 | **3** | 2 |
+| Umpire's Call costs a review | No | No | No | No |
+| LBW zone name | Pitching Zone | **Landing Zone** | Landing Zone | Landing Zone |
+| 300 cm / 250 cm + 40 cm distance rule | Yes | Yes (wording "centimetres", "landing") | Yes | Yes |
+| 15 s request limit | Yes | Yes | Yes | Yes |
+| No-ball check after a dismissal (2.6) | Any mode on request (feet pre-checked) | Same | **All modes; third umpire applies 21.5 itself**; simplified consequence wording | Same as ODI |
+| Umpire Review text (§2) | — | Unchanged from July 2025 apart from gender-neutral wording | Differs only in 2.6 | Same as ODI |
+
+Clause numbers below refer to the **October 2026 ODI** text (SRC-032) unless stated. "Pitching" in v0.1 is replaced by **"landing"**, matching the 2026 terminology of the MCC Laws and the ICC conditions.
+
+The detailed procedure below is the ODI October 2026 text, and §4.0 lists the known differences for the other formats.
 
 ### 4.1 DRS availability and the third umpire (App. D §1)
 
-- **Minimum requirements for DRS:**
+- **Minimum requirements for DRS** (verified in SRC-026; the October 2026 text is unchanged in §1 as far as checked):
   - the specified camera set;
   - approved ball-tracking technology;
   - approved sound-based edge detection;
@@ -96,11 +114,11 @@ review_outcomes[5]{category,outcome,counts_against_limit,clause}:
 
 ### 4.4 LBW review: zones and Umpire's Call (App. D §3.4)
 
-The order of checks is: fair delivery (36.1.1) → bat first? (36.1.3) → **Pitching** → **Impact** → **Wicket**.
+The order of checks is: fair delivery (36.1.1) → bat first? (36.1.3) → **Landing** → **Impact** → **Wicket**.
 
 | Element | Zone (geometry) | Reported categories |
 |---|---|---|
-| **Pitching** (centre of the ball at pitching) | 2-D area between the bases of both sets of stumps, bounded by lines joining the outsides of the outer stumps | In Line · Outside Off · Outside Leg. Outside Leg → Not out |
+| **Landing** (centre of the ball at landing; called "pitching" before October 2026) | 2-D **Landing Zone** between the bases of both sets of stumps, bounded by lines joining the outsides of the outer stumps | In Line · Outside Off · Outside Leg. Outside Leg → Not out |
 | **Impact** (ball at first interception) | 3-D space between the wickets, to any height, bounded by lines through the outsides of the outer stumps | **In Line:** centre inside. **Umpire's Call:** some part inside, centre outside (with an "off side" sub-category when there was no genuine attempt). **Outside:** no part inside (with off/leg sub-categories when there was no genuine attempt) |
 | **Wicket** (ball as it hits or passes the wicket) | 2-D outline of the whole wicket including protruding bails | **Hitting:** centre inside. **Umpire's Call:** hitting, but the centre is not inside. **Missing** |
 
@@ -167,6 +185,34 @@ They use the Law 8 wicket geometry and the ball radius from Law 4. A formal pred
 - **Zone predicates** (§4.4) map directly onto event-log facts. Cost: a few geometric tests per review (K4 · HYPOTHESIS until measured).
 - **Protocol state:** reviews remaining per team per innings, outcome categorisation (§4.3), the 15-second request window (real time vs game time is a K5 decision), chronological resolution (3.9.1).
 
+### 10.1 Review-04 research findings (K4 · PROPOSAL / K2 where marked)
+
+**DRS-001 — a meaningful role for review without artificial errors.** In real cricket, review corrects **perception error** by on-field humans. In a simulation, options that do not inject arbitrary mistakes are:
+- **(a) Precision mode:** review is unnecessary for outcomes. It may still serve as **explanation** (showing the evidence) and as a ceremony, with no outcome effect and no review count.
+- **(b) Perception-based umpire model:** on-field calls are made from a **physically motivated observation model** — the umpire's actual viewpoint, distance, occlusion by players, and the frame timing of what the umpire could see (positions per Law 2.9). Errors then arise from **observable conditions**, not random dice. They are seeded, symmetric and disclosed (REQ-062/063/067). Review then corrects exactly what an umpire in that position could not see.
+- **(c) Evidence-uncertainty model:** review evidence carries a disclosed measurement-uncertainty band, and the official Umpire's Call categories apply to it.
+- **Assessment:** (b) is the most authentic and the most defensible for integrity, because errors are explainable ("the umpire's view was blocked"). It needs CMKB-11 perception research (UMP-005, pending). **No option is selected; this is a Founder decision for G8 or later.**
+
+**DRS-002 — two kinds of tolerance, never mixed.**
+- **Numerical simulation tolerances** (K4/K6): floating-point and step-size limits in computing contacts, crossings and positions. They must be far smaller than any decision threshold, and are validated in G2/G3 (D-015).
+- **Official decision tolerances** (K3): the ICC categories — Umpire's Call (centre vs any part of the ball inside a zone), the 300/250/40 cm rule, inconclusive → decision stands. These are **rules of the sport**, applied to the evidence.
+- A simulation **must not** use Umpire's Call to hide numerical error. It must not widen or narrow official thresholds. Near a threshold, numerical error must be shown to be smaller than the distance to the threshold, or the case is flagged (see DRS-005).
+
+**DRS-003 — timing, latency and fairness in multiplayer.**
+- The real window is 15 s of **wall-clock time after the ball is dead** (3.2.2).
+- In online play:
+  - measure the window **on the server** from the server's dead-ball event;
+  - give each client a latency allowance (e.g. add the measured one-way latency, capped), or use a fixed game-time window applied identically;
+  - the server timestamps the request.
+- An AI side must face the same window, with no instant decisions that exploit server knowledge.
+- K4 · PROPOSAL; the network model is researched in the G2 networking spike.
+
+**DRS-004 — no privileged evidence before the decision to review.**
+- The real conditions forbid outside input and big-screen replays until the 15 s have elapsed (3.2.3–3.2.4).
+- The game must likewise **withhold** replays, tracking views, "impact/hitting" indicators and any data derived from simulation truth from the deciding player and the client until a review is requested or the window expires.
+- Server-authoritative design means clients never receive the hidden evidence early (anti-cheat, REQ-035).
+- Only information a real player could have — their own view of the replay of play, and the LBW "no genuine attempt" query (3.2.3) — is allowed.
+
 ## 11. Potential gameplay implications
 
 [K5 · PROPOSAL]
@@ -191,7 +237,7 @@ Part 2:
 
 ## 14. Source references
 
-SRC-008, SRC-026.
+SRC-008, SRC-026 (superseded), SRC-032, SRC-033, SRC-034.
 
 ## 15. Validation and test scenarios
 
@@ -208,3 +254,10 @@ SRC-008, SRC-026.
 | VS-R-007 | Out reviewed; the third umpire finds a different mode of dismissal | Out stands (new mode); review **Unsuccessful** | 3.6.5 |
 | VS-R-008 | Same delivery: Umpire Review (run out) and Player Review (caught) | Resolved chronologically; the first dismissal makes the ball dead | 3.9.1 |
 | VS-R-009 | Boundary referral inconclusive | No boundary | 2.3.3 |
+| VS-R-010 | **Threshold set (DRS-005), distance rule.** Impact at **300.0 cm**, **299.9 cm** and **300.1 cm** from the stumps (Hitting, In Line, landed In Line) | 300.0 → stands Not out (≥ 300); 299.9 → outcome depends on the landing-to-impact distance (next row); 300.1 → stands | 3.4.6.4 |
+| VS-R-011 | Impact at **250.0 cm** (with landing-to-impact 30 cm), **250.1 cm** (30 cm), **260 cm** with landing-to-impact **40.0 / 39.9 / 40.1 cm** | 250.0 → the rule does **not** apply (needs > 250) → eligible Out; 250.1 + 30 → stands Not out; 260 + 40.0 → eligible Out (needs < 40); 260 + 39.9 → stands; 260 + 40.1 → eligible Out | 3.4.6.4 |
+| VS-R-012 | **Zone edge (Impact).** Ball centre exactly on the Impact Zone boundary line; centre 0.1 mm inside; centre 0.1 mm outside with part of the ball inside | Boundary-inclusion convention **OPEN** (the ICC text says "inside" without defining the edge) → flag; inside → In Line; outside with overlap → Umpire's Call | 3.4.5.3 |
+| VS-R-013 | **Zone edge (Wicket).** Centre exactly on the Wicket Zone outline; just inside; just outside but hitting | As VS-R-012: edge convention OPEN; inside → Hitting; outside but hitting → Umpire's Call | 3.4.6.3 |
+| VS-R-014 | **Timing.** Request at 14.9 s, 15.0 s and 15.1 s after dead ball (server time) | 14.9 → accepted; 15.0 → accepted (limit is "no more than 15 s"); 15.1 → declined | 3.2.2 |
+| VS-R-015 | **Allocation.** Test: third Unsuccessful review in an innings, then a fourth request. ODI/T20I: the same after two | Test: a 4th request is ineligible after 3 Unsuccessful; ODI/T20I: a 3rd is ineligible after 2 | 3.6.1 (each format) |
+

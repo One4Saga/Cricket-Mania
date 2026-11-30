@@ -48,7 +48,7 @@ The Law-level attribution rules (Laws 18–23, 18.10) are canonical in the Laws 
 - **IP and licensing** [K1 · **OPEN** — escalated to the Founder as commercial/IP, CM-012 §12a]:
   - None of the sources read states licence terms for **commercial implementation** in a game.
   - Free availability for cricket administration **does not imply** permission to embed the method, its tables or its software in a commercial product (CM-000E).
-  - It is unknown whether the methodology is protected by copyright (tables, software), database rights, patents or trade marks (the name). This is not yet researched.
+  - **Rights must be analysed by layer (review 04 §3):** (i) the **method or idea** (generally not protected by copyright; patent status unknown); (ii) **published tables** (Standard Edition) and (iii) **software** (Professional / DLS 6.0), both potentially copyright or database right; (iv) **names** ("Duckworth–Lewis–Stern", "DLS"), potentially trade marks; (v) any **contract or licence** terms attached to the download. The rights holders are not yet verified (ICC, the method's custodians, or others). **No legal conclusion is drawn — legal advice required (RISK-017).**
   - **Lawful alternatives to investigate:** (a) a licence from the rights holder or ICC; (b) an **original, independently derived** resource-based method (clean-room), with its own name, validated against public results only as far as permitted; (c) simple public rules (e.g. average run rate) for casual modes. Legal advice is needed before relying on any of these.
 
 ### 4.2 VJD (Jayadevan) method
@@ -57,7 +57,7 @@ The Law-level attribution rules (Laws 18–23, 18.10) are canonical in the Laws 
   - An alternative revised-target method devised by V. Jayadevan.
   - Used in Indian domestic limited-overs cricket since 2007 (SRC-029).
   - The ICC considered it and kept Duckworth–Lewis (SRC-030).
-  - Press reports describe a later one-time payment from the BCCI to the developer (SRC-031, tier 7). This indicates the method is the developer's property, but **its licence terms are unknown** (OPEN).
+  - Press reports describe a later one-time payment from the BCCI to the developer (SRC-031, tier 7). **SCR-002: a payment report does not establish ownership or rights.** Who holds any rights in VJD (developer, BCCI or others), and what form they take (copyright in tables or software, contract, trade mark), is **unverified (OPEN)**. Primary evidence — licence documents, registrations or statements from the rights holders — is required.
 
 ### 4.3 Other methods
 

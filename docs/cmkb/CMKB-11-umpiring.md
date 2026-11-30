@@ -2,10 +2,10 @@
 
 | Field | Value |
 |---|---|
-| Status | DRAFT v0.1 (WP-14 part 1) |
+| Status | DRAFT v0.2 (WP-14; review 04 UMP-001–006 addressed or scheduled — see the resolution record) |
 | Depth | D3 for adjudication and appeals; D2 for match management (D-013) |
 | Risk class | **R1** throughout (umpiring is listed as R1 in CM-012 §3b) |
-| Verification | V1 against SRC-008 (MCC Laws 2026) and SRC-026 (ICC Men's ODI Playing Conditions, July 2025) unless marked |
+| Verification | V1 against SRC-008 (MCC Laws 2026) and the **current ICC men's playing conditions, effective October 2026** (ODI SRC-032, Test SRC-033, T20I SRC-034). SRC-026 (July 2025) is superseded |
 | Dependencies | DEP-002: the Laws content relies on the Laws Register (PR #1, V1). Conclusions here are **provisional** until it reaches V2 |
 | Updated | 2026-11-30 |
 
@@ -32,7 +32,7 @@ The scope comes from CM-000C:
   - The **striker's end umpire** may stand on the off side instead of the on side, provided they inform the fielding captain, the striker and the other umpire (2.9).
   - The umpires change ends after each side has had one completed innings (2.10).
 - **Decisions:** an umpire may alter a decision only promptly, and never so as to bring a dead ball back into play (2.12, 20.6). Disagreements are decided by the umpires together (2.11).
-- **Match officials in ICC men's ODIs (SRC-026, clause 2.1.2):**
+- **Match officials in ICC men's ODIs** (SRC-026 clause 2.1.2; to be re-confirmed against SRC-032, part 2):
   - an ICC Match Referee;
   - two on-field umpires (one ICC appointee, one Home Board appointee);
   - a **third umpire**, appointed by the ICC for DRS matches or by the Home Board otherwise. The third umpire is the emergency on-field umpire in non-DRS matches;
@@ -94,8 +94,31 @@ The scope comes from CM-000C:
 | 5 penalty runs to batting side | Ball dead | Repeated tapping of one shoulder with the opposite hand |
 | 5 penalty runs to fielding side | Ball dead | One hand placed on the opposite shoulder |
 | Level 3 / Level 4 conduct | Ball dead | Two-part signals (Law 42) |
-| TV-screen shape (referral) | Playing condition | Shape of a TV screen drawn with the hands (SRC-026 App. D 2.1.2, 3.3.1) |
+| Free Hit | ICC ODI/T20I condition (SRC-032 21.18.5, 2.13.1.3) | After the No ball signal: one arm straight up, moved in a circle |
+| Powerplay over / phase change | ICC ODI condition (SRC-032 2.13.1.3, 28.7.2.5) | Arm rotated in a large circle |
+| Fast short delivery No ball | ICC condition (SRC-032 41.6.1.8) | No ball signal, then a tap on the head with the other hand |
+| TV-screen shape (referral) | Playing condition | Shape of a TV screen drawn with the hands (SRC-026/SRC-032 App. D 2.1.2, 3.3.1) |
 | Player Review request | Playing condition | A "T" made with the forearms at head height, by the player (SRC-026 App. D 3.2.1) |
+
+**UMP-004 — Law vs ICC signal sets differ.** The ICC ODI list (SRC-032 2.13) **adds** Free Hit and Powerplay and keeps only the **Level 4** conduct signal. It **omits** the Law's New ball, Commencement of last hour and Level 3 signals (ICC discipline uses the ICC Code of Conduct). Test and T20I signal lists are to be compared in part 2.
+
+### 4.2a Appeal → consultation → referral → review workflow (UMP-006)
+
+[K3 · VERIFIED · V1 for each step's rule; the sequence is our synthesis]
+
+1. **Ball becomes dead** (Law 20) or an incident occurs while the ball is in play.
+2. **Appeal** by a fielder (31.1). It must be made before the next run-up starts or Time is called. An appeal made before the next over starts survives the call of Over (31.3).
+3. **Jurisdiction:** the umpire with jurisdiction answers (31.5).
+4. **Consultation:** on points of fact, with the other umpire (31.6). Doubt after consultation → Not out.
+5. **Umpire Review (optional):** for run out, stumped, bowled or hit wicket the umpire refers (TV signal). For catches, bump balls and obstructing, the umpire first consults the colleague, then the third umpire. Boundary, same-end and camera-contact questions go by radio. The third umpire's front-foot and short-run checks are automatic (SRC-032 App. D §2).
+6. **Decision signalled:** Out (finger) or Not out (called).
+7. **Player Review window:** 15 s from dead ball, with a prompt at 10 s. Only the dismissed batter (for Out) or the fielding captain (for Not out) may request it. No outside input; no big-screen replays until 15 s have passed (App. D 3.1–3.2).
+8. **Review:** the third umpire checks No ball modes and the evidence; the on-field umpire reverses or maintains; revoke last signal then the new signal (3.3–3.5).
+9. **Categorise** the review and update the count (3.6).
+10. **Recall or withdrawal:** a batter who left under a reasonable misapprehension may be recalled before the next ball comes into play (31.7). An appeal may be withdrawn with the umpire's consent before then (31.8).
+11. **Signals to the scorers** in event order, each acknowledged (2.13.2). **Match state is updated.**
+
+Machine-readable form: to be drafted with the event-ordering research (RN-001) — not an implementation.
 
 ### 4.3 Referral to the third umpire
 
@@ -112,7 +135,7 @@ Laws 2, 3, 20, 21, 22, 27.3, 28.4–28.5, 31, 41, 42 (SRC-008). ICC Men's ODI Pl
 
 ## 6. Scientific evidence
 
-**Pending (WP-14 part 2).** To be researched: peer-reviewed studies of umpire decision accuracy (especially LBW), perceptual limits and observation angles. No claims are made until sourced.
+**Pending (WP-14 part 2; UMP-003, UMP-005).** The perception model needed for DRS-001 option (b) depends on this evidence: positioning, viewing angle, occlusion, and decision accuracy by decision type. To be researched: peer-reviewed studies of umpire decision accuracy (especially LBW), perceptual limits and observation angles. No claims are made until sourced.
 
 ## 7. Mathematical relationships
 
