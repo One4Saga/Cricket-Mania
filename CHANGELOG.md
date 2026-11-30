@@ -2,6 +2,13 @@
 
 All notable changes to Cricket Mania are recorded here. Dates are UTC+2 (Gaborone).
 
+## 2026-12-01 — WP-09 venues, ground geometry and conditions, part 1
+
+### Added
+- `docs/cmkb/CMKB-07-venues-conditions.md` v0.1 (canonical, CM-000G/H): ground-geometry rules and practice; comparison of boundary models (no selection); the minimal physics-relevant conditions set with classes; a configurable venue profile (TOON); eight original venue archetypes; gameplay implications; gaps G-07-01–07; VS-V-001–006.
+- `experiments/venue/EXP-002-boundary-geometry`: circles and ellipses fail (59 % near-rope agreement); a 64-sample radial table or polygon is within 0.2 m; pitch offset changes boundaries by up to 18 m.
+- SRC-041–SRC-047.
+
 ## 2026-11-30 — Repository established (G0 · WP-01)
 
 ### Added
