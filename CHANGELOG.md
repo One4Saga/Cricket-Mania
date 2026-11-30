@@ -2,6 +2,16 @@
 
 All notable changes to Cricket Mania are recorded here. Dates are UTC+2 (Gaborone).
 
+## 2026-11-30 — Umpiring, DRS and scoring v0.2 (review 04)
+
+### Changed
+- Primary sources switched to the ICC October 2026 Test, ODI and T20I conditions (SRC-032–034); SRC-026 marked superseded; format and version matrix; "pitching" → "landing" (Landing Zone).
+- DRS-001–005 research (meaningful review without arbitrary errors; numerical vs official tolerances; latency; evidence withholding; threshold scenarios VS-R-010–015).
+- ICC signals added; 11-step appeal and review workflow; VJD rights wording corrected (SCR-002); rights analysed by layer.
+
+### Added
+- `docs/research/reviews/WP-14-review-04-resolution.md`; SRC-032–SRC-035.
+
 ## 2026-11-30 — Umpiring, DRS and scoring v0.1 (G0 · WP-14 part 1)
 
 ### Added
