@@ -2,6 +2,14 @@
 
 All notable changes to Cricket Mania are recorded here. Dates are UTC+2 (Gaborone).
 
+## 2026-11-30 — Founder leadership directive (CM-000D)
+
+### Added
+- CM-000D (explicit Founder instruction, Sagar Joshi); D-016 and APR-006; CM-012 §12a (decision rights and escalation).
+
+### Changed
+- Leadership titles and escalation criteria in README, CLAUDE.md (v0.3), Charter, CM-012 and the Foundational Directive (amendment pointer; original text preserved). D-012's role titles superseded by D-016.
+
 ## 2026-11-30 — GOV-009 and GOV-010
 
 ### Changed

@@ -4,16 +4,16 @@
 |---|---|
 | Project | Cricket Mania |
 | Status | DRAFT v0.4 — awaiting Founder approval |
-| Owner | Founder & Product Owner |
+| Owner | Sagar Joshi — Founder, Owner & Product Director |
 | Author | Claude (Lead Engineer & Development Orchestrator) |
-| Governing mandate | CM-000A Foundational Directive v1.0, as amended by CM-000B (Progression) and CM-000C (Umpiring) |
+| Governing mandate | CM-000A Foundational Directive v1.0, as amended by CM-000B (Progression), CM-000C (Umpiring) and CM-000D (Founder leadership directive) |
 | Current gate | G0 — Cricket Knowledge & Foundational Research |
 
 **Change history**
 - v0.1 (2026-11-30): first draft.
 - v0.2 (2026-11-30): added DTM-1 and a calibration rule.
 - v0.3 (2026-11-30): aligned with the Foundational Directive v1.0. Minimum hardware changed to Intel N150 (D-003). Requirements moved to the Requirements Register. Calibration rule replaced by a physical N150 test device (D-009).
-- v0.4 (2026-11-30): review roles (D-012); umpiring, DRS and scoring as first-class domains (D-013, REQ-060–066); parallel work packages (D-014).
+- v0.4 (2026-11-30): leadership structure per CM-000D (D-016); review roles (D-012); umpiring, DRS and scoring as first-class domains (D-013, REQ-060–066); parallel work packages (D-014).
 
 ---
 
@@ -111,10 +111,10 @@ The gate sequence is G0–G15 as listed in Directive §11. Proposed amendments (
 
 | Role | Responsibility | Decision rights |
 |---|---|---|
-| Founder & Product Owner | Product direction, commercial decisions, gameplay acceptance, major architectural commitments | Final authority |
+| Sagar Joshi — Founder, Owner & Product Director | Product vision, strategic direction, intellectual property, commercial decisions, major architectural commitments, product acceptance | Final authority |
 | Claude — Lead Engineer, Principal Architect, Technical Researcher & Development Orchestrator | Research, architecture, engineering, testing, optimisation, documentation; challenges assumptions; escalates material decisions | Proposes with evidence |
-| ChatGPT — Independent Research, Architecture and Quality Reviewer | Independent review of research, architecture and quality; reads the repository directly | Advisory; findings recorded against REQ/D/CMKB IDs (D-012) |
-| Codex — supplementary automated code reviewer | Automated pull-request review when available | Advisory; never a prerequisite, and a failed run is never evidence of verification (D-012) |
+| ChatGPT — Independent Research, Architecture & Quality Advisor | Independent research, technical advice, architectural evaluation, critical assessment, quality assurance; reads the repository directly | Advisory; findings recorded against REQ/D/CMKB IDs (D-016) |
+| Codex — Supplementary Engineering Reviewer | Automated review when available | Advisory; never a prerequisite, and a failed run is never evidence of verification (D-016) |
 
 ## 9. Governance
 
@@ -128,4 +128,4 @@ See the **Risk Register** (RISK-001 onward) and the **Decision Log** (D-001 onwa
 
 | Role | Name | Decision | Date |
 |---|---|---|---|
-| Founder & Product Owner | | ☐ Approve ☐ Approve with changes ☐ Reject | |
+| Sagar Joshi — Founder, Owner & Product Director | | ☐ Approve ☐ Approve with changes ☐ Reject | |

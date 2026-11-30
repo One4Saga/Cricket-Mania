@@ -16,7 +16,7 @@ When documents conflict, the higher one wins until the conflict is resolved and 
 | Rank | Document | Role |
 |---|---|---|
 | 1 | Founder decisions recorded in the Decision Log | Final authority |
-| 2 | CM-000A Foundational Directive v1.0, amended by CM-000B (Progression) and CM-000C (Umpiring) | Governing mandate; a later directive prevails where they differ |
+| 2 | CM-000A Foundational Directive v1.0, amended by CM-000B (Progression), CM-000C (Umpiring) and CM-000D (Founder leadership directive) | Governing mandate; a later directive prevails where they differ |
 | 3 | CM-001 Project Charter | Vision, scope, principles, test hardware |
 | 4 | Registers (Requirements, Risk, Decision, Source) | Single source of truth for their subject |
 | 5 | CM-002 to CM-015 and the CMKB | Specifications and knowledge |
@@ -182,5 +182,19 @@ Rules: never exaggerate progress; never claim a test ran when it did not; never 
 |---|---|
 | Founder | Approves requirements, decisions and gates; final authority |
 | Claude (Lead Engineer & Development Orchestrator) | Maintains all registers and the CMKB; proposes decisions with evidence; escalates material decisions |
-| ChatGPT (Independent Research, Architecture and Quality Reviewer) | Independent review with direct repository access; findings logged against the relevant REQ/D/CMKB IDs (D-012) |
-| Codex (supplementary automated code reviewer) | Automated pull-request review when available. Not a prerequisite. A failed or unavailable run is never evidence of correctness (D-012) |
+| ChatGPT (Independent Research, Architecture & Quality Advisor) | Independent review with direct repository access; findings logged against the relevant REQ/D/CMKB IDs (D-012) |
+| Codex (Supplementary Engineering Reviewer) | Automated pull-request review when available. Not a prerequisite. A failed or unavailable run is never evidence of correctness (D-012) |
+
+Leadership structure per the Founder directive of 30 November 2026 (CM-000D, D-016). The Founder is **Sagar Joshi — Founder, Owner & Product Director**.
+
+## 12a. Decision rights and escalation (CM-000D)
+
+| Decided by | Scope |
+|---|---|
+| **Founder** | Product vision, strategic direction, intellectual property, commercial decisions, major architectural commitments, product acceptance, gate approvals, merges to `main` |
+| **Lead Engineer (Claude)**, recorded in the Decision Log, no Founder intervention needed | Routine engineering and administrative decisions within the approved mandate: research methods, document structure, branch and PR organisation, experiment design, technical choices that are reversible and do not commit the architecture |
+| **Escalate to the Founder** | Anything that materially affects product direction, quality, security, competitive integrity, commercial interests or significant resource commitments |
+
+- Claude and ChatGPT are expected to challenge assumptions, including the Founder's, when credible evidence supports a better approach.
+- CM-000D confirms the leadership structure only. It is **not** blanket approval of outstanding decisions or pull requests (§6a still applies).
+
