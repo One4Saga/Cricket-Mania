@@ -4,7 +4,7 @@
 |---|---|
 | Status | Living document |
 | Maintainer | Claude (Lead Engineer) |
-| Updated | 2026-11-30 |
+| Updated | 2026-12-01 |
 
 Statuses: `Approved` · `Proposed` · `Superseded` · `Rejected`. Each decision records its alternatives.
 
@@ -29,6 +29,7 @@ Statuses: `Approved` · `Proposed` · `Superseded` · `Rejected`. Each decision 
 | D-019 | 2026-11-30 | **Gameplay First** (Founder directive CM-000M). Research comprehensively, simulate selectively, prioritise gameplay. Prefer the simplest efficient model that gives convincing, consistent, enjoyable behaviour. Every substantial feature is scored on the CM-000M/N criteria and classed Essential / Beneficial / Optional / Cosmetic / Deferred (PV-001). Research completeness is not implementation scope. Progress to experiments and playable prototypes once foundational knowledge suffices; Founder playtesting guides evolution. | Full-fidelity physical simulation of every researched phenomenon | **Approved (Founder, explicit — APR-011)** |
 | D-020 | 2026-11-30 | **WP-09 expanded** (CM-000G geography and environment; CM-000H ground geometry). Covers regions, venue profiles (original fictional venues), pitch classification and evolution, atmosphere, outfield physics, boundary geometry (circular / elliptical / polygonal / direction-dependent compared; **no model selected in G0**). CMKB-07 canonical. No country-based modifiers. Scope limited by D-019 to factors that change ball, field or tactical behaviour. No new work package. | A separate geography or ground WP | **Approved (Founder, explicit — APR-009, APR-010)** |
 | D-021 | 2026-11-30 | **Product-vision directives recorded, design deferred past G0** (CM-000I broadcasting and replays, CM-000J Test experience, CM-000K career and manager modes, CM-000L-a/b championships, CM-000N completeness). Recorded and classified in `docs/product/PV-001`. G0 researches only what the first prototypes need. Product design for these directions runs in post-G0 design work packages, never blocking G3–G8 core prototypes. Real-world competition structures are reference only, verified when the design work starts. | Expand G0 to research every direction now (contradicts CM-000M/N "do not delay foundational gameplay") | **Decided (Lead Engineer, routine scoping per CM-000D)**; PV-001 classes **Recommended**, awaiting Founder approval |
+| D-022 | 2026-12-01 | **Two-axis product priorities and a prototype-sufficient G0 exit** (review 06). Strategic importance is recorded separately from implementation phase (PV-001 §0); ground geometry becomes Essential; cinematic broadcasting and replays shape architecture planning from G2. G0 closes when prototype-sufficient knowledge is independently reviewed; production-sufficient research deepens progressively. Experiments EXP-003 to EXP-008, with EXP-007 (integrated loop) as the key playtest (`docs/research/G0-exit-proposal.md` v0.2) | Keep G0 plan §8 (near-complete coverage of all 14 domains) | **Recommended (independent advisor, review 06, sent by the Founder); awaiting final Founder approval** — G0 plan §8 unchanged until approved |
 
 ## Founder approvals
 

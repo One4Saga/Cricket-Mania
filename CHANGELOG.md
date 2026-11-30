@@ -2,6 +2,15 @@
 
 All notable changes to Cricket Mania are recorded here. Dates are UTC+2 (Gaborone).
 
+## 2026-12-01 — Review 06: product priorities and G0 exit amended
+
+### Changed
+- PV-001 v0.3 §0: a two-axis register (strategic importance vs implementation phase); ground geometry is Essential; cinematic broadcasting is considered in architecture planning.
+- G0 exit proposal v0.2: prototype- vs production-sufficient research; bat–ball, controls and simplified fielding added to the exit set; EXP-003/004/006 amended; EXP-007 (integrated gameplay) and EXP-008 (cinematic presentation) added.
+
+### Added
+- D-022 (Recommended, awaiting Founder approval); review 06 recorded in `docs/research/reviews/`.
+
 ## 2026-12-01 — Product directions summary; G0 exit proposal
 
 ### Added
