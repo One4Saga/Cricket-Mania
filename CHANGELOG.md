@@ -2,6 +2,11 @@
 
 All notable changes to Cricket Mania are recorded here. Dates are UTC+2 (Gaborone).
 
+## 2026-11-30 — MCC request withdrawn; simulation assumptions SA-L-01–04 (CM-000F)
+
+### Changed
+- `MCC-interpretation-request-01.md` renamed to `IA-01-law-19-airborne-boundary.md`. The draft message is removed (**not sent**, per the Founder directive CM-000F). The Law questions stay OPEN, a practical-significance assessment is added, and simulation assumptions SA-L-01–04 (K4) are set.
+
 ## 2026-11-30 — Law 19 interaction analysis and MCC request (WP-02 part 1)
 
 ### Added

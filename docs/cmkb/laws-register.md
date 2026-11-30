@@ -37,7 +37,7 @@ Simulation notes are K4 and gameplay notes are K5. All are labelled PROPOSAL or 
 | Gameplay proposal | K5 · PROPOSAL | A player-facing choice; needs a Founder decision |
 | Implementation decision | K6 | None made in G0 (D-010, D-011) |
 
-**Open interpretations:** Q-L-01 to Q-L-07 (`law-validation-scenarios.md` §3). The airborne-boundary cases (Q-L-02, Q-L-06, Q-L-07) are analysed across Laws 19.4, 19.5, 19.7, 19.8, 20.1, 33.2 and 33.3 in `docs/research/MCC-interpretation-request-01.md`.
+**Open interpretations:** Q-L-01 to Q-L-07 (`law-validation-scenarios.md` §3). The airborne-boundary cases (Q-L-02, Q-L-06, Q-L-07) are analysed across Laws 19.4, 19.5, 19.7, 19.8, 20.1, 33.2 and 33.3 in `docs/research/IA-01-law-19-airborne-boundary.md`, which also sets simulation assumptions SA-L-01–04 (K4, not Law). Per CM-000F, no external interpretation will be sought.
 
 **Note on SRC-002.** The MCC change summary mis-attributes at least two clauses when compared with the full text: No ball revocation is 21.11, not 21.12; and the 21.9 description does not match the 2026 text. In this register the 2026-change column in §2 is therefore marked V0 wherever it has not been checked against SRC-008 (RISK-013).
 
@@ -638,7 +638,7 @@ Moved to `docs/cmkb/law-validation-scenarios.md` (VS-L-001 onwards), using the F
 | Independent (V2) review of v0.2 | Review 02 (ChatGPT/Codex or Founder) |
 | Confirm which 2026 changes are new by diffing against the 3rd edition (2022) | WP-10 |
 | Settle-rule, movement-control, reach-envelope and phase-end proxies | CMKB-11 (umpiring WP) |
-| Boundary value when 19.5.2.1 or 19.5.2.2 is breached (4 vs 6) — **OPEN**, not settled by MCC's explanatory documents (SRC-003, SRC-009) | MCC interpretation to be sought; see VS-L-009 readings R1 and R2 |
+| Boundary value when 19.5.2.1 or 19.5.2.2 is breached (4 vs 6) — **OPEN**, not settled by public MCC material (SRC-003, SRC-009) | Simulation assumption SA-L-01 (IA-01); revisit if a public interpretation appears |
 | Laws 24–26 (runners, retirements), 27.1 forfeiture detail, 41.6–41.8 (dangerous bowling) | WP-10 / CMKB-11 |
 | ICC playing conditions and divergences | WP-10 (Q-003) |
 | Bowler-credit convention source | CMKB-14 |
