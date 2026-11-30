@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | DRAFT v0.3 — **classifications are proposals for Founder approval** |
+| Status | v0.3 — §0 register **Approved (Founder, APR-013)**; §3 classes are implementation-phase guidance |
 | Governing principle | **CM-000M Gameplay First** (D-019): research comprehensively, simulate selectively, prioritise gameplay |
 | Inputs | CM-000G (geography and environment), CM-000H (ground geometry), CM-000I (broadcasting and replays), CM-000J (Test cricket), CM-000K (career and manager modes), CM-000L-a/b (championships), CM-000N (gameplay completeness) |
 | Canonical for | Product directions and feature classification. Research facts stay in the CMKB; requirements stay in the Requirements Register |
@@ -34,7 +34,9 @@
 | Persistent cricket world | High | Product expansion | CM-000K/L |
 | Minimum-hardware performance | Non-negotiable | Throughout development | REQ-013 |
 
-Status: **Recommended by the independent advisor (review 06); awaiting explicit Founder approval** (CM-012 §6a). Until then, §3's E/B/O/C/D classes are read as *implementation* phase only, not importance.
+Status: **Approved (Founder, APR-013).** §3's E/B/O/C/D classes are read as *implementation* phase only, not importance.
+
+**Extensibility, not speculative infrastructure (review 07 §6):** avoid architectural choices that would **prevent** Career Mode, Manager Mode, championships or cinematic replays later. Do **not** build their infrastructure before the core game is proven.
 
 **Development progression (review 06 §8):** research → individual mechanics → integrated playable cricket → Founder playtesting → refinement → production architecture → full game development.
 

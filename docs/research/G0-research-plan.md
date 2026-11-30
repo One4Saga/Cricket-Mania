@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Gate | G0 |
-| Status | DRAFT v0.4 — awaiting Founder approval |
+| Status | v0.5 — §8 superseded by the approved G0 exit criteria (D-022) |
 | Author | Claude (Lead Engineer) |
 | Governing mandate | CM-000A §4–§6, §12–§13; CM-000B; CM-000C |
 | Planning allocation | **Maximum** 5 weeks from Founder approval; no minimum. G0 closes as soon as its acceptance criteria are met. Critical research is never rushed to meet the date (GOV-007, Q-004) |
@@ -194,7 +194,11 @@ These are not citations until they are entered in the Source Registry.
 | Physics Research Report | `docs/research/physics-research-report.md` | WP-04/05 |
 | Gap Analysis; G0 Summary; Recommendations | `docs/research/` | WP-13 |
 
-## 8. Proposed G0 acceptance criteria
+## 8. G0 acceptance criteria
+
+> **Superseded (D-022, APR-013):** G0 now closes on the prototype-sufficient criteria in `docs/research/G0-exit-proposal.md` v0.3. The list below is kept for history only.
+
+### 8.1 Original proposed criteria (historical)
 
 1. All 14 CMKB domain files exist, with all 15 template sections.
 2. D3 sections: ≥ 90% of numeric parameters at medium confidence or better; every low or pending entry has a validation plan for G3.

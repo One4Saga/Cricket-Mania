@@ -2,6 +2,16 @@
 
 All notable changes to Cricket Mania are recorded here. Dates are UTC+2 (Gaborone).
 
+## 2026-12-01 — Founder approvals (APR-013) and the G0 exit criteria v0.3
+
+### Changed
+- D-022, D-015 and D-009 (revised) approved by the Founder (APR-013). PV-001 v0.3 approved. EXP-003 to EXP-008 approved as disposable research harnesses. Review order now includes PR #8.
+- G0 exit criteria v0.3: review 07 clarifications (harnesses may establish models before G0 closes; review is per experiment; RH-1 needed for acceptance only; architectural investigation ≠ production architecture; extensibility without speculative infrastructure); incremental milestones EXP-003A–C and EXP-004A–C; timing and hardware fairness.
+- G0 plan §8 superseded.
+
+### Added
+- REQ-081 (hardware fairness); review 07 recorded.
+
 ## 2026-12-01 — Review 06: product priorities and G0 exit amended
 
 ### Changed

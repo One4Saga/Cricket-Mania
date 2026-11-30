@@ -1,11 +1,13 @@
-# G0 Exit Proposal — from research to playable experiments
+# G0 Exit Criteria — from research to playable experiments
 
 | Field | Value |
 |---|---|
-| Status | **v0.2 — amended per review 06; awaiting final Founder approval** before the G0 plan §8 criteria are formally changed |
+| Status | **v0.3 — Approved (Founder, APR-013; D-022)**, with the review 07 clarifications. Supersedes G0 plan §8 |
 | Author | Claude (Lead Engineer) |
 | Basis | CM-000M Gameplay First; review 06 (independent advisor, sent by the Founder 2026-12-01) |
 | Date | 2026-12-01 |
+
+**v0.3 changes (review 07):** §2a clarifications; PR #8 added to the review order; incremental milestones (§4a); timing and hardware fairness (§4b).
 
 **v0.2 changes:** research for disposable experiments is separated from research for production; bat–ball, controls and simplified fielding added to the exit set; EXP-003, 004 and 006 amended; EXP-007 (integrated gameplay) and EXP-008 (cinematic presentation) added.
 
@@ -21,6 +23,14 @@ G0 plan §8 requires near-complete coverage of all 14 CMKB domains before anythi
 | **Production-sufficient** (before production architecture and implementation of each system) | Code that ships | Full R1 V2 for that system's rules; physics validated against sources and playtests |
 
 Research then deepens **progressively**, driven by what each mechanic and playtest needs.
+
+## 2a. Clarifications (review 07, approved) — no circular dependencies
+
+1. **Disposable research harnesses may establish the initial working models** (e.g. bat–ball) and evaluate controls **before** formal G0 closure. The experiments produce the evidence; they do not wait for it.
+2. **Independent review is per experiment:** each experiment needs review only of the research it depends on. Unrelated outstanding research never blocks it.
+3. **RH-1** is mandatory for minimum-hardware **acceptance** testing. Its procurement does not delay early experiments on DTM-1.
+4. **Architectural investigation ≠ production architecture.** Experiments and evaluations may explore options; final production architecture and implementation need a separate approval.
+5. **Extensibility, not speculative infrastructure:** keep future directions possible, but build nothing for unvalidated requirements.
 
 ## 3. G0 exit criteria (prototype-sufficient)
 
@@ -38,8 +48,8 @@ Research then deepens **progressively**, driven by what each mechanic and playte
 | 10 | Fielding | Simplified interception and scoring logic | **Gap** — WP-08 (light) |
 | 11 | Umpiring | The objective decisions the prototype needs (precision mode) | PR #4 |
 | 12 | Independent review | Proportionate to risk: rigorous for dismissal, scoring and physics fundamentals; light for presentation and speculative features | Pending (order below) |
-| 13 | RH-1 device | Ordered (needed to measure, not to start) | Pending (D-009) |
-| 14 | Founder approval | APR | — |
+| 13 | RH-1 device | Needed for minimum-spec **acceptance**, not for early experiments | Approved to acquire (D-009, APR-013) |
+| 14 | Founder approval | APR | Criteria approved (APR-013); G0 closure itself needs a later APR |
 
 **Continues in parallel (not blocking):**
 - the full 42 Laws;
@@ -50,7 +60,7 @@ Research then deepens **progressively**, driven by what each mechanic and playte
 - WP-14 and WP-15 part 2;
 - the product-expansion directions.
 
-**Review order:** PR #2 → #1 → #3 → #4 → #5 → #6 → #7. Codex is optional. Failed or absent automated reviews, and the absence of merge conflicts, are not verification.
+**Review order (approved):** PR #2 → #1 → #3 → #4 → #5 → #6 → #7 → #8. Codex is optional. Failed or absent automated reviews, and the absence of merge conflicts, are not verification.
 
 ## 4. Playable experiments (disposable research harnesses)
 
@@ -65,10 +75,34 @@ These live under `experiments/`. They are not a production code base, and select
 | **EXP-007 Integrated gameplay loop** (most important) | Is core cricket fun? Bowling (select and execute) · batting (judge, defend, leave, attack) · flight, bounce and contact · simplified fielding and catching · running · essential dismissals and scoring · scoreboard (runs, wickets, overs) · human or basic AI opponent · a short innings · basic ball, bat and wicket audio | Founder playtest questions: batting enjoyable?\* bowling equally enjoyable?\* in control?\* does cricket knowledge give an advantage?\* fair outcomes?\* can I outsmart the opponent? do conditions change strategy? is a wicket satisfying? is a boundary rewarding? **do I immediately want to play another match?\*** (\* critical) |
 | **EXP-008 Cinematic presentation** (after EXP-007; not a G0 prerequisite) | Can high presentation value fit N150-class hardware? Gameplay camera; instant replay that faithfully reproduces an event; alternative angle; slow motion; scorebar; bat and ball audio; crowd reaction; replay skipping | Readable and responsive; replays match authoritative events (REQ-074); frame budget measured on RH-1 |
 
-**Order:** WP-06/07 controls research → EXP-003 and EXP-004 (in parallel with EXP-005 and EXP-006) → EXP-007 → Founder playtest → EXP-008.
+**Order:** research → bowling nets → batting controls → integrated cricket → Founder playtesting → iterative refinement (EXP-005 and EXP-006 in parallel; EXP-008 after EXP-007).
 
-## 5. Founder decisions requested
+## 4a. Incremental milestones (internal checkpoints, **not** governance gates)
 
-1. Approve the §3 exit criteria in place of G0 plan §8 (or amend them).
-2. Approve EXP-003 to EXP-008 as disposable research harnesses, playable on DTM-1, with no architecture selection implied.
-3. Approve the two-axis product priority register (PV-001 §0).
+| Milestone | Content |
+|---|---|
+| EXP-003A | Straight pace, outswinger, off-break, slower ball |
+| EXP-003B | Inswinger, cutter, yorker, bouncer, leg-break |
+| EXP-003C | Reverse swing, overspin, drift, dip and further variations |
+| EXP-004A | Timing, direction and basic shot execution |
+| EXP-004B | Defending, leaving and attacking |
+| EXP-004C | Footwork, placement, power and adaptation |
+
+The first Founder playtest happens at the A milestones. Not every variation is needed before playing.
+
+## 4b. Timing and hardware fairness (requirements for every playable experiment)
+
+- No real-world timing figure becomes a game parameter. The ~9.4 ms baseball figure (SRC-053) is a cross-sport observation only. Timing windows are found by experiment and playtest.
+- Investigate and measure:
+  - input **timestamps** independent of rendered frames;
+  - **frame-rate independence** (higher fps must not widen scoring windows);
+  - keyboard and mouse **input latency**;
+  - **60 Hz vs high-refresh** displays;
+  - **network latency**;
+  - **animation timing** consistent with gameplay events;
+  - **transparent** timing assistance.
+- **An N150-class player must be able to compete fairly with a high-end PC.** Better hardware may improve visuals, never gameplay (REQ-081).
+
+## 5. Approval status
+
+Approved by the Founder (APR-013): the §3 criteria with the §2a clarifications; EXP-003 to EXP-008; PV-001 v0.3; the review order. **These approvals authorise the research and experimental direction only** — not the outstanding PRs, production architecture, numerical parameters or final implementation decisions. Engine selection remains undecided.

@@ -108,6 +108,7 @@ Status values and IDs follow CM-012. "Gate" is where the requirement is first ve
 | REQ-077 | Pressure is created through situation and presentation, never by secretly altering controls, physics or outcomes | Confirmed | CM-000J §4 | G8+ |
 | REQ-078 | Presentation (cinematics, replays, commentary, graphics, spectating) never delays authoritative play beyond agreed limits, is skippable where it would interrupt, and never discloses information an opponent should not yet have (incl. DRS evidence) | Confirmed | CM-000I §8 | G8+ |
 | REQ-079 | Persistent progression (career, manager, championship) is separated from balanced ranked play; no pay-to-win (extends REQ-031) | Confirmed | CM-000K §7, CM-000L-b | G13 |
+| REQ-081 | Hardware performance confers no gameplay advantage: input timing is frame-rate independent (timestamped against the simulation timeline), consistent across display refresh rates, and fair across network latency. Better hardware may improve visuals only | Confirmed | Review 07 §4; D-015(5); APR-013 | Every gate |
 | REQ-080 | All venues, competitions, trophies, broadcast identities and commentary are original; real structures are reference only (extends REQ-045/065) | Confirmed | CM-000G–L | Every gate |
 
 ## 7. Open questions
