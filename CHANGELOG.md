@@ -2,6 +2,14 @@
 
 All notable changes to Cricket Mania are recorded here. Dates are UTC+2 (Gaborone).
 
+## 2026-11-30 — Umpiring, DRS and scoring v0.1 (G0 · WP-14 part 1)
+
+### Added
+- `CMKB-11-umpiring.md`: officials, jurisdiction matrix, signals register, referral defaults, the seven-layer adjudication model, umpiring modes (precision / human-like / traditional), VS-U-001–006.
+- `CMKB-13-review-system.md`: ICC ODI DRS protocol (July 2025) — review types, the 15 s rule, allocation and outcome categories, LBW zones and Umpire's Call, the 300/250/40 cm rule, evidence defaults, VS-R-001–009.
+- `CMKB-14-scoring-statistics.md`: structure; bowler-credit finding; DLS and VJD status with the IP and licensing position OPEN.
+- SRC-026–SRC-031.
+
 ## 2026-11-30 — Repository established (G0 · WP-01)
 
 ### Added
