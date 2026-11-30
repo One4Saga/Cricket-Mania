@@ -2,6 +2,13 @@
 
 All notable changes to Cricket Mania are recorded here. Dates are UTC+2 (Gaborone).
 
+## 2026-12-01 — RN-003 v0.2 (review 07)
+
+### Changed
+- Batting: three competing concepts (A timing and direction · B footwork, direction and timing · C context-assisted); none selected; capability priorities.
+- Timing: the baseball figure is not a parameter; hardware fairness (REQ-081).
+- Bowling: a seven-stage loop including feedback and adaptation; constructing an over; incremental milestones.
+
 ## 2026-12-01 — WP-06/07 part 1: bowling and batting controls
 
 ### Added

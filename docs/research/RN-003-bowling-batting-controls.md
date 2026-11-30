@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | DRAFT v0.1 — the research basis for EXP-003 (bowling nets), EXP-004 (batting controls) and EXP-007 (integrated loop) |
+| Status | DRAFT v0.2 (review 07) — the research basis for EXP-003 (bowling nets), EXP-004 (batting controls) and EXP-007 (integrated loop) |
 | Governing principles | Gameplay First (D-019); review 06 (batting must reward judgement, anticipation, technique and execution — **not just clicking on time**); REQ-075/077 (no hidden manipulation; AI never cheats) |
 | Class | Evidence = K2 (perception and motor science). Concepts = **K5 PROPOSAL**, to be validated by playtesting |
 | Verification | V0 where only an abstract or summary was read (most of §1); full texts are pending |
@@ -28,9 +28,33 @@
 
 ---
 
-## 2. Batting control concept (EXP-004)
+## 2. Batting control concepts (EXP-004) — compare, do not commit (review 07)
 
-### 2.1 Three phases, mirroring E1–E3
+**No final control system is selected.** EXP-004 compares three concepts. The test: can the player **read, judge and respond** to a delivery, rather than execute a memorised input sequence? Real biomechanics is **not** turned directly into complicated controls.
+
+| Concept | Description | Potential advantage | Potential concern |
+|---|---|---|---|
+| **A — Timing and direction** | Choose a direction, execute the shot | Accessible | May become repetitive |
+| **B — Footwork, direction and timing** | Choose movement, shot direction and execution (the §2.1 three-phase model) | Greater tactical depth | Higher learning curve |
+| **C — Context-assisted** | The player controls intent and timing; appropriate movement is assisted | Accessible with depth underneath | Assistance could reduce skill differentiation |
+
+**Batting capability priorities (review 07):**
+
+| Action | Priority |
+|---|---|
+| Leave the ball | Essential |
+| Defensive shot (must feel satisfying, especially in Tests) | Essential |
+| Grounded attacking shot | Essential |
+| Lofted attacking shot | Essential |
+| Directional placement | Essential |
+| Front-foot and back-foot play | Essential concept; control method undecided |
+| Shot power · advancing down the pitch · moving across the crease · late adjustments | Investigate |
+| Unorthodox shots | Later development |
+
+The three-phase model below is **concept B** in detail. Concepts A and C reuse the same physics chain with fewer or assisted inputs.
+
+
+### 2.1 Concept B: three phases, mirroring E1–E3
 
 | Phase | When (ball timeline) | Player input (keyboard + mouse; gamepad later) | What it decides (physics, not tables) |
 |---|---|---|---|
@@ -56,7 +80,9 @@
 
 ### 2.3 Timing tolerance (K5 PROPOSAL, tuned in EXP-004)
 
-- A raw ~10 ms window (E7) is impossible with game input. Instead: **contact quality q = f(|timing error| / tolerance)**, with the tolerance set **per shot family and power** (e.g. defend widest, power-lofted narrowest). Starting values come from playtests, not from the literature.
+- **The ~9.4 ms baseball figure (E7) is not a Cricket Mania parameter** (review 07). It is a cross-sport observation. Windows are found by experiment and playtest.
+- A raw ~10 ms window is impossible with game input in any case. Instead: **contact quality q = f(|timing error| / tolerance)**, with the tolerance set **per shot family and power** (e.g. defend widest, power-lofted narrowest). Starting values come from playtests, not from the literature.
+- **Hardware fairness (REQ-081):** input events are **timestamped** and judged against the simulation timeline, never against rendered frames. Higher fps or refresh rates must not widen the window. Input latency, 60 Hz vs high refresh, network latency and animation consistency are all measured in EXP-004/006.
 - Timing is measured **against the ball's deterministic timeline**. The delivery is fixed at release (CMKB-08), so the client can judge contact locally and immediately, and the server re-simulates and confirms (EXP-006).
 - Assists (a pitch-map marker, trajectory hints, a timing meter) change **information**, never the physics. They are allowed in practice and casual modes; whether they are allowed in ranked play is a Founder decision (REQ-078 spirit).
 
@@ -81,7 +107,21 @@
 - Animation **represents** the chosen release state. It is generated **from** it and never changes it (CMKB-08 boundary rule).
 - Context cues (E6) — the field set, recent deliveries, the bowler's habits — are available to both sides.
 
-### 3.3 Bowling must be fun too (review 06; EXP-007 "is bowling equally enjoyable?")
+### 3.3 The bowling loop (review 07)
+
+| Stage | Player decision |
+|---|---|
+| Preparation | Bowling side and crease position |
+| Intention | Delivery characteristics |
+| Target | Intended line and length |
+| Execution | Release accuracy and other relevant factors |
+| Outcome | Ball behaviour emerges through physics |
+| **Feedback** | Understand **why** the delivery succeeded or failed (e.g. a post-ball pitch map and trajectory trace) |
+| **Adaptation** | Plan the next delivery from the batter's behaviour |
+
+The player should be able to **construct an over**: several outswingers set up the batter to expect more, then the inswinger. That is cricket intelligence expressed through gameplay.
+
+### 3.4 Bowling must be fun too (review 06; EXP-007 "is bowling equally enjoyable?")
 
 Candidate sources of bowler agency, for EXP-003 to test:
 - planning **sequences** (setting a batter up: away, away, then the inswinger);
@@ -92,6 +132,9 @@ Candidate sources of bowler agency, for EXP-003 to test:
 ---
 
 ## 4. Experiment designs
+
+Built incrementally (G0 exit criteria v0.3 §4a): EXP-003A (straight pace, outswinger, off-break, slower ball) and EXP-004A (timing, direction, basic shots) come first. These milestones are internal checkpoints, not gates.
+
 
 **EXP-003 Bowling nets (deliveries listed in the G0 exit proposal v0.2):**
 - Facing: blinded trials. The player names the delivery type and reacts. Measure identification accuracy, by type and by information available (cues on/off, pitch marker on/off).
