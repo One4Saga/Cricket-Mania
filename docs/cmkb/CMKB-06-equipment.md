@@ -2,9 +2,9 @@
 
 | Field | Value |
 |---|---|
-| Status | DRAFT v0.1 (WP-03) |
+| Status | DRAFT v0.2 (WP-03; review 03 observations EQ-001–EQ-010 resolved — see `docs/research/reviews/WP-03-review-03-resolution.md`) |
 | Depth | D3 for ball, bat, wicket and field geometry; D2 for protective equipment |
-| Risk class (CM-012 §3b, proposed in PR #2) | **R1** for Law values and any value proposed as a simulation parameter; **R2** for descriptive background |
+| Risk class (CM-012 §3b, PR #2) | **Mixed, classified per section (GOV-010).** R1: §4.1 Law table, §4.3 Law limits and measured bat table, §4.4, §4.5, §6, §7, §15. R2: §3, §4.1 construction and usage, §4.6, §8, §11. Unmarked → R1 |
 | Verification | V1 unless marked. Items marked V0 were read from an automated page summary and not yet checked against the original |
 | Dependencies | DEP-001: Law 4–8 values come from the Laws Register (PR #1, V1, pending V2). Values below that rely on them are **provisional** until V2 |
 | Updated | 2026-11-30 |
@@ -47,23 +47,29 @@ For each item it separates four kinds of statement: the legal specification (K3)
 
 **Legal limits** [K3 · VERIFIED · V1 · provisional per DEP-001] (SRC-008, Law 4.1). Limits apply to a new ball.
 
+- **EQ-001:** the Law states each limit in **both** imperial and metric, imperial first, e.g. "5.5 ounces/156 g". The metric figures are the Law's own rounded equivalents: 5.5 oz is 155.9 g, which the Law gives as 156 g.
+- Both forms are recorded exactly as printed. The **printed metric value** is the canonical parameter, with the imperial value kept for traceability. Precision is as printed (whole grams; 0.1 cm).
+- Whether imperial or metric governs when they differ slightly is **not stated** in the Law (OPEN, low impact).
+
 ```toon
-ball_law[3]{size,mass_min_g,mass_max_g,circ_min_cm,circ_max_cm}:
-  1,156,163,22.4,22.9
-  2,142,149,21.5,22.0
-  3,133,140,20.5,21.0
+ball_law[3]{size,mass_min_oz,mass_max_oz,mass_min_g,mass_max_g,circ_min_in,circ_max_in,circ_min_cm,circ_max_cm}:
+  1,5.5,5.75,156,163,8.81,9,22.4,22.9
+  2,5,5.25,142,149,8.46,8.66,21.5,22
+  3,4.69,4.84,133,140,8.07,8.27,20.5,21
 ```
+
+The same approach applies to the Law 5–8 values: the printed imperial and metric pairs are recorded in the Laws Register §5 (metric). The imperial originals are 38 in (bat length), 4.25 / 2.64 / 1.56 in (blade), 22 yd × 10 ft (pitch) and 28 in (stumps).
 
 - A new ball may be demanded after 80 overs in matches of more than one day (Law 4.4). Lost or unfit balls are replaced by one of comparable wear (Law 4.5).
 
-**Construction** [K1]:
-- A cork core wrapped in string, with a leather casing. The primary seam runs around the middle, with two stitched quarter seams perpendicular to it (SRC-011, V1).
+**Construction** [K1]. **Scope note (EQ-002):** statements attributed to a manufacturer or a specific ball apply to **that** product only. They are not generalised to all cricket balls. Generic statements are marked "general" and cite a general source.
+- **General:** a cork core wrapped in string, with a leather casing. The primary seam runs around the middle, with two stitched quarter seams perpendicular to it (SRC-011, V1).
 - Kookaburra's general manager says the leather quality is the same across its red, pink and white Turf balls. He says the pink ball uses the same lacquer as the red; the only differences are the pink finish for visibility under lights and a black seam for contrast (SRC-015, V1). The company describes this as a nitrocellulose-based lacquer (SRC-015).
 - Wisden reports that the red dye penetrates the leather, whereas white and pink pigment finishes, when they wear, reveal the pale whitish alum-tanned base. It also reports that no manufacturer has yet produced a white or pink ball that polishes exactly like the equivalent red (SRC-016, V1).
 - Dukes: leather is compressed to a 3.5 mm minimum thickness; balls are made from four pieces of hand-stitched leather; grease soaking makes the red Dukes darker and shinier. SG and Kookaburra use two pieces for white balls and four for Test balls (SRC-022; tier 8, V1 for what the source states).
 - Kookaburra stitching is reported as partly machine-made; Dukes and SG are described as fully hand-stitched (secondary press; SRC-023, **V0/low**). Treat as K1 · HYPOTHESIS until a manufacturer source confirms it.
 
-**Usage by format** [K1]: international limited-overs cricket uses white Kookaburra balls. Test balls vary by host: SG in India; Dukes in England, Ireland and the West Indies; Kookaburra elsewhere (SRC-016, SRC-022; V1 for what the sources state). Current ICC ball regulations are not yet read (pending, WP-10).
+**Usage by format** [K1] (international cricket only; domestic competitions vary): international limited-overs cricket uses white Kookaburra balls. Test balls vary by host: SG in India; Dukes in England, Ireland and the West Indies; Kookaburra elsewhere (SRC-016, SRC-022; V1 for what the sources state). Current ICC ball regulations are not yet read (pending, WP-10).
 
 **Manufacturing consistency** [K1 · OBSERVED]: a 2008 University of Adelaide study of five ball models from Australia, India and Pakistan found only one model consistently manufactured. Issues included different core sizes and construction (SRC-019, V1 for the press summary). The original paper has not been read: V0 for its details.
 
@@ -79,9 +85,14 @@ swing_distribution[2]{ball_age,deliveries,pct_cs_lt_0.1,pct_cs_0.1_to_0.3,pct_cs
 ```
 
 - **Hardness and restitution** [K2 · OBSERVED · low confidence]:
-  - In a Cambridge fourth-year project, ball stiffness fell and the coefficient of restitution (CoR) on concrete fell **linearly** with the number of simulated loading cycles. Bounces and hits were modelled as 1 kN and 5 kN loads, over an 80-over regime.
+  - **EQ-007: no universal deterioration model is assumed.** Two different "ages" must be kept apart:
+    - **material wear** — cumulative loads, impacts and abrasion actually experienced by the ball;
+    - **match age** — overs bowled.
+
+    Match age is only a proxy: the same number of overs can produce very different wear (pitch abrasiveness, number of hard hits, boundary-board impacts).
+  - In a Cambridge fourth-year project, two balls of one brand were loaded in the laboratory with a proxy regime: 6 × 1 kN "bounces" and 3 × 5 kN "hits" per simulated over, for 80 overs. Stiffness fell and the CoR on concrete fell **linearly with the number of loading cycles** for those balls under that regime.
   - Displacement under load was greater on the seam than perpendicular to it.
-  - (SRC-014, V1 for what it reports. It is an undergraduate report, not peer-reviewed, so it **cannot by itself set a parameter.**)
+  - (SRC-014, V1 for what it reports. It is an undergraduate report, not peer-reviewed, so it **cannot by itself set a parameter**, and it does not show that real balls in matches degrade linearly with overs.)
   - A separate thesis found ball CoR and hardness on seam impacts only about 1% higher than on face impacts (SRC-021, V0).
 - **Softening reports** [K1 · anecdotal]: players have publicly complained about Dukes balls softening within 30–40 overs (SRC-024, tier 7). This is not evidence of a rate.
 
@@ -108,7 +119,11 @@ bat_measured[6]{property,mean,sd,min,max,unit}:
 ```
 
 - The same study states that manufacturers typically produce full-size bats of 1.0–1.3 kg. A two-section beam model estimated MOI with an RMSE of 0.0017 kg·m² (0.43–0.53%) (SRC-012).
-- The reference point for "COM location" is assumed to be the handle end, consistent with the MOI pivot. This needs confirming against the paper's methods (**V1 pending this point**).
+- **Reference frame (EQ-006, confirmed V1 from the methods section of SRC-012):**
+  - **COM location** is measured from the **handle end**. The first-moment rig uses the handle end as its reference position.
+  - **MOI** is the transverse MOI (I′ₓ) about an axis through the **handle end**, measured by treating the bat as a physical pendulum pivoted at the handle end.
+  - Other studies pivot 7.5–15 cm from the handle end to approximate the hands' position. Their MOI values are **not directly comparable** without the parallel-axis theorem (I_new = I_COM + m·d²).
+  - The study chose the handle end mainly to avoid damaging the handle.
 
 **Bat speed and impact** [K1 · OBSERVED]:
 - Range hitting, 20 male batters, ball arriving at 25.0 ± 1.3 m/s from a bowling machine (SRC-013, **V0** — from an automated page summary):
@@ -116,7 +131,7 @@ bat_measured[6]{property,mean,sd,min,max,unit}:
   - post-impact ball speed 28.1 ± 4.2 m/s (range 17.8–39.5);
   - carry 52.2 ± 19.6 m.
 - Impact location relative to the sweet spot, together with bat speed, explained about 70% of the variation in ball speed (SRC-013).
-- Loughborough's batting research relates carry distance to faster bat speed and to impacts within a **4.5 × 2 cm sweet spot** (SRC-020, V1 for the page statement).
+- Loughborough's batting research relates carry distance to faster bat speed and to impacts within a 4.5 × 2 cm sweet spot (SRC-020, V1 for the page statement). **EQ-005:** this is the sweet-spot region **as defined in that research**, for the bats and protocol used. It is **not** a universal property of cricket bats. Sweet-spot location and size depend on each bat's mass distribution and vibrational behaviour. The range-hitting study placed its sweet spot 17.5 cm from the toe along the bat's midline (SRC-013, V0).
 - In a thesis model, increasing bat MOI by 15% increased batted-ball speed by about 1% (SRC-021, V0).
 
 **Materials and construction:** willow blade with a cane handle is the traditional construction; Type D laminated bats are newly legal at some levels (Law 5.8, App. B.7). The detailed Appendix B material rules are **pending** (WP-03 part 2).
@@ -141,7 +156,13 @@ bat_measured[6]{property,mean,sd,min,max,unit}:
 - return creases 1.32 m either side of the centre line;
 - see Laws Register §5 for the full table.
 
-**Boundary (playing conditions, not Laws)** [K3 · VERIFIED · V1]: in ICC men's ODIs, no boundary may be longer than 90 yards (82.29 m) or shorter than 65 yards (59.43 m) from the centre of the pitch in use (SRC-017). Equivalent Test and T20I clauses, women's conditions and fielding-circle geometry are **pending** (WP-10). An ECN T10 comparison lists a 30-yard fielding circle for ICC T20I (SRC-025; tier 7, V0).
+**Boundary (playing conditions, not Laws)** [K3 · VERIFIED · V1 for the ODI clause as published on the ICC page (SRC-017); EQ-003]. ICC men's ODI clause 19.1:
+- The umpires fix the boundary before the toss, after consulting the home board, and it stays fixed for the match.
+- No part of any sight-screen may be inside the field of play.
+- The aim is to maximise the playing area. **No boundary shall exceed 90 yards (82.29 m)**, and a boundary **should not be shorter than 65 yards (59.43 m)** from the centre of the pitch in use. Note the wording: "shall" for the maximum, "should" for the minimum.
+- **Existing-ground exemption:** grounds previously approved for international cricket that cannot meet the minimum are exempt, with the boundary placed to maximise the playing area.
+- Clause 19.2.1 requires a rope or similar object to an ICC-authorised standard, at least 3 yards (2.74 m) inside the fence, advertising or any solid object.
+- The Test, T20I and women's clauses, and the current edition dates, are **pending verification** (WP-10). Values must not be assumed equal across formats. Equivalent Test and T20I clauses, women's conditions and fielding-circle geometry are **pending** (WP-10). An ECN T10 comparison lists a 30-yard fielding circle for ICC T20I (SRC-025; tier 7, V0).
 
 ### 4.6 Protective equipment
 
@@ -157,14 +178,23 @@ Laws 4, 5, 6, 7, 8, 27.1–27.2, 28.1, 28.3, 29; Appendices A.2, A.12, B, C, D, 
 ## 6. Scientific evidence
 
 - **Conventional and reverse swing** [K2 · VERIFIED · V1] (SRC-011):
-  - For **new** balls in wind-tunnel tests, C_S is between 0.25 and 0.35 (conventional) below a ball-specific Re, and between −0.05 and −0.12 (reverse) above it.
+  - **Experimental conditions (EQ-004)** — the ranges below come from **wind-tunnel tests of non-spinning balls mounted on a sting**:
+    - Re ≈ 1.5–2.2 × 10⁵ (about 30–44 m/s at standard conditions);
+    - **new balls:** seam angles 10°–30° (mostly 15°), from four published studies plus new Whittle Laboratory tests. Ball types: new white Kookaburra; red and pink Dukes; red SG; a two-piece ball;
+    - **used balls:** match-worn Dukes (8–80 overs), pink Kookaburra (70–80 overs) and SG/Kookaburra/Dukes balls with one or both sides artificially roughened, mostly at 15° (two cases at 0°).
+
+    Free-stream turbulence was low; the review treats it as a separate variable. Values outside these conditions (other seam angles, spinning balls, other Re) are **not** covered.
+  - For **new** balls in those tests, C_S is between 0.25 and 0.35 (conventional) below a ball-specific Re, and between −0.05 and −0.12 (reverse) above it.
   - Re = 1.8 × 10⁵ corresponds to about 85 mph (≈ 38 m/s) at standard conditions. At that speed, C_S = 0.3 deflects the ball about 0.52 m by a bounce 15 m from release.
   - **Old** balls show more spread: C_S from +0.1 to +0.45 (conventional) and −0.1 to −0.3 (reverse). Balls worn on both sides show C_S between −0.1 and +0.1.
   - The mechanisms behind the spread for old balls are **not fully explained**, and no quantified relationship between ball condition and swing has been established.
 - **Seam mechanism** [K2 · VERIFIED · V1]: new results show the seam acts more like a series of vortex generators than a simple trip, with a laminar separation bubble on the seam side (SRC-011).
 - **Humidity** [K2 · VERIFIED · V1 — challenges a conventional belief]:
   - The review concludes that pressure and temperature should be included when computing Re, while **humidity can be neglected** (SRC-011).
-  - The common belief that humid conditions help swing is therefore recorded as **K1 · DISPUTED**. Indirect effects (e.g. on the ball surface) are not addressed by this source.
+  - **EQ-008 — direct vs indirect effects:**
+    - **Direct (aerodynamic):** humidity's effect on air density and viscosity is negligible for Re (SRC-011) [K2 · VERIFIED · V1].
+    - **Indirect** (not assessed by SRC-011): moisture absorbed by the leather and lacquer, ball mass and surface roughness, polish retention, pitch moisture and seam movement, and dew on white-ball surfaces. These remain **K1 · HYPOTHESIS, pending evidence**.
+    - The belief "humid conditions help swing" is therefore **DISPUTED as an aerodynamic claim** and **unresolved as an indirect claim**.
 - **Speed context** [K1 · VERIFIED · V1]: swing bowlers deliver at roughly 27–45 m/s. Batters' reaction time in professional cricket is under 0.5 s (SRC-011, citing Taliep et al. 2008).
 
 ## 7. Mathematical relationships
@@ -198,7 +228,19 @@ Bat–ball collision relationships (effective mass, apparent CoR) → WP-05.
 - **Bat:** model mass, COM, MOI and a sweet-spot region as attributes; use the SRC-012 ranges for plausibility bounds. The collision model is in WP-05.
 - **Wicket:** dimensions are fixed by Law. Dislodgement behaviour needs an event or threshold model (Laws Register §8; D-010).
 - **Field geometry:** the boundary as a polygon or ellipse within playing-condition limits per format. Boundary contact detection per CMKB-11 and Laws Register §4.3.
-- **Performance (RH-1):** all of the above are a handful of scalars per ball and per bat, with negligible CPU cost. Visual wear (texture) is a rendering concern only and must not affect the simulation.
+- **Performance (RH-1) — engineering estimate, unmeasured (EQ-009):** the per-ball and per-bat state above is a few dozen scalars. **We hypothesise** that the CPU cost is small relative to rendering, but this is a K4 · HYPOTHESIS until measured on RH-1 in a G2/G3 experiment. Visual wear (texture) is a rendering concern only and must not affect the simulation (REQ-063).
+- **What to model — first classification (review 03 §8; K4 · PROPOSAL):**
+
+| Equipment effect | Gameplay impact | Proposed treatment |
+|---|---|---|
+| Law dimensions (ball, bat, stumps, pitch, creases) | High: adjudication | **Explicit**, exact Law values |
+| Swing vs ball condition (per hemisphere), seam angle, speed | High: core bowling contest | **Explicit model** within the §6 ranges |
+| Ball hardness and restitution decline | Medium: bounce and pace over an innings | **Validated approximation**, pending better evidence (EQ-007) |
+| Bat mass, MOI, sweet spot | Medium: shot power and timing feel | **Validated approximation** from measured ranges |
+| Manufacturer differences (Dukes / Kookaburra / SG) | Low–medium | **Defer**, or a small set of sourced presets |
+| Pink vs red vs white visibility | Visual (and dew → pending) | **Visual**; physics differences only if sourced |
+| Stitching rows, lacquer chemistry | Low | **Defer** (absorbed into the presets above) |
+| Helmet, gloves, pads | Law-relevant contact surfaces only | **Explicit as Law categories** (person, hand, equipment); otherwise visual |
 
 ## 11. Potential gameplay implications
 
@@ -233,7 +275,7 @@ Research-stage, `VS-E-nnn`:
 |---|---|---|---|
 | VS-E-001 | A Size 1 ball parameter set within Law 4.1 limits | mass 156–163 g; circumference 22.4–22.9 cm | SRC-008 |
 | VS-E-002 | Bat parameter sets within Law 5.7 and inside the observed MOI range unless deliberately justified | length ≤ 96.52 cm; MOI 0.32–0.38 kg·m² for typical bats | SRC-008, SRC-012 |
-| VS-E-003 | New-ball swing at 38 m/s, C_S = 0.3 | lateral deflection ≈ 0.5 m by 15 m | SRC-011 |
-| VS-E-004 | Over 100 simulated new-ball and old-ball deliveries (≥ 27 m/s), \|C_S\| distributions | qualitatively match §4.2 (old ball shifted lower; > 0.3 rare) | SRC-011 |
-| VS-E-005 | Boundary geometry for an ODI preset | every boundary point 59.43–82.29 m from the pitch centre | SRC-017 |
+| VS-E-003 | Deterministic swing check: new ball, Re ≈ 1.8 × 10⁵ (≈ 38 m/s at ρ = 1.225, μ = 1.8 × 10⁻⁵), seam angle 15°, no spin, C_S = 0.3, bounce 15 m from release | Lateral deflection 0.52 m (SRC-011). **Proposed acceptance:** within ±5% (tolerance to be confirmed in WP-04; note SRC-011 gives one worked value without an uncertainty band) | SRC-011 |
+| VS-E-004 | **Statistical swing check (EQ-010).** **Sample:** ≥ 6,982 simulated first-over deliveries and ≥ 10,000 deliveries with a 40–80-over ball (matching or exceeding the field sample sizes, or a power-justified smaller n). **Conditions:** release ≥ 27 m/s; bowler mix and ball condition sampled from documented distributions (to be defined in WP-06). **Metric:** \|C_S\| histogram bins <0.1, 0.1–0.3, >0.3, compared with the SRC-011 field shares (44/41/15% new; 53/43/4% old). **Uncertainty:** 95% bootstrap confidence intervals on simulated shares. **Proposed acceptance:** each bin within ±5 percentage points of the field share, and the old-ball distribution shifted lower than the new-ball one. The ±5 pp figure is a proposal for Founder or reviewer approval. Field data mix bowlers, conditions and intents, so an exact match is not expected | SRC-011 |
+| VS-E-005 | Boundary geometry for an ODI preset (non-exempt ground) | every boundary point ≤ 82.29 m, and ≥ 59.43 m unless the venue preset is flagged "existing-ground exemption" | SRC-017 |
 | VS-E-006 | Simulation state is unchanged by visual ball-wear settings | identical adjudication with wear textures on or off | REQ-063 |
