@@ -22,18 +22,7 @@ Statuses: `Approved` · `Proposed` · `Superseded` · `Rejected`. Each decision 
 | D-012 | 2026-11-30 | Review roles: Founder = Product Owner and final authority; Claude = Lead Engineer & Development Orchestrator; **ChatGPT = Independent Research, Architecture and Quality Reviewer** (with direct read access to the repository); Codex = supplementary automated code reviewer. Codex availability is not a prerequisite for review. A failed or unavailable automated review is never evidence of verification. Resolves Q-006. | ChatGPT advisory only; Codex as primary reviewer | Approved (Founder, CM-000B §1) |
 | D-013 | 2026-11-30 | CMKB restructure: CMKB-11 = Umpiring and Officiating; new CMKB-13 = Decision Review System; new CMKB-14 = Scoring, Statistics and Analytics. Existing IDs preserved. | Umpiring and statistics inside CMKB-11 | Approved (Founder, CM-000B §4, CM-000C) |
 | D-014 | 2026-11-30 | Independent work packages may run in parallel on separate branches. Dependencies are tracked in the G0 plan §5. Conclusions that depend on unverified (< V2) findings are marked provisional. | Strictly sequential work packages | Approved (Founder, CM-000B §3, §7) |
-| D-015 | 2026-11-30 (rev. 2026-11-30) | **Umpiring and adjudication principles:**
-(1) Objectively measurable events are adjudicated deterministically **within validated numerical tolerances**. "Exact" adjudication is not claimed until tolerances, event ordering, collision accuracy, trajectory prediction and cross-client determinism have been investigated.
-(2) Subjective decisions use transparent, documented, configurable criteria.
-(3) Hidden umpire bias is prohibited.
-(4) Artificial manipulation of difficulty or match outcomes is prohibited.
-(5) Hardware performance confers no competitive advantage.
-(6) Competitive match rules and umpiring configuration are fixed before the match begins.
-(7) Final authoritative adjudication is identical for all participating clients.
-(8) Human-like umpiring and umpire errors remain optional research directions.
-(9) The review system (DRS) gets first-class research.
-(10) Significant decisions are explainable and reproducible.
-**Simulation ground truth is distinct from real-world physical truth;** the simulation is a model. No final algorithms are selected in G0. | Pure precision umpiring only; opaque probabilistic umpire errors | **Recommended (independent reviewer, 2026-11-30); awaiting Founder approval** |
+| D-015 | 2026-11-30 (rev. 2026-11-30) | **Umpiring and adjudication principles:** <br>(1) Objectively measurable events are adjudicated deterministically **within validated numerical tolerances**. "Exact" adjudication is not claimed until tolerances, event ordering, collision accuracy, trajectory prediction and cross-client determinism have been investigated. <br>(2) Subjective decisions use transparent, documented, configurable criteria. <br>(3) Hidden umpire bias is prohibited. <br>(4) Artificial manipulation of difficulty or match outcomes is prohibited. <br>(5) Hardware performance confers no competitive advantage. <br>(6) Competitive match rules and umpiring configuration are fixed before the match begins. <br>(7) Final authoritative adjudication is identical for all participating clients. <br>(8) Human-like umpiring and umpire errors remain optional research directions. <br>(9) The review system (DRS) gets first-class research. <br>(10) Significant decisions are explainable and reproducible. <br>**Simulation ground truth is distinct from real-world physical truth;** the simulation is a model. No final algorithms are selected in G0. | Pure precision umpiring only; opaque probabilistic umpire errors | **Recommended (independent reviewer, 2026-11-30); awaiting Founder approval** |
 
 ## Founder approvals
 
