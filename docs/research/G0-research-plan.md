@@ -88,7 +88,8 @@ Work packages run in parallel where their dependencies allow. Each is delivered 
 | WP-11 | Players, strategy, formats | CMKB-09, CMKB-10, CMKB-12 | WP-06, WP-07 | Planned |
 | WP-12 | Terminology and taxonomy consolidation | Terminology | all | Planned |
 | WP-13 | Gap analysis, risks, recommendations, G0 summary | G0 closure pack | all | Planned |
-| **WP-14** | **Umpiring, DRS, scoring** (CM-000C): see §4.2 | CMKB-11, CMKB-13, CMKB-14 | WP-02 (V2 for final conclusions), WP-10 (ICC conditions) | **Parallel — start after WP-03 begins** |
+| **WP-14** | **Umpiring, DRS, scoring** (CM-000C): see §4.2 | CMKB-11, CMKB-13, CMKB-14 | WP-02 (V2 for final conclusions), WP-10 (ICC conditions) | Part 1 in PR #4 |
+| **WP-15** | **Exceptional match situations & competition regulations** (CM-000E, D-017): see §4.3 | Additions to CMKB-01, CMKB-10, CMKB-11, CMKB-12, CMKB-14; validation scenarios `VS-X-nnn` | WP-02; uses SRC-026 (ICC ODI conditions) directly | Next |
 
 ### 4.1 WP-03 scope (CM-000B §3)
 
@@ -113,6 +114,18 @@ Each item is classified as one of: legal specification (K3), typical real-world 
 | Cross-cutting | **Seven-layer adjudication model**: physical ground truth → observation → interpretation → initial decision → review evidence → final decision → match-state consequences. Feasibility of precision, human-like and traditional (no-review) umpiring. Competitive-integrity analysis. Performance implications on RH-1. **Original** review interface and visualisation concepts (no proprietary branding or assets). Validation scenarios (`VS-U-nnn`, `VS-R-nnn`, `VS-S-nnn`). |
 
 WP-14 conclusions that depend on WP-02 entries below V2 are marked **provisional** (D-014).
+
+### 4.3 WP-15 scope (CM-000E)
+
+| Group | Topics | Home domain |
+|---|---|---|
+| Interruptions and revised targets | DLS (Standard/Professional), VJD, other methods; resources and par scores; single and multiple interruptions; reduced overs; minimum overs; reserve days; abandonment and no result | CMKB-14 (methods), CMKB-12 (format rules), CMKB-11 (umpire procedures) |
+| Results and tournaments | Super Overs (and repeats); tie-breaks; net run rate; points and qualification | CMKB-14, CMKB-12 |
+| In-match regulations | Powerplays and fielding restrictions; free hits; bowling quotas; over rate and the stop clock; concussion and substitute replacements; tactical substitutions (competition-specific); retirements; declarations, forfeitures and follow-ons; bad light and dangerous conditions; ball replacement and new-ball eligibility | CMKB-01 (Laws), CMKB-12 (format), CMKB-10 (strategy implications) |
+| IP and licensing | Rights in DLS and VJD (software, tables, names); lawful alternatives | CMKB-14; RISK-017; REQ-070 |
+| Architecture research | The eight-layer separation (REQ-069) — feasibility only | RN-002 (to be written) |
+
+Classification used throughout: **mandatory Law** / **format playing condition** / **competition regulation** / **optional gameplay feature** / **proprietary method**.
 
 ## 5. Dependency register
 

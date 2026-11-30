@@ -88,6 +88,14 @@ Status values and IDs follow CM-012. "Gate" is where the requirement is first ve
 | REQ-067 | Competitive match rules and umpiring configuration are fixed and visible to all participants before a match begins | Proposed | D-015 (reviewer recommendation) | G10 |
 | REQ-068 | Final adjudication is identical on all participating clients. Significant decisions are explainable to players and reproducible from the match record | Proposed | D-015 (reviewer recommendation) | G10 |
 
+## 6a. Match regulations and proprietary methods (CM-000E)
+
+| ID | Requirement | Status | Source | Gate |
+|---|---|---|---|---|
+| REQ-069 | Research must separate mandatory Laws, format playing conditions, competition regulations, match configuration, interruption management, revised-target calculation, result determination and tournament management (research direction; extends REQ-022) | Confirmed (research) | CM-000E; D-017 | G0 → G2 |
+| REQ-070 | No proprietary method (e.g. DLS, VJD), its tables, software or name is implemented or shipped without documented legal rights. Where rights are uncertain, lawful alternatives are researched | Confirmed | CM-000E | Every gate |
+| REQ-071 | Researched regulations are not automatically MVP features. MVP inclusion is a separate Founder decision | Confirmed | CM-000E | G9/G13 |
+
 ## 7. Open questions
 
 | ID | Question | Raised by | Blocks |

@@ -2,6 +2,11 @@
 
 All notable changes to Cricket Mania are recorded here. Dates are UTC+2 (Gaborone).
 
+## 2026-11-30 — Founder regulations directive (CM-000E)
+
+### Added
+- CM-000E; D-017 and APR-007 (WP-15 research scope); REQ-069–REQ-071; RISK-017; G0 plan §4.3 (WP-15 scope).
+
 ## 2026-11-30 — Founder leadership directive (CM-000D)
 
 ### Added
