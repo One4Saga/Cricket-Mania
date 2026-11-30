@@ -2,6 +2,17 @@
 
 All notable changes to Cricket Mania are recorded here. Dates are UTC+2 (Gaborone).
 
+## 2026-11-30 — Laws Register v0.2.1 (WP-02 part 1)
+
+### Added
+- VS-L-045 pure boundary save (four variants).
+- Statement-class table in the Laws Register: official requirement, open interpretation (OPEN), assumption, gameplay proposal, implementation decision.
+- SRC-009 (MCC "explained"), SRC-010 (ESPNcricinfo, June 2025).
+
+### Changed
+- Q-L-02 (boundary value on a 19.5.2 breach) is now an **open interpretation**. Readings R1 and R2 are recorded; an MCC interpretation is to be sought; neither reading is encoded.
+- SRC-003 read in full: MCC confirms ICC adopted the 19.5.2 change before the 2026 edition.
+
 ## 2026-11-30 — Laws Register v0.2 (G0 · WP-02 part 1, review 01 remediation)
 
 ### Changed

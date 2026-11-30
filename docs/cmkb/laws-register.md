@@ -26,6 +26,19 @@
 
 Simulation notes are K4 and gameplay notes are K5. All are labelled PROPOSAL or ASSUMPTION and none are binding.
 
+## Statement classes used in this register (Founder directive, 2026-11-30)
+
+| Class | Marker | Meaning |
+|---|---|---|
+| Official legal requirement | K3 · VERIFIED | What the Law text says |
+| Unresolved legal interpretation | K3 · **OPEN** (Q-L-nn) | The Law text alone does not settle the case; an authoritative interpretation is being sought. Never encoded as a requirement |
+| Scientific finding | K2 | Not used in this register |
+| Simulation assumption | K4 · ASSUMPTION / PROPOSAL | How the simulation might represent a Law; provisional |
+| Gameplay proposal | K5 · PROPOSAL | A player-facing choice; needs a Founder decision |
+| Implementation decision | K6 | None made in G0 (D-010, D-011) |
+
+**Open interpretations:** Q-L-01 to Q-L-05 (`law-validation-scenarios.md` §3).
+
 **Note on SRC-002.** The MCC change summary mis-attributes at least two clauses when compared with the full text: No ball revocation is 21.11, not 21.12; and the 21.9 description does not match the 2026 text. In this register the 2026-change column in §2 is therefore marked V0 wherever it has not been checked against SRC-008 (RISK-013).
 
 ---
@@ -35,6 +48,7 @@ Simulation notes are K4 and gameplay notes are K5. All are labelled PROPOSAL or 
 - **[K3 · VERIFIED · V1]** The 2026 edition is the 4th edition of the 2017 Code. It has 73 material changes and takes effect on 1 October 2026 (SRC-001, SRC-002).
 - **[K3 · VERIFIED · V1]** Law 29 is titled "The wicket is broken" and Law 30 "Batter out of their ground" (SRC-008).
 - **[K1 · VERIFIED]** ICC's Cricket Committee was to consider adopting these changes into international playing conditions (SRC-004). Current ICC adoption is **unverified** (Q-003; WP-10).
+- **[K1 · VERIFIED · V1]** MCC states that at least two 2026 changes, including the 19.5.2 boundary-catching change, had already been adopted by ICC before the 2026 edition (SRC-003). Reporting from June 2025 places ICC's adoption of the 19.5.2 change in that month (SRC-010). The ICC clause text has not yet been read (WP-10).
 
 ## 2. Index of all 42 Laws
 
@@ -624,7 +638,7 @@ Moved to `docs/cmkb/law-validation-scenarios.md` (VS-L-001 onwards), using the F
 | Independent (V2) review of v0.2 | Review 02 (ChatGPT/Codex or Founder) |
 | Confirm which 2026 changes are new by diffing against the 3rd edition (2022) | WP-10 |
 | Settle-rule, movement-control, reach-envelope and phase-end proxies | CMKB-11 (umpiring WP) |
-| Boundary value when 19.5.2.1 or 19.5.2.2 is breached (4 vs 6) | WP-10; see VS-L-009 uncertainty |
+| Boundary value when 19.5.2.1 or 19.5.2.2 is breached (4 vs 6) — **OPEN**, not settled by MCC's explanatory documents (SRC-003, SRC-009) | MCC interpretation to be sought; see VS-L-009 readings R1 and R2 |
 | Laws 24–26 (runners, retirements), 27.1 forfeiture detail, 41.6–41.8 (dangerous bowling) | WP-10 / CMKB-11 |
 | ICC playing conditions and divergences | WP-10 (Q-003) |
 | Bowler-credit convention source | CMKB-14 |

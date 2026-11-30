@@ -51,7 +51,7 @@
 - **Files:** `laws-register.md` §4.3, §4.12.
 - **Scenarios:** VS-L-006 to VS-L-009, VS-L-011.
 - **Uncertainties:** the boundary value when 19.5.2.1 or 19.5.2.2 is breached (Q-L-02); fielder-to-fielder "intention to assist" is a judgement.
-- **Gap:** no scenario yet for a pure boundary-save that is not a catch (ball already grounded inside, flicked back by a sliding fielder). It will be added in review 02.
+- **Gap closed (v0.2.1):** VS-L-045 adds the pure boundary save (four variants).
 - **Further independent review:** yes.
 
 ### F-003 — 21.11 / 21.12 clause references

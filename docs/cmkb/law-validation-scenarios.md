@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | DRAFT v0.1 (WP-02 part 1, review 01 remediation F-010) |
+| Status | DRAFT v0.2 (WP-02 part 1; adds VS-L-045 and the interpretation status of Q-L-02) |
 | Nature | **Research-stage specifications — not executable production tests** |
 | Laws edition | MCC 2017 Code, 4th Edition (2026), SRC-008 |
 | Updated | 2026-11-30 |
@@ -106,6 +106,26 @@ Every scenario records the fields below. Fields that do not apply are marked `�
 
 ### Boundary fielding and catches (F-002, F-007)
 
+**VS-L-045 — Pure boundary save (not a catch)**
+- Law: 19.4.1, 19.4.2, 19.5.1, 19.5.2, 19.5.2.1, 19.7.2, 19.7.1 · Edition: 2026 · PC deps: —
+- Pre: legal delivery, struck by the bat.
+- Variants:
+  - **(a) Grounded ball, released before the fielder is grounded beyond.** The ball is travelling along the ground inside the field. F1 dives while still grounded within the field and flicks it back. F1's body then slides over the rope after the ball has left F1's hand.
+    - Adjudication: no boundary. The ball was not touched by a fielder grounded beyond (19.4.2), and F1 was not in contact with the ball once grounded beyond.
+    - Scoring: runs as completed.
+  - **(b) Grounded ball, still in contact when the fielder touches the rope.** As (a), but F1's foot touches the rope while F1's hand is still on the ball.
+    - Adjudication: the ball is grounded beyond (19.4.2). It was first grounded within the field, so this is a **Boundary 4** (19.7.2).
+  - **(c) Airborne ball, parried from inside, fielder then lands outside.** The ball was struck in the air towards the rope. F1's last ground contact was inside. F1 leaps, parries the ball back into the field while airborne, and lands outside, not in contact with the ball.
+    - Adjudication: no boundary from F1's landing. The first contact was lawful (19.5.2), and the obligation to remain inside under 19.5.2.1 and 19.5.2.2 is triggered only by a contact made after **jumping from outside**. Play continues.
+  - **(d) As (c), then a second touch after jumping from outside.** F1, now outside, jumps again and touches the ball while airborne (lawful under 19.5.2.1). F1 must then land and remain inside until the ball is dead. Otherwise a boundary is scored (value: see VS-L-009 and Q-L-02).
+- Dismissal: none.
+- State: counts Y.
+- Sources: SRC-008, SRC-003 · Verif.: V1
+- Uncert.:
+  - (c): the reading that 19.5.2.1 and 19.5.2.2 apply only after a jump from outside follows the clause wording and MCC's explanation ("having jumped from outside") — interpretation status: supported by the text, not yet independently confirmed.
+  - (b): "contact" timing at the rope is a measurement-tolerance question (D-015).
+
+
 **VS-L-006 — Airborne catch, fielder lands beyond the boundary still holding the ball**
 - Law: 19.5.2, 19.4.2, 33.2.1, 33.3, 19.7.1 · Edition: 2026 · PC deps: —
 - Pre: legal delivery, lofted off the bat.
@@ -158,7 +178,11 @@ Every scenario records the fields below. Fields that do not apply are marked `�
 - Dismissal: not out.
 - State: counts Y; original ends.
 - Sources: SRC-008 · Verif.: V1 for the outcome
-- Uncert.: **4 or 6?** The Law says only that "a boundary" is scored. Because the ball never touched the ground inside, 19.7.1 suggests 6, but this is unconfirmed (Q-L-02; CMKB-11 umpiring guidance).
+- Uncert.: **4 or 6 — unresolved interpretation (Q-L-02).** 19.5.2.1 and 19.5.2.2 say only that "a boundary" is scored. MCC's explanatory documents (SRC-003, SRC-009) and contemporary reporting (SRC-010) do not give a value either. Two readings, neither confirmed:
+  - (R1) apply 19.7 to the ball's own history: 6 if it was struck by the bat and never grounded within the field before the breach, otherwise 4 → **6 here**;
+  - (R2) the breach is a deemed grounding beyond the boundary at the moment of the breach, valued under 19.7.2 when the ball is by then inside the field (e.g. caught by F2) → possibly **4**.
+
+  An authoritative MCC interpretation is to be sought (see §3).
 
 **VS-L-010 — Diving catch, back of the hand touches the ground**
 - Law: 33.2.2.1, 33.3, A.2.7, A.2.8 · Edition: 2026 · PC deps: —
@@ -615,7 +639,7 @@ All grounding scenarios are **K4 ASSUMPTION — provisional.** See §4.9 of the 
 | ID | Question | Route |
 |---|---|---|
 | Q-L-01 | 19.7.4 runs replacing the allowance for 18.12.2 vs 18.11.2.1 original ends | WP-10 review |
-| Q-L-02 | Boundary value (4/6) when 19.5.2.1 or 19.5.2.2 is breached | CMKB-11 / MCC interpretations |
+| Q-L-02 | Boundary value (4/6) when 19.5.2.1 or 19.5.2.2 is breached | **Unresolved interpretation.** Not settled by SRC-008, SRC-003, SRC-009 or SRC-010. Action: seek an MCC Laws interpretation (Founder or Lead Engineer to submit a query to MCC); meanwhile, record readings R1 and R2 in VS-L-009 and **do not encode either as a requirement** |
 | Q-L-03 | Batter ends after a 28.2 illegal-fielding Dead ball when crossed | WP-10 review |
 | Q-L-04 | Deterministic proxy for "finally settled" | CMKB-11 |
 | Q-L-05 | Scope of the 30.1.2 protection when turning for a further run | CMKB-11 / MCC interpretations |
