@@ -97,6 +97,19 @@ Status values and IDs follow CM-012. "Gate" is where the requirement is first ve
 | REQ-072 | Research relies exclusively on publicly accessible information; no external contact or licensing enquiries. Unresolved interpretations are handled by labelled simulation assumptions or deferral | Confirmed | CM-000F; D-018 | Every gate |
 | REQ-071 | Researched regulations are not automatically MVP features. MVP inclusion is a separate Founder decision | Confirmed | CM-000E | G9/G13 |
 
+## 6b. Gameplay first and product vision (CM-000G–N)
+
+| ID | Requirement | Status | Source | Gate |
+|---|---|---|---|---|
+| REQ-073 | Every substantial feature proposal records a CM-000M/N evaluation (enjoyment, skill/strategy, noticeable authenticity, replayability, accessibility, fairness, development cost, compute cost, simpler alternative) and a class E/B/O/C/D | Confirmed | CM-000M/N; D-019 | Every gate |
+| REQ-074 | Replays are reconstructed from authoritative events and states and never recompute or alter a match result | Confirmed | CM-000I §3 | G8+ |
+| REQ-075 | AI difficulty comes from decision quality and execution only; AI never receives hidden physics, outcome or information advantages | Confirmed | CM-000N | G8+ |
+| REQ-076 | No nationality-, country- or home-team-based modifiers. Differences arise only from conditions, venue, player characteristics and decisions | Confirmed | CM-000G, J, K, L | Every gate |
+| REQ-077 | Pressure is created through situation and presentation, never by secretly altering controls, physics or outcomes | Confirmed | CM-000J §4 | G8+ |
+| REQ-078 | Presentation (cinematics, replays, commentary, graphics, spectating) never delays authoritative play beyond agreed limits, is skippable where it would interrupt, and never discloses information an opponent should not yet have (incl. DRS evidence) | Confirmed | CM-000I §8 | G8+ |
+| REQ-079 | Persistent progression (career, manager, championship) is separated from balanced ranked play; no pay-to-win (extends REQ-031) | Confirmed | CM-000K §7, CM-000L-b | G13 |
+| REQ-080 | All venues, competitions, trophies, broadcast identities and commentary are original; real structures are reference only (extends REQ-045/065) | Confirmed | CM-000G–L | Every gate |
+
 ## 7. Open questions
 
 | ID | Question | Raised by | Blocks |

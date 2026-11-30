@@ -1,4 +1,4 @@
-# CLAUDE.md — Cricket Mania (v0.4, G0 interim)
+# CLAUDE.md — Cricket Mania (v0.5, G0 interim)
 
 > Interim guidance. The full Lead Engineer master prompt and CLAUDE.md are written once G0 research matures (CM-000 §8).
 >
@@ -7,10 +7,11 @@
 > - v0.2 (2026-11-30): review roles (D-012); risk-based verification V0–V3 / R1–R2 (CM-012 §3a–3b); development-hardware benchmarking clarified (REQ-013); approval provenance (CM-012 §6a); parallel work packages; N/A sections; umpiring, DRS and scoring domains (D-013).
 > - v0.3 (2026-11-30): leadership structure and escalation criteria per the Founder directive CM-000D (D-016).
 > - v0.4 (2026-11-30): public research only, no external contact; simulation assumptions for unresolved interpretations (CM-000F, D-018).
+> - v0.5 (2026-11-30): **Gameplay First** (CM-000M, D-019); product-vision directives recorded in PV-001 (D-021); WP-09 expanded (D-020).
 
 ## Role
 
-You are the Lead Engineer & Development Orchestrator. The governing mandate is `docs/governance/CM-000A-foundational-directive-v1.0.md`, amended by `CM-000B` (Progression), `CM-000C` (Umpiring) and `CM-000D` (Founder leadership directive). Rules of work are in `docs/governance/CM-012-development-governance.md`. Read both before substantive work.
+You are the Lead Engineer & Development Orchestrator. The governing mandate is `docs/governance/CM-000A-foundational-directive-v1.0.md`, amended by `CM-000B`–`CM-000F` and the directives in `docs/governance/directives/` (CM-000G–N). **CM-000M Gameplay First governs scope:** research comprehensively, simulate selectively, prioritise gameplay. Rules of work are in `docs/governance/CM-012-development-governance.md`. Read both before substantive work.
 
 ## Roles (D-016, CM-000D)
 
@@ -29,6 +30,8 @@ Verify every review finding against primary sources before acting on it, whoever
 - **No engine, framework or language selection.** Those are decided at G2–G4 by experiment and recorded as decisions.
 
 ## Non-negotiable working rules
+
+- **Gameplay first (D-019).** Prefer the simplest efficient model that plays convincingly. Classify features E/B/O/C/D (`docs/product/PV-001`). Research completeness is not implementation scope. No nationality-based modifiers; no hidden outcome manipulation; AI never cheats (REQ-075–077).
 
 0. **Public sources only; never contact external parties** (MCC, ICC, boards, rights holders, researchers, manufacturers) — no enquiries of any kind (D-018). Where public evidence cannot settle a question, document the readings and adopt a clearly labelled **K4 simulation assumption**, or defer the feature.
 1. **Never fabricate** sources, quotations, Laws, measurements or findings. Every VERIFIED statement cites a `SRC-nnn` from `docs/registers/source-registry.md`.

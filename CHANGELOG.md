@@ -2,6 +2,16 @@
 
 All notable changes to Cricket Mania are recorded here. Dates are UTC+2 (Gaborone).
 
+## 2026-11-30 — Gameplay First and product-vision directives (CM-000G–N)
+
+### Added
+- Directives recorded verbatim in `docs/governance/directives/`: CM-000G geography and environment, CM-000H ground geometry, CM-000I broadcasting and replays, CM-000J Test cricket, CM-000K career and manager modes, CM-000L-a/b championships, CM-000M Gameplay First, CM-000N gameplay completeness. Review 05 directive in `docs/research/reviews/`.
+- D-019 (Gameplay First), D-020 (WP-09 expanded), D-021 (product vision recorded, design deferred past G0); APR-009–APR-012.
+- REQ-073–REQ-080; RISK-018, RISK-019.
+- `docs/product/PV-001-feature-backlog.md`: first-pass E/B/O/C/D classification (Recommended, awaiting Founder approval).
+- G0 plan v0.4: §4.0 Gameplay First filter, §4.4 WP-09 scope, §4.5 CM-000N allocation; WP-04–09 marked primary.
+- CLAUDE.md v0.5.
+
 ## 2026-11-30 — Founder public-research directive (CM-000F)
 
 ### Added

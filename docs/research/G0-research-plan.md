@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Gate | G0 |
-| Status | DRAFT v0.3 — awaiting Founder approval |
+| Status | DRAFT v0.4 — awaiting Founder approval |
 | Author | Claude (Lead Engineer) |
 | Governing mandate | CM-000A §4–§6, §12–§13; CM-000B; CM-000C |
 | Planning allocation | **Maximum** 5 weeks from Founder approval; no minimum. G0 closes as soon as its acceptance criteria are met. Critical research is never rushed to meet the date (GOV-007, Q-004) |
@@ -12,6 +12,7 @@
 - v0.1: tiered plan with 8 Tier A areas.
 - v0.2: re-based on the Directive's 12 CMKB domains and 15-section template; depth grading (D-008).
 - v0.3 (2026-11-30): CMKB-11 becomes Umpiring and Officiating; CMKB-13 (Decision Review System) and CMKB-14 (Scoring, Statistics and Analytics) are added (D-013, CM-000C). WP-03 scope expanded (CM-000B §3). New WP-14. Parallel streams and a dependency register added (D-014). Time-box raised from 4 to 5 weeks.
+- v0.4 (2026-11-30): **Gameplay First filter** (CM-000M, D-019) applied to all remaining WPs. Primary focus moves to WP-04–WP-09 (review 05). WP-09 expanded for geography, venues and ground geometry (CM-000G/H, D-020; §4.4). Product-vision directives recorded in PV-001 and deferred past G0 (D-021). CM-000N mechanics allocated to WP-06/07/08 (§4.5).
 
 ---
 
@@ -78,18 +79,22 @@ Work packages run in parallel where their dependencies allow. Each is delivered 
 | WP-01 | Governance foundation | Charter, CM-012, registers, plan, index | — | Done (on `main`) |
 | WP-02 | Laws I: index of 42 Laws; delivery, scoring, dismissal and dead-ball Laws; validation scenarios | Laws Register; CMKB-01 part 1 | — | PR #1 — v0.2 awaiting review 02 |
 | **WP-03** | **Equipment** (expanded, CM-000B §3): see §4.1 | CMKB-06 | Laws 4–8 values from WP-02 (V1, pending V2) | **Next — parallel** |
-| WP-04 | Physics I (flight): gravity, drag, swing, reverse swing, Magnus, spin axis, drift and dip | CMKB-08 part 1; Physics Research Report draft | WP-03 (ball properties) | Planned |
-| WP-05 | Physics II (contact): bounce, friction, restitution, seam, skid and turn; bat–ball; rolling; wicket interaction | CMKB-08 part 2; CMKB-07 pitch | WP-03, WP-04 | Planned |
-| WP-06 | Bowling | CMKB-02 | WP-04 | Planned |
-| WP-07 | Batting | CMKB-03 | WP-03, WP-05 | Planned |
-| WP-08 | Fielding, wicketkeeping, running | CMKB-04, CMKB-05 | WP-02 | Planned |
-| WP-09 | Environment and conditions | CMKB-07 remainder | WP-04 | Planned |
+| WP-04 | Physics I (flight): gravity, drag, swing, reverse swing, Magnus, spin axis, drift and dip | CMKB-08 part 1; Physics Research Report draft | WP-03 (ball properties) | **Primary — next** |
+| WP-05 | Physics II (contact): bounce, friction, restitution, seam, skid and turn; bat–ball; rolling; wicket interaction | CMKB-08 part 2; CMKB-07 pitch | WP-03, WP-04 | **Primary — next** |
+| WP-06 | Bowling | CMKB-02 | WP-04 | **Primary — next** |
+| WP-07 | Batting | CMKB-03 | WP-03, WP-05 | **Primary — next** |
+| WP-08 | Fielding, wicketkeeping, running | CMKB-04, CMKB-05 | WP-02 | **Primary — next** |
+| **WP-09** | **Environment, geography, venues, pitch, outfield and ground geometry** (CM-000G/H, D-020): see §4.4 | CMKB-07 (canonical) | WP-04, WP-05 | **Primary — next** |
 | WP-10 | Laws II: remaining Laws, Spirit of Cricket, ICC playing conditions and divergences; 2022 vs 2026 diff | Laws Register complete; CMKB-01 | WP-02 | Planned |
 | WP-11 | Players, strategy, formats | CMKB-09, CMKB-10, CMKB-12 | WP-06, WP-07 | Planned |
 | WP-12 | Terminology and taxonomy consolidation | Terminology | all | Planned |
 | WP-13 | Gap analysis, risks, recommendations, G0 summary | G0 closure pack | all | Planned |
 | **WP-14** | **Umpiring, DRS, scoring** (CM-000C): see §4.2 | CMKB-11, CMKB-13, CMKB-14 | WP-02 (V2 for final conclusions), WP-10 (ICC conditions) | Part 1 in PR #4 |
 | **WP-15** | **Exceptional match situations & competition regulations** (CM-000E, D-017): see §4.3 | Additions to CMKB-01, CMKB-10, CMKB-11, CMKB-12, CMKB-14; validation scenarios `VS-X-nnn` | WP-02; uses SRC-026 (ICC ODI conditions) directly | Next |
+
+### 4.0 Gameplay First filter (CM-000M, D-019)
+
+Every remaining WP answers, for each phenomenon: **(a)** what it is (evidence, V-level); **(b)** does it noticeably change play or tactics; **(c)** the simplest model that reproduces that change; **(d)** compute cost on RH-1; **(e)** class E/B/O/C/D. Phenomena with no noticeable gameplay effect are documented briefly and classed D or C — they are not modelled further. Target: the **smallest variable set** per domain that still lets skill and conditions matter.
 
 ### 4.1 WP-03 scope (CM-000B §3)
 
@@ -126,6 +131,33 @@ WP-14 conclusions that depend on WP-02 entries below V2 are marked **provisional
 | Architecture research | The eight-layer separation (REQ-069) — feasibility only | RN-002 (to be written) |
 
 Classification used throughout: **mandatory Law** / **format playing condition** / **competition regulation** / **optional gameplay feature** / **proprietary method**.
+
+### 4.4 WP-09 scope (CM-000G, CM-000H; D-020)
+
+| Group | Topics | Gameplay-first question |
+|---|---|---|
+| Regions and climate | Representative cricket climates; seasonal patterns; altitude | Which conditions change ball behaviour enough to notice? |
+| Venues | Original fictional venue catalogue built from public data on real-ground archetypes (large, compact, elongated, asymmetric, high-altitude, coastal) | How few profile parameters make venues feel distinct? |
+| Pitch | Classification (soil, grass, moisture, hardness); spin/pace interaction; wear, footmarks, rough, cracks; evolution over a match | Which pitch parameters drive bounce, pace, seam and turn? |
+| Atmosphere | Temperature, air density, humidity (aerodynamically negligible, CMKB-06), wind, cloud, dew, light | Which matter for swing, grip and visibility at game scale? |
+| Ground geometry | Area, shape, asymmetry; min/max and directional boundaries; rope position; pitch offset and strips; slope; circles; format/competition requirements and exceptions; stadium vs playing area | Circular / elliptical / polygonal / radial-table models compared — **no selection in G0** |
+| Outfield | Grass length/density, rolling resistance, friction, hardness, moisture/dew, slope, bounce, traction, in-match change — kept separate from pitch contact | What is the simplest rolling-and-bounce model with venue parameters? |
+| Player adaptation | Adaptation through decisions and characteristics, not nationality (REQ-076) | — |
+| Statistical validation | Venue/condition statistics with confounders named; correlation is not mechanism | Used to sanity-check, never to script outcomes |
+
+Deliverables (CM-000G §1–10) are sections of CMKB-07, not separate documents.
+
+### 4.5 CM-000N mechanics allocation
+
+| Topic | WP |
+|---|---|
+| Bowling angles, crease position, release height, actions, disguise, delivery sequences | WP-06 |
+| Batter handedness, height, reach, stance, guard, footwork, balance, reaction, bat speed, specialisation | WP-07 |
+| Ball deterioration, seam compression, visibility, moisture, lawful maintenance | WP-03 part 2 / WP-04 |
+| Localised pitch behaviour, rough, footmarks, cracks, variable bounce | WP-05 / WP-09 |
+| Fielding intelligence, interception, catching, throwing, relays, backing up, communication; keeping; running and run-out risk | WP-08 |
+| Captaincy, team composition, match-ups, powerplays, death bowling; AI decision-making | WP-11 (strategy) |
+| Controls, tutorials, accessibility, game modes | Post-G0 design (PV-001; D-021) |
 
 ## 5. Dependency register
 
