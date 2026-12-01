@@ -28,7 +28,8 @@ After the ball passes the bat, whether struck or not, one deterministic, fixed-s
 - **Byes and wides:** runs from an unstruck ball are byes (23). Runs from a wide are all wides (22.7). Caught off a no-ball or on a free hit is not out; run out still applies.
 
 ## Review findings progressed
-- **PHY-012 boundary:** the boundary is now decided inside the play. The ball's segment crosses the rope circle, using the first sample beyond it. Six or four depends on whether the ball touched the ground since contact. Fielders stay inside the rope. The rope is still a circle; per-venue shapes are M6.
+- **PHY-012 boundary (corrected after review 14):** a boundary is scored when the ball touches the rope or the ground beyond it (Law 19), not when an airborne ball passes over the rope's ground line. A grounded ball scores when its edge reaches the rope. A ball carried over in the air is followed until it lands beyond; that landing is the boundary event, and it's a six if the ball didn't touch the ground after the bat. Fielders stay inside the rope. The rope is still a circle; per-venue shapes are M6.
+- **Gameplay finding:** the current shot set can't clear the rope. The lofted drive's 24° launch at about 30 m/s lands short, so sixes are impossible today. Power hitting is an M5 item. The Law 19 test therefore constructs a 40 m/s, 32° hit.
 - **PHY-013 broken wicket:** a ball rolling onto the stumps slower than 1.2 m/s (PROVISIONAL) leaves the bails on (Law 29.1). This is a simplified rule.
 - **MCH-007 match-ending chronology:** done for running, boundaries and run outs within the play. The second-innings flow lands in M4.
 

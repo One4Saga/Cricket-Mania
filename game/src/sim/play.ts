@@ -470,13 +470,37 @@ export class PlaySim {
   }
 
   // ---------- bookkeeping ----------
+  /**
+   * Boundary (Law 19, paraphrased): scored when the ball touches the boundary or the ground beyond it — NOT when an
+   * airborne ball merely passes over the rope's ground line (review 14 / PHY-012). `ropeT` is that touch: for a
+   * grounded ball, the moment its edge reaches the rope; for a ball carried over in the air, the moment it first
+   * lands beyond (the path is continued past the rope when the stroke's own path stopped there).
+   * Fielders here never stand beyond the rope, so a catch near the rope is taken inside the field or not at all.
+   */
   private addSegment(samples: Sample[], catchable: boolean) {
     const c = this.inp.venue.centre, rad = this.inp.venue.boundaryRadius;
+    const out = (p: Vec3) => Math.hypot(p[0] - c[0], p[1] - c[1]) >= rad - R;
     let groundT = Infinity, ropeT: number | null = null, ropeAerial = false;
     for (let i = 1; i < samples.length; i++) {
-      const s = samples[i]!;
-      if (groundT === Infinity && s.p[2] <= R + 0.003 && samples[i - 1]!.p[2] > s.p[2]) groundT = s.t;
-      if (Math.hypot(s.p[0] - c[0], s.p[1] - c[1]) >= rad) { ropeT = s.t; ropeAerial = groundT === Infinity || groundT > s.t; break; }
+      const s = samples[i]!, prev = samples[i - 1]!;
+      const landing = s.p[2] <= R + 0.003 && prev.p[2] > s.p[2];
+      if (groundT === Infinity && landing) groundT = s.t;
+      if (ropeT === null && out(s.p)) {
+        if (groundT <= s.t || s.p[2] <= R + 0.003) { ropeT = s.t; break; }           // along the ground: touches the rope
+        ropeAerial = true;                                                          // carried over: wait for it to land
+        let k = i;
+        while (k < samples.length && samples[k]!.p[2] > R + 0.003) k++;
+        if (k < samples.length) { ropeT = samples[k]!.t; samples = samples.slice(0, k + 1); }
+        else {                                                                      // continue the flight beyond the rope
+          const a = samples[samples.length - 2]!, b = samples[samples.length - 1]!, dt = b.t - a.t || 1 / 240;
+          const fr = simulateFree({ p: b.p, v: [(b.p[0] - a.p[0]) / dt, (b.p[1] - a.p[1]) / dt, (b.p[2] - a.p[2]) / dt], w: [0, 0, 0] },
+            { cs: 0, cl: 0, rho: 1.2 }, this.inp.outfield ?? OUTFIELD_DEFAULT, (p, aerial) => !aerial || p[2] <= R + 0.003, 6);
+          const ext = fr.samples.slice(1).map(x => ({ t: x.t + b.t, p: x.p }));
+          samples = [...samples, ...ext];
+          ropeT = samples[samples.length - 1]!.t;
+        }
+        break;
+      }
     }
     if (!catchable) groundT = Math.min(groundT, samples[0]!.t);
     this.segs.push({ t0: samples[0]!.t, samples, groundT, ropeT, ropeAerial });

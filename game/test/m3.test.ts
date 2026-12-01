@@ -5,6 +5,7 @@ import { DEFAULT_VENUE, outcomeFromPlay, resolveBall, type Resolution } from '..
 import { handsHeightFor, idealSwingStart, type ShotId } from '../src/sim/bat';
 import { FIELD_PRESETS, TRAITS, layoutField, placement, type Fielder, type FielderTraits } from '../src/sim/field';
 import { PlaySim, RUNNERS, type PlayInput } from '../src/sim/play';
+import { OUTFIELD_DEFAULT, simulateFree } from '../src/sim/ball';
 import { applyBall, newMatch } from '../src/sim/match';
 
 const d = DELIVERIES.pace!;
@@ -122,5 +123,23 @@ describe('batting into gaps', () => {
     const a = chooseGap(field, 10, 70);
     const angles = field.map(f => Math.atan2(f[1], G.batterStumpsX - f[0]) * 180 / Math.PI).filter(x => x > 0 && x < 80);
     expect(Math.min(...angles.map(x => Math.abs(x - a)))).toBeGreaterThan(8);
+  });
+});
+
+describe('boundary completion (Law 19; review 14 PHY-012)', () => {
+  it('a six is scored when the ball lands beyond the rope, not when it passes over the rope line', () => {
+    // The current shot set cannot clear the rope (an M5 power-hitting item), so construct a big hit: 40 m/s at 32 deg.
+    const { tr, r } = shot(3, 0.05, 'drive', 0);
+    const c = r.contact!, v = 40, a = 32 * Math.PI / 180;
+    const fr = simulateFree({ p: c.c, v: [-v * Math.cos(a), 0, v * Math.sin(a)], w: [0, 0, 0] }, { cs: 0, cl: 0, rho: 1.2 }, OUTFIELD_DEFAULT,
+      p => Math.hypot(p[0] - DEFAULT_VENUE.centre[0], p[1] - DEFAULT_VENUE.centre[1]) >= DEFAULT_VENUE.boundaryRadius);
+    const big = { ...r, after: fr } as Resolution;
+    const crossing = fr.samples[fr.samples.length - 1]!;
+    expect(crossing.p[2]).toBeGreaterThan(1);                         // airborne at the rope line
+    const empty = std().map(x => (x.role === 'keeper' || x.role === 'bowler' ? x : { ...x, home: [G.batterStumpsX + 40, -40, 0] as [number, number, number] }));
+    const res = play(tr, big, empty).runToEnd();
+    expect(res.boundary).toBe(6);
+    const ev = res.events.find(e => e.kind === 'boundary')!;
+    expect(ev.t).toBeGreaterThan(c.t + crossing.t + 0.05);             // the six is scored at the landing beyond, later
   });
 });
