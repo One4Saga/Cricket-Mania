@@ -19,6 +19,14 @@ npm run build      # static build in dist/ (relative paths; host anywhere)
 
 **Parameters:** `src/sim/params.ts` (and the constants next to the bat and outfield code) tag every value `LAW`, `SOURCED(SRC-nnn)` or `PROVISIONAL`. Provisional values are not validated.
 
+## M2 build — what is new
+
+- **Mode choice:** Bat or Bowl (start screen).
+- **Bowl:** choose a delivery (1–4) and aim on the pitch map, run in with Space, then press as the front foot lands. Your timing moves where the ball lands; pressing too late is a no-ball. A computer batter with perception limits faces you (see `docs/development/M2-notes.md`).
+- **Animated cricketers:** bowling actions per role, timed to the release; batter stance, stride and follow-through; umpire signals; keeper.
+- **Umpire calls:** no-balls (front foot, above-waist full toss), wides (ICC guideline), free hits, and not out off a no-ball.
+- **Cameras:** behind the batter, broadcast, behind the bowler (with a pitch-map view while aiming), and side-on for reviewing the action.
+
 ## M1 build — what is playable
 
 - Bat a 1, 2, 3 or 5-over innings against a computer bowler (six delivery types, seeded choices) at an original oval.

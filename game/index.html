@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Cricket Mania — M1 build</title>
+<title>Cricket Mania — M2 build</title>
 <link rel="icon" href="data:,">
 <style>
   :root { --ink:#f5f7f2; --mute:#c7d3cb; --acc:#ffd166; --panel:rgba(12,24,18,.78); }
@@ -36,19 +36,38 @@
   .card p { margin:0; color:var(--mute); }
   .go { background:var(--acc); color:#1b1b1b; border:0; font-weight:700; padding:10px 16px; font-size:16px; }
   .note { font-size:12px; color:#9fb3a6; }
+  #bowlerBox { top:62px; left:14px; background:var(--panel); border-radius:8px; padding:5px 12px; font-size:13px; color:var(--mute); }
+  #freehit { top:96px; left:14px; background:#ffd166; color:#1b1b1b; border-radius:6px; padding:3px 10px; font-weight:700; font-size:13px; }
+  #freehit[hidden] { display:none; }
+  #deliveries { bottom:104px; left:50%; transform:translateX(-50%); display:flex; gap:8px; }
+  .dl { background:var(--panel); border-radius:8px; padding:5px 10px; font-size:13px; color:var(--mute); border:1px solid transparent; }
+  .dl.sel { color:var(--ink); border-color:var(--acc); }
+  #meter { bottom:150px; left:50%; transform:translateX(-50%); width:260px; height:12px; background:rgba(0,0,0,.45); border-radius:6px; overflow:hidden; border:1px solid rgba(255,255,255,.25); }
+  #meter[hidden] { display:none; }
+  #meterFill { height:100%; width:0; background:linear-gradient(90deg, #2a9d8f, #2a9d8f 66%, #ffd166 71.4%, #e63946 74%); }
+  #meterMark { position:absolute; left:71.4%; top:-2px; bottom:-2px; width:2px; background:#fff; }
+  .mode { display:flex; gap:10px; }
+  .mode label { flex:1; border:1px solid #3d5a49; border-radius:10px; padding:10px; display:grid; gap:2px; cursor:pointer; }
+  .mode input { accent-color:#ffd166; }
+  .mode label:has(input:checked) { border-color:var(--acc); background:#1a3025; }
+  body[data-mode="bowl"] .bat-only, body[data-mode="bat"] .bowl-only { display:none; }
   @media (max-width: 700px) { #panel { display:none; } }
 </style>
 </head>
 <body>
 <canvas id="view"></canvas>
 
-<div id="scorebar" class="hud"><span class="team">Harbour Kites</span><span id="score">0/0</span><span id="overs">0.0</span></div>
+<div id="scorebar" class="hud"><span class="team" id="team">Harbour Kites</span><span id="score">0/0</span><span id="overs">0.0</span></div>
+<div id="bowlerBox" class="hud">Bowling: <b id="bowlerName"></b></div>
+<div id="freehit" class="hud" hidden>FREE HIT</div>
+<div id="deliveries" class="hud"></div>
+<div id="meter" class="hud" hidden><div id="meterFill"></div><div id="meterMark"></div></div>
 <div id="result" class="hud"><div id="last"></div><div id="detail"></div></div>
 <div id="prompt" class="hud"></div>
-<div id="aimBox" class="hud">Aim: <b id="aim">straight</b></div>
-<div id="help" class="hud"><kbd>Space</kbd> next ball · <b>mouse</b> sideways: bat line · <kbd>A</kbd>/<kbd>D</kbd> or <kbd>←</kbd>/<kbd>→</kbd>: aim · <b>left-click</b>: drive · <kbd>Shift</kbd>+click: lofted drive · <b>right-click</b> / <kbd>F</kbd>: defend · no input: leave</div>
+<div id="aimBox" class="hud"><span class="bat-only">Aim</span><span class="bowl-only">Target</span>: <b id="aim">straight</b></div>
+<div id="help" class="hud"><span class="bat-only"><kbd>Space</kbd> next ball · <b>mouse</b> sideways: bat line · <kbd>A</kbd>/<kbd>D</kbd> or <kbd>←</kbd>/<kbd>→</kbd>: aim · <b>left-click</b>: drive · <kbd>Shift</kbd>+click: lofted drive · <b>right-click</b> / <kbd>F</kbd>: defend · no input: leave</span><span class="bowl-only"><b>mouse</b> on the pitch: target · <kbd>1</kbd>–<kbd>4</kbd>: delivery · <kbd>B</kbd>: change bowler (start of an over) · <kbd>Space</kbd>: run in, then <kbd>Space</kbd>/click as the front foot lands (the white mark) · early or late moves the length and line; too late oversteps</span></div>
 <div id="panel">
-  <label>Camera <select id="cam"><option value="batting">Behind the batter</option><option value="broadcast">Bowler's-end broadcast</option></select></label>
+  <label>Camera <select id="cam"><option value="batting">Behind the batter</option><option value="broadcast">Bowler's-end broadcast</option><option value="bowling">Behind the bowler</option><option value="side">Side-on, bowling crease</option></select></label>
   <label><input type="checkbox" id="assist" checked> Line assist</label>
   <label><input type="checkbox" id="slow"> Half speed</label>
   <label><input type="checkbox" id="sound" checked> Sound</label>
@@ -59,11 +78,15 @@
 <div id="start">
   <div class="card">
     <h1>Cricket Mania</h1>
-    <p>M1 build — bat an innings for the <b>Harbour Kites</b> against the <b>Highveld Rams</b> attack at an original oval.</p>
+    <p>M2 build — an innings at an original oval, <b>Harbour Kites</b> v <b>Highveld Rams</b>.</p>
+    <div class="mode">
+      <label><span><input type="radio" name="mode" id="modeBat" checked> <b>Bat</b></span><span class="note">Face the Rams' attack: pace, swing and spin.</span></label>
+      <label><span><input type="radio" name="mode" id="modeBowl"> <b>Bowl</b></span><span class="note">Bowl at a computer batter who reads, judges and can be deceived.</span></label>
+    </div>
     <label class="note">Overs <select id="oversSel"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="5">5</option></select></label>
-    <label class="note"><input type="checkbox" id="assistStart" checked> Line assist (the bat follows the ball's line; turn off to judge the line with the mouse)</label>
-    <button class="go" id="go">Start innings (Space)</button>
-    <p class="note">Development build: placeholder figures, no running between wickets or catches yet (M3). Runs come from simplified scoring zones. Physics values are provisional.</p>
+    <label class="note"><input type="checkbox" id="assistStart" checked> Line assist when batting (the bat follows the ball's line; turn off to judge the line with the mouse)</label>
+    <button class="go" id="go">Start (Space)</button>
+    <p class="note">Development build: placeholder figures; no running between wickets, catches or keeper takes yet (M3). Runs come from simplified scoring zones. Physics values are provisional.</p>
   </div>
 </div>
 <script type="module" src="./src/client/main.ts"></script>

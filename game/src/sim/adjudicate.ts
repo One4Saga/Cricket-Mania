@@ -72,11 +72,23 @@ export function terminalTime(delivery: Trajectory): number {
   return s?.hits ? s.t : Infinity;
 }
 
-/** Map a resolution onto the match engine's ball outcome. */
-export function toBallOutcome(r: Resolution, bowlerId: number): BallOutcome {
+/**
+ * Map a resolution and the umpire's call onto the match engine's ball outcome.
+ * A dismissal the Laws do not allow on this delivery (no-ball: Law 21.17; free hit: FPC 21.18.2) is NOT OUT.
+ * SIMPLIFIED: runs off a wide/no-ball without contact (byes) need a keeper and fielders (M3); none are scored.
+ */
+export function toBallOutcome(r: Resolution, bowlerId: number, call: { noBall: boolean; wide: boolean } = { noBall: false, wide: false },
+  freeHit = false): { outcome: BallOutcome; note?: string } {
+  if (call.wide) return { outcome: { batRuns: 0, wide: 1, bowlerId } };
   const o: BallOutcome = { batRuns: r.runs, bowlerId };
+  let note: string | undefined;
+  if (call.noBall) o.noBall = true;
   if (r.kind === 'four') o.boundary = 4;
   if (r.kind === 'six') o.boundary = 6;
-  if (r.kind === 'bowled' || r.kind === 'played-on') o.dismissal = { kind: 'bowled', who: 'striker' };
-  return o;
+  if (r.kind === 'bowled' || r.kind === 'played-on') {
+    if (call.noBall) note = 'bowled off a no-ball — not out (Law 21.17)';
+    else if (freeHit) note = 'bowled on a free hit — not out';
+    else o.dismissal = { kind: 'bowled', who: 'striker' };
+  }
+  return note ? { outcome: o, note } : { outcome: o };
 }

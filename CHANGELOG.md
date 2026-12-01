@@ -2,6 +2,16 @@
 
 All notable changes to Cricket Mania are recorded here. Dates are UTC+2 (Gaborone).
 
+## 2026-12-01 — M2 first playable (bowling and batting)
+
+### Added
+- Bowl mode: pitch-map aiming, delivery choice, front-foot timing that drives execution (`sim/bowling.ts`), bowler changes.
+- A computer batter with perception, action reading, judgement, situation awareness, memory, reaction and motor limits; no privileged trajectory (`sim/batterAI.ts`).
+- Umpire calls: front-foot and above-waist no-balls, wides by the ICC guideline (`sim/umpire.ts`); not out off a no-ball or on a free hit.
+- An articulated figure rig with procedural bowling actions (five roles, both arms) synchronised to release; batter stride and follow-through; umpire signals.
+- Synthesised bat, edge, block, pitch, stumps, umpire-call, appeal and boundary sounds. Cameras: behind the bowler, pitch-map aiming, side-on review.
+- 94 tests (release synchronisation, umpire, bowling execution, AI behaviour and fairness).
+
 ## 2026-12-01 — M1 review 13 residuals
 
 ### Fixed
