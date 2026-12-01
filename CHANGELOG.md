@@ -2,6 +2,14 @@
 
 All notable changes to Cricket Mania are recorded here. Dates are UTC+2 (Gaborone).
 
+## 2026-12-01 — EXP-003A: baseline preserved; playtest protocol; bounce investigation (review 08)
+
+### Added
+- Baseline preserved at `3066f21` (branch `baseline/exp-003a`); harness files unchanged.
+- The review 08 playtest protocol and a 13-item scorecard in the README; the three-objective tuning principle (credibility, readability, enjoyment).
+- `bounce-analysis.js`: the low bounce comes mainly from using a vertical drop-test restitution for an oblique impact (e 0.48 → ~0.6 is a tuning candidate), plus a perception effect from camera height. Spin has no effect on fast-ball bounce in the current model. No change until after the playtest.
+- SRC-055–SRC-058; review 08 recorded.
+
 ## 2026-12-01 — EXP-003A bowling nets (first playable harness)
 
 ### Added
