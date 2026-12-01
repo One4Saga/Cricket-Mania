@@ -6,3 +6,4 @@ export * from './delivery';
 export * from './bat';
 export * from './match';
 export * from './adjudicate';
+export * from './clock';

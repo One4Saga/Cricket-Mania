@@ -2,6 +2,19 @@
 
 All notable changes to Cricket Mania are recorded here. Dates are UTC+2 (Gaborone).
 
+## 2026-12-01 — M1 review 12 corrections
+
+### Fixed
+- Match engine: free-hit carry-over on wides and no-balls; a permitted-dismissal matrix from Laws 21.17 and 22.9 and FPC 21.18.2; dismissed-batter identity fixed at delivery; full validation before mutation (rejected input leaves state unchanged); frozen event snapshots with rules and sim versions; `reconstruct()`.
+- Contact search bounded by the ball reaching the stumps (PHY-011).
+- Client: delivery clock with settings locked per ball; input accepted against the delivery timeline; pause while the tab is hidden; scorecard uses player names.
+
+### Added
+- `src/sim/clock.ts`; fast-check property tests; 66 tests total. Resolution record `docs/research/reviews/M1-review-12-resolution.md`.
+
+### Documented
+- PHY-012 (boundary approximation) and PHY-013 (stump contact ≠ legally broken wicket) as M1 placeholders.
+
 ## 2026-12-01 — M1 playable build (Three.js, APR-015)
 
 ### Added

@@ -6,8 +6,8 @@
  */
 import * as THREE from 'three';
 import {
-  BAT, DELIVERIES, GEOMETRY as G, SHOTS, applyBall, eligibleBowlers, handsHeightFor, idealSwingStart, newMatch,
-  oversString, positionAt, resolveBall, solveAim, bowl, swingAngle, toBallOutcome,
+  BAT, DELIVERIES, DeliveryClock, GEOMETRY as G, SHOTS, applyBall, eligibleBowlers, handsHeightFor, idealSwingStart, newMatch,
+  oversString, positionAt, resolveBall, solveAim, bowl, swingAngle, terminalTime, toBallOutcome,
   type MatchState, type Resolution, type ShotId, type Trajectory, type Vec3,
 } from '../sim';
 import { toThree } from './coords';
@@ -30,7 +30,7 @@ export interface HudModel { score: string; overs: string; lastBall: string; deta
 export class NetsGame {
   match: MatchState; phase: Phase = 'ready';
   private rand: () => number;
-  private traj: Trajectory | null = null; private deliveryId = 'pace'; private releaseWall = 0;
+  private traj: Trajectory | null = null; private deliveryId = 'pace'; private clock: DeliveryClock | null = null;
   private swing: { shot: ShotId; ts: number; aimDeg: number; yLine: number } | null = null;
   private res: Resolution | null = null; private deadAt = 0; private handsZ: number = BAT.handsZ;
   aimDeg = 0; yLine = 0.05;
@@ -61,7 +61,7 @@ export class NetsGame {
   private freshMatch(): MatchState {
     const names = (p: string) => Array.from({ length: 11 }, (_, i) => `${p} ${i + 1}`);
     return newMatch({ oversPerInnings: this.settings.overs, playersPerSide: 11, ballsPerOver: 6,
-      maxOversPerBowler: Math.max(1, Math.ceil(this.settings.overs / 5)),
+      maxOversPerBowler: Math.max(1, Math.ceil(this.settings.overs / 5)), freeHit: true,
       teams: [{ name: 'Harbour Kites', players: names('Kites') }, { name: 'Highveld Rams', players: names('Rams') }] });
   }
 
@@ -81,28 +81,35 @@ export class NetsGame {
     const line = -0.2 + this.rand() * 0.6;                                         // around off and middle
     this.traj = bowl(d, solveAim(d, G.batterStumpsX - length, line).aim);
     this.handsZ = handsHeightFor(this.traj.samples);
-    this.releaseWall = now + RUNUP * 1000 / this.speed();
-    this.swing = null; this.res = null; this.phase = 'runup'; this.ball.visible = false;
+    // Settings are locked for this delivery (CTL-011). Swings may start until the ball reaches the stumps plane.
+    const deadline = this.traj.events.atStumps?.t ?? this.traj.samples[this.traj.samples.length - 1]!.t;
+    this.clock = new DeliveryClock(now, RUNUP, { speed: this.settings.halfSpeed ? 0.5 : 1, lineAssist: this.settings.lineAssist }, deadline);
+    this.swing = null; this.res = null; this.committed = false; this.phase = 'runup'; this.ball.visible = false;
     this.hud.lastBall = ''; this.hud.detail = ''; this.refreshHud();
   }
 
-  private speed() { return this.settings.halfSpeed ? 0.5 : 1; }
-  simTime(wall: number) { return ((wall - this.releaseWall) / 1000) * this.speed(); }
+  simTime(wall: number) { return this.clock ? this.clock.simTime(wall) : -9; }
+  private get assist() { return this.clock?.settings.lineAssist ?? this.settings.lineAssist; }
+  /** Tab hidden / shown: freeze and resume the delivery timeline. */
+  pause(wall: number) { this.clock?.pause(wall); }
+  resume(wall: number) { this.clock?.resume(wall); }
 
   private trueLine(): number { return this.traj!.samples.find(s => s.p[0] >= BAT.handsX)?.p[1] ?? 0; }
 
-  /** Shot input with its event timestamp (performance.now clock). */
+  /** Shot input with its event timestamp (performance.now clock). Accepted against the delivery timeline, not the
+   *  frame phase (CTL-012): the ball is only committed well after the swing deadline, and input events queued during a
+   *  frame stall are dispatched before the next frame's update, so a timely keypress is never lost to a slow frame. */
   shot(shot: ShotId, eventTime: number) {
-    if (!this.traj || this.swing || (this.phase !== 'runup' && this.phase !== 'live')) return;
-    const ts = this.simTime(eventTime);
-    if (ts < -0.3) return;
-    if (this.settings.lineAssist) this.yLine = this.trueLine();
+    if (!this.traj || !this.clock || this.swing || this.committed) return;
+    const ts = this.clock.acceptSwing(eventTime);
+    if (ts === null) return;
+    if (this.assist) this.yLine = this.trueLine();
     this.swing = { shot, ts, aimDeg: this.aimDeg, yLine: this.yLine };
     this.res = resolveBall(this.traj, { ...this.swing, handsZ: this.handsZ });
   }
 
   setLineFromRay(ray: THREE.Ray) {
-    if (this.swing || this.settings.lineAssist) return;
+    if (this.swing || this.assist) return;
     const plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), -BAT.handsX);      // sim x = handsX  <=> three z = handsX
     const hit = ray.intersectPlane(plane, this.tmp);
     if (hit) this.yLine = Math.max(-0.8, Math.min(0.8, -hit.x));
@@ -127,15 +134,16 @@ export class NetsGame {
     }
   }
   private flags = { pitch: false, contact: false, stumps: false };
+  private committed = false;
 
   private finishBall(now: number) {
     const res = this.res ?? resolveBall(this.traj!, null);
     if (res.kind === 'four' || res.kind === 'six') play('boundary');
-    applyBall(this.match, toBallOutcome(res, this.bowlerId));
+    applyBall(this.match, toBallOutcome(res, this.bowlerId)); this.committed = true;
     const sw = this.swing, d = DELIVERIES[this.deliveryId]!;
     const detail: string[] = [`${d.label}, pitched ${(G.batterStumpsX - this.traj!.events.bounce!.p[0]).toFixed(1)} m from the stumps`];
     if (sw) {
-      const ideal = idealSwingStart(this.traj!.samples, { shot: sw.shot, aimDeg: sw.aimDeg, yLine: sw.yLine, handsZ: this.handsZ });
+      const ideal = idealSwingStart(this.traj!.samples, { shot: sw.shot, aimDeg: sw.aimDeg, yLine: sw.yLine, handsZ: this.handsZ }, terminalTime(this.traj!));
       if (ideal !== null) { const e = Math.round((sw.ts - ideal) * 1000); detail.push(e === 0 ? 'timing perfect' : `${Math.abs(e)} ms ${e < 0 ? 'early' : 'late'}`); }
       else detail.push('no timing could reach that ball from your line');
       const off = Math.round((sw.yLine - this.trueLine()) * 100);
@@ -148,9 +156,12 @@ export class NetsGame {
     const inn = this.match.innings[0]!;
     this.phase = inn.complete ? 'innings-over' : 'dead';
     if (inn.complete) {
-      const bf = inn.batterRuns.map((r, i) => ({ r, b: inn.batterBalls[i]!, out: inn.out[i] })).filter(x => x.b > 0);
+      // Scorecard keeps actual player ids (CTL-013): batters who came in, in batting order, by name.
+      const names = this.match.config.teams[inn.battingTeam].players;
+      const bf = inn.batterRuns.map((r, id) => ({ id, r, b: inn.batterBalls[id]!, out: inn.out[id] }))
+        .filter(x => x.b > 0 || x.out || x.id === inn.striker || x.id === inn.nonStriker);
       this.hud.summary = `Innings complete: ${inn.runs}/${inn.wickets} in ${oversString(inn.legalBalls)} overs. ` +
-        bf.map((x, i) => `Batter ${i + 1}: ${x.r}${x.out ? '' : '*'} (${x.b})`).join(' · ') + '. Press Space to play again.';
+        bf.map(x => `${names[x.id]}: ${x.r}${x.out ? ` (${x.out})` : '*'} ${x.b}b`).join(' · ') + '. Press Space to play again.';
     }
     this.refreshHud();
   }
@@ -173,7 +184,7 @@ export class NetsGame {
     // bat: drawn from the authoritative frame
     const th = this.swing ? swingAngle(this.swing.shot, this.swing.ts, t)
       : (t < -0.4 ? -20 : -20 + (SHOTS.drive.th0 + 20) * Math.min(1, (t + 0.4) / 0.4));
-    const yLine = this.settings.lineAssist && this.traj && !this.swing ? this.trueLine() : (this.swing?.yLine ?? this.yLine);
+    const yLine = this.assist && this.traj && !this.swing ? this.trueLine() : (this.swing?.yLine ?? this.yLine);
     this.bat.update(th, this.swing?.aimDeg ?? this.aimDeg, yLine, this.handsZ);
     place(this.batterFig, [G.batterCreaseX + 0.25, yLine - 0.42, 0], [0, 1, 0]);
     // aim arrow
@@ -195,9 +206,9 @@ export class NetsGame {
   /** Test support: ideal swing start (sim time) for the current ball on the current line. */
   debugIdeal(shot: ShotId): number | null {
     if (!this.traj) return null;
-    const yLine = this.settings.lineAssist ? this.trueLine() : this.yLine;
-    return idealSwingStart(this.traj.samples, { shot, aimDeg: this.aimDeg, yLine, handsZ: this.handsZ });
+    const yLine = this.assist ? this.trueLine() : this.yLine;
+    return idealSwingStart(this.traj.samples, { shot, aimDeg: this.aimDeg, yLine, handsZ: this.handsZ }, terminalTime(this.traj));
   }
-  get releaseAt() { return this.releaseWall; }
+  get releaseAt() { return this.clock?.releaseWallTime ?? 0; }
   hasContact(now: number) { const c = this.res?.contact; return !!c && this.res?.after && this.simTime(now) >= c.t; }
 }

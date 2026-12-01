@@ -60,16 +60,18 @@ export function handsHeightFor(samples: readonly Sample[]): number {
 export interface Contact { t: number; c: Vec3; f: BatFrame; s: number; w: number; vBall: Vec3 }
 
 /** Swept test: SIM.substeps per step plus a face-plane crossing guard against tunnelling (PHY-007). */
-export function findContact(samples: readonly Sample[], input: ShotInput): Contact | null {
+/** `tEnd` bounds the search at the first terminal event (e.g. the ball breaking the wicket): no contact after it (PHY-011). */
+export function findContact(samples: readonly Sample[], input: ShotInput, tEnd = Infinity): Contact | null {
   const shot = SHOTS[input.shot], R = BALL.radius;
   let prevH: number | null = null;
   for (let i = 1; i < samples.length; i++) {
     const A = samples[i - 1]!, B = samples[i]!;
     if (B.t < input.ts) continue;
-    if (A.t > input.ts + shot.T) break;
+    if (A.t > input.ts + shot.T || A.t > tEnd) break;
     for (let k = 1; k <= SIM.substeps; k++) {
       const t = A.t + (B.t - A.t) * k / SIM.substeps;
       if (t < input.ts) continue;
+      if (t > tEnd) return null;
       const c = lerp(A.p, B.p, k / SIM.substeps);
       const f = batFrame(swingAngle(input.shot, input.ts, t), input.aimDeg, input.yLine, input.handsZ);
       const rel = sub(c, f.H);
@@ -109,10 +111,10 @@ export function impact(contact: Contact, input: ShotInput): Impact | null {
 }
 
 /** Feedback only — never affects outcomes: the swing start that meets the ball nearest the sweet spot. */
-export function idealSwingStart(samples: readonly Sample[], input: Omit<ShotInput, 'ts'>): number | null {
+export function idealSwingStart(samples: readonly Sample[], input: Omit<ShotInput, 'ts'>, tEnd = Infinity): number | null {
   let best: { ts: number; q: number } | null = null;
   for (let ts = -0.1; ts < 1.6; ts += 0.002) {
-    const c = findContact(samples, { ...input, ts });
+    const c = findContact(samples, { ...input, ts }, tEnd);
     if (!c) continue;
     const q = Math.abs(c.s - BAT.sweet) + 2 * Math.max(0, Math.abs(c.w) - (BAT.halfWidth - 0.012));
     if (!best || q < best.q) best = { ts, q };

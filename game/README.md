@@ -28,4 +28,8 @@ npm run build      # static build in dist/ (relative paths; host anywhere)
 
 **Not yet (by plan):** fielders that move, catches and running (M3); bowling as the player and AI batting (M2/M4); animated cricketers (M2); venues and pitch profiles (M6); replays (M7). Runs come from **simplified scoring zones** until fielding exists.
 
+**Known M1 placeholders (review 12):** the boundary is a circle tested on the ball centre at 240 Hz samples, so a six means no landing before crossing (PHY-012, replaced in M3). Stump contact counts as the wicket put down; bails and Law 29 are not modelled (PHY-013). Run-out ends after crossing (Law 38.2) are deferred to M3.
+
+**Timing:** each delivery has a clock with speed and assist locked at release. Swings are accepted by their input-event timestamp against that clock, so frame rate and stalls do not change them. The clock pauses while the tab is hidden.
+
 **Performance:** the overlay shows DTM-1 numbers only. Minimum-spec compliance needs RH-1 (N150).

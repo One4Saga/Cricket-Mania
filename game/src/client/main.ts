@@ -101,6 +101,8 @@ function begin() {
 $('go').addEventListener('click', begin);
 
 window.addEventListener('resize', resize);
+// Tab interruption: freeze the delivery timeline while hidden (CTL-012).
+document.addEventListener('visibilitychange', () => { const t = performance.now(); if (document.hidden) game.pause(t); else game.resume(t); });
 resize(); placeCamera(performance.now(), true);
 startLoop({
   update: () => { game.update(performance.now()); },

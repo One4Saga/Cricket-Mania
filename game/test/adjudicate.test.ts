@@ -39,3 +39,20 @@ describe('adjudication', () => {
     expect(resolveBall(tr, s).after?.end).toEqual(resolveBall(tr, s).after?.end);
   });
 });
+
+import { findContact as fc2 } from '../src/sim/bat';
+import { terminalTime } from '../src/sim/adjudicate';
+import { bowl as bowl2, solveAim as aim2, DELIVERIES as D2 } from '../src/sim/delivery';
+import { GEOMETRY as G2 } from '../src/sim/params';
+describe('chronological resolution — review 12 PHY-011', () => {
+  it('no contact is found after the ball has reached the stumps', () => {
+    const d = D2.pace!, traj = bowl2(d, aim2(d, G2.batterStumpsX - 5, 0).aim);
+    const tStump = terminalTime(traj);
+    expect(Number.isFinite(tStump)).toBe(true);
+    // a very late swing that could only meet the ball beyond the stumps
+    for (let ts = tStump - 0.3; ts < tStump + 0.2; ts += 0.01) {
+      const c = fc2(traj.samples, { shot: 'drive', ts, aimDeg: 0, yLine: 0, handsZ: 0.95 }, tStump);
+      if (c) expect(c.t).toBeLessThanOrEqual(tStump);
+    }
+  });
+});

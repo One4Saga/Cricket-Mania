@@ -27,7 +27,8 @@ export interface Resolution {
 export function resolveBall(delivery: Trajectory, shot: ShotInput | null, venue = DEFAULT_VENUE,
   air: Aero = { cs: 0, cl: 0, rho: 1.2 }, outfield: OutfieldProfile = OUTFIELD_DEFAULT): Resolution {
   const hitsStumps = !!delivery.events.atStumps?.hits;
-  const contact = shot ? findContact(delivery.samples, shot) : null;
+  // Chronological resolution (PHY-011): a ball that reaches the stumps ends the contact search there.
+  const contact = shot ? findContact(delivery.samples, shot, terminalTime(delivery)) : null;
   const imp = contact && shot ? impact(contact, shot) : null;
   if (!contact || !imp) {
     const kind: Kind = hitsStumps ? 'bowled' : shot ? 'missed' : 'left';
@@ -35,8 +36,13 @@ export function resolveBall(delivery: Trajectory, shot: ShotInput | null, venue 
     return { kind, runs: 0, aerialChance: false, edge: 0, contact, impact: imp, after: null, label };
   }
   const [cx, cy] = venue.centre;
+  // PHY-012 (M1 PLACEHOLDER, replace in M3): the boundary is a circle and the ball is tested by its centre at 240 Hz
+  // samples. A "six" means no ground contact before the first sample beyond the radius; the exact rope crossing,
+  // carry over the rope at height, and fielder interaction are not modelled.
   const free = simulateFree({ p: contact.c, v: imp.v, w: [0, 0, 0] }, air, outfield,
     (p) => Math.hypot(p[0] - cx, p[1] - cy) >= venue.boundaryRadius);
+  // PHY-013 (M1 PLACEHOLDER): stump contact is treated as the wicket being put down. Bail dislodgement and whether
+  // the wicket is legally broken (Law 29) are not modelled; required before complete-match acceptance.
   // played on: the deflected ball crosses the striker's stumps plane within the wicket
   for (let i = 1; i < free.samples.length; i++) {
     const a = free.samples[i - 1]!.p, b = free.samples[i]!.p;
@@ -58,6 +64,12 @@ export function resolveBall(delivery: Trajectory, shot: ShotInput | null, venue 
   const runs = d < SCORING_ZONES.dotWithin ? 0 : d < SCORING_ZONES.singleWithin ? 1 : 2;
   const label = (imp.edge > 0.25 ? 'Edged — ' : '') + (runs === 0 ? 'No run' : runs === 1 ? '1 run' : '2 runs') + (aerialChance ? ' (in the air — catch chance)' : '');
   return { kind: 'runs', runs, aerialChance, edge: imp.edge, contact, impact: imp, after: free, label };
+}
+
+/** First terminal event of the unplayed delivery: the ball reaching the wicket it would hit. */
+export function terminalTime(delivery: Trajectory): number {
+  const s = delivery.events.atStumps;
+  return s?.hits ? s.t : Infinity;
 }
 
 /** Map a resolution onto the match engine's ball outcome. */
