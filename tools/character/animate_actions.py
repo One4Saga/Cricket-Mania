@@ -60,14 +60,20 @@ for side in ('L', 'R'):
     cr = pb[f'foot.{side}'].constraints.new('COPY_ROTATION'); cr.target = foot_rot
     IK[('footrot', side)] = foot_rot
 look = empty('look_target')
-dt = pb['head'].constraints.new('DAMPED_TRACK'); dt.target = look; dt.track_axis = 'TRACK_NEGATIVE_Z'; dt.influence = 0.45
+dt = pb['head'].constraints.new('DAMPED_TRACK'); dt.target = look; dt.track_axis = 'TRACK_Z'; dt.influence = 0.45   # head bone +Z = face direction (checked: rest Z = -Y, toward the batter)
 
 SPINE = [('spine05', 0.22), ('spine04', 0.22), ('spine03', 0.2), ('spine02', 0.2), ('spine01', 0.16)]
+PELVIS_SHARE = 0.5    # PROPOSAL: about half of forward trunk inclination from pelvis/hip rotation (BIO-003)
+PELVIS_SIGN = 1.0
 def pose_body(pelvis, yaw_pelvis, yaw_shoulders, flex, side_bend, lean=0.0):
     """Root position/rotation and spine distribution (degrees). flex>0 bends forward; side_bend>0 to the left."""
     root = pb['root']
     root.rotation_mode = 'XYZ'
-    root.rotation_euler = Euler((math.radians(lean), 0, math.radians(yaw_pelvis)))
+    # BIO-003: forward flexion is shared between the pelvis (rotating over the hips; the IK feet stay planted) and the
+    # spine, rather than folding the spine alone. Backward lean (flex < 0) stays in the spine.
+    pel = PELVIS_SHARE * max(0.0, flex)
+    root.rotation_euler = Euler((math.radians(PELVIS_SIGN * (lean + pel)), 0, math.radians(yaw_pelvis)))
+    flex = flex - pel
     # root location is relative to its rest head: move it so the pelvis follows the authored path
     rest = REST['root'][0]
     root.location = Vector((0, 0, 0))
@@ -95,9 +101,10 @@ def set_neutral_hands(grip_r=0.7, grip_l=0.25):
 # Character runs toward -Y; its left is +X. Time t in seconds, release at t = 0.
 T0, T1 = -1.20, 1.40
 BFC, FFC, BR, FTGC = -0.289, -0.112, 0.0, 0.262
+HEAD_LOOK = [(-1.20, 0.45), (BR, 0.5), (0.12, 0.8), (0.6, 0.75), (1.40, 0.5)]   # eyes stay toward the batter after release
 CONTACTS = [   # (foot, t_on, t_off, x, y, yaw_deg)  yaw 0 = toes toward the batter (-Y); -90 = toes toward -X
     ('L', -1.30, -1.20, 0.16, 6.05, 0), ('R', -1.02, -0.93, -0.12, 4.55, 0), ('L', -0.74, -0.58, 0.14, 3.05, -10),
-    ('R', BFC, -0.035, 0.08, 1.42, -75),          # back-foot contact: foot near parallel to the crease
+    ('R', BFC, -0.16, 0.08, 1.42, -75),          # back foot pushes off, then drags forward (see foot_state)          # back-foot contact: foot near parallel to the crease
     ('L', FFC, 0.33, 0.14, -0.05, -15),           # front-foot contact: long delivery stride (~1.47 m)
     ('R', FTGC, 0.37, 0.38, -1.72, 10), ('L', 0.56, 0.66, 0.88, -3.05, 18), ('R', 0.86, 0.97, 1.32, -4.10, 24),
     ('L', 1.16, 1.60, 1.70, -4.80, 28),
@@ -156,6 +163,8 @@ def bone_delta(name, D):
     b = pb[name]; M = b.matrix.to_3x3().normalized()
     b.rotation_mode = 'QUATERNION'; b.rotation_quaternion = (M.inverted() @ D @ M).to_quaternion()
 
+LEG_REACH = (REST['upperleg01.R'][0] - REST['foot.R'][0]).length * 0.97
+HIP_R_OFF = REST['upperleg01.R'][0] - REST['root'][0]
 def foot_state(side, t):
     cs = [c for c in CONTACTS if c[0] == side]
     for c in cs:
@@ -168,9 +177,23 @@ def foot_state(side, t):
     if side == 'R' and prev[1] == BFC:
         # back leg after release: it trails high behind while the trunk flexes over the front leg, then sweeps
         # through (VBR-002 R5 10.75–11.25 s; R6 70.13–70.40 s). Horizontal progress lags, lift peaks early.
-        s = smooth(u) ** 1.8; lift = 0.36
-        return (Vector((lerp(prev[3], nxt[3], s), lerp(prev[4], nxt[4], s), ANKLE_H + lift * math.sin(math.pi * u ** 0.7))),
-                lerp(prev[5], nxt[5], s), False)
+        # BIO-004: height peaks while the foot is still behind (momentum carries the leg up as the trunk folds over the
+        # front leg), then the foot passes low under the body before landing - no deliberate knee lift.
+        # timed from release, not push-off: toe drag until release, then the leg trails up behind as the trunk folds,
+        # then passes low under the body to land (FTGC)
+        v = (t - BR) / (nxt[1] - BR)
+        if v <= 0: s, h = 0.0, 0.02
+        else:
+            s = smooth(v) ** 1.5
+            h = 0.02 + 0.30 * math.sin(math.pi * min(1.0, v) ** 0.7) * (1.0 - s) ** 0.9
+        p = Vector((lerp(prev[3], nxt[3], s), lerp(prev[4], nxt[4], s), ANKLE_H + h))
+        # toe drag: the back foot cannot stay further behind the hip than the leg reaches, so it slides forward
+        # along the ground behind the body (as in R5 10.4-10.6) instead of being hauled into the air by the IK.
+        hip = body_at(t)[0] + rotz(body_at(t)[1]) @ HIP_R_OFF
+        d = p - hip; horiz = Vector((d.x, d.y, 0.0)); dz = p.z - hip.z
+        max_h = math.sqrt(max(0.0, (LEG_REACH ** 2) - dz * dz))
+        if horiz.length > max_h: p = hip + horiz.normalized() * max_h + Vector((0, 0, dz))
+        return p, lerp(prev[5], nxt[5], s), False
     p = Vector((lerp(prev[3], nxt[3], s), lerp(prev[4], nxt[4], s), ANKLE_H + lift * math.sin(math.pi * u)))
     return p, lerp(prev[5], nxt[5], s), False
 
@@ -238,6 +261,7 @@ for f in frames:
     offL = keyed(FRONT_ARM, t); tL, pL = IK[('arm', 'L')]; tL.location = sL + frame_sh @ offL
     pL.location = sL + frame_sh @ Vector((0.5, 0.4, -0.4))
     look.location = Vector((0.0, -22.0, 1.7))
+    dt.influence = keyed(HEAD_LOOK, t); dt.keyframe_insert('influence', frame=f)
     # distal chain: needs the solved arm, so evaluate the IK now with the wrist at identity
     bpy.context.view_layer.update()
     if t > -0.48:
@@ -274,14 +298,37 @@ for o in [o for o in scene.objects if o.type == 'EMPTY']: bpy.data.objects.remov
 
 # measure what was produced (validation data for the review page and BMR-001)
 def world(b): return arm.matrix_world @ pb[b].head
+def tailw(b): return arm.matrix_world @ pb[b].tail
+ball_obj = scene.objects.get('Ball')
+def incl(v):   # inclination from vertical, degrees
+    return math.degrees(math.atan2(math.hypot(v.x, v.y), v.z))
+def between(a, b): return math.degrees(a.angle(b))
+def seg_up(b):
+    """The bone's standing 'up' direction carried into the current pose (armature space ~ world here)."""
+    R = pb[b].matrix.to_3x3() @ arm.data.bones[b].matrix_local.to_3x3().inverted()
+    return (R @ Vector((0, 0, 1))).normalized()
+def gaze_down():
+    """Degrees the face direction points below horizontal (rest face direction is -Y; the head bone's rotation from rest)."""
+    R = pb['head'].matrix.to_3x3() @ arm.data.bones['head'].matrix_local.to_3x3().inverted()
+    face = (R @ Vector((0, -1, 0))).normalized(); return math.degrees(math.asin(max(-1, min(1, -face.z))))
+def posture():
+    """Trunk decomposition (BIO-003), each segment relative to its standing orientation:
+    pelvis = root bone; lumbar = root->spine03; thoracic = spine03->neck01; hip = front (left) thigh vs pelvis."""
+    up_p, up_l, up_t = seg_up('root'), seg_up('spine03'), seg_up('neck01')
+    return {'pelvisTilt': incl(up_p), 'lumbarFlex': between(up_p, up_l), 'thoracicFlex': between(up_l, up_t),
+            'torsoIncl': incl(up_t), 'pelvisFwd': -up_p.y, 'frontHipRot': between(up_p, seg_up('upperleg01.L')), 'gazeDown': gaze_down()}
 measures = []
 for f in frames:
     scene.frame_set(f)
     measures.append({'f': f, 'wristR': list(world('wrist.R')), 'footL': list(world('foot.L')), 'footR': list(world('foot.R')),
                      'kneeL': list(world('lowerleg01.L')), 'hipL': list(world('upperleg01.L')), 'pelvis': list(world('root')), 'shoulderR': list(world('upperarm01.R')), 'headB': list(world('head')),
-                     'elbowR': list(world('lowerarm01.R')), 'handR': list(world('finger3-1.R')), 'thumbR': list(world('finger1-3.R'))})
+                     'elbowR': list(world('lowerarm01.R')), 'handR': list(world('finger3-1.R')), 'thumbR': list(world('finger1-3.R')),
+                     'fingertipR': list(tailw('finger3-3.R')), 'ballC': list(ball_obj.matrix_world.translation) if ball_obj else None,
+                     'posture': {k: round(v, 2) for k, v in posture().items()}})
 scene.frame_set(release_frame)
-markers['release_point'] = list(world('wrist.R'))
+markers['release_point'] = list(world('wrist.R'))   # wrist joint centre (kept for the viewer)
+markers['release'] = {'wristJoint': list(world('wrist.R')), 'handMCP3': list(world('finger3-1.R')), 'fingertip3': list(tailw('finger3-3.R')),
+                      'ballCentre': list(ball_obj.matrix_world.translation) if ball_obj else None}
 markers['measures'] = measures
 json.dump(markers, open(OUT.replace('.glb', '_markers.json'), 'w'))
 arm.animation_data.action.name = 'fast_bowl_rh'

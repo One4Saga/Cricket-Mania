@@ -2,6 +2,14 @@
 
 All notable changes to Cricket Mania are recorded here. Dates are UTC+2 (Gaborone).
 
+## 2026-12-01 — VQP-001 revision 4 (review 17: BIO-001…004, RES-001)
+- Trunk fold shared with the pelvis (pelvis 40°, lumbar 27°, thoracic 15° at a 77° torso inclination; was 4/48/27).
+- Head look-at axis bug fixed (constraint aimed the back of the head); gaze now stays toward the batter.
+- Back foot: push-off, toe drag within leg reach until release, trail, low pass-through; no authored knee lift.
+- Release measured separately for the wrist joint (2.05 m), knuckle (2.16 m), fingertip (2.24 m) and ball centre (2.22 m).
+- BMR-001: measurements tabled by revision; contradictory revision-2 text superseded; evidence classes defined. VBR-002: no timing taken from slowed footage.
+- Review page: revision selector (1–4) for comparison.
+
 ## 2026-12-01 — Visual research pass 2 and VQP-001 revision 3
 - VBR-002: six more frame-inspected references (R5 real slow-motion, R6 Cricket 26, R7 Ashes Cricket 2017, R8 WCC3, R9 ICC 2010, R10 late-2000s comparison, unattributed segments flagged), plus a real → game → Cricket Mania → difference → change chain for fast bowling.
 - BMR-001: elbow section corrected (anatomical angle vs extension vs MCC Law 21.2 vs ICC tolerance); the artificially constant elbow is withdrawn.

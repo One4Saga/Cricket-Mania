@@ -8,7 +8,7 @@
 
 **VQP-001 against these sources:**
 - **Timings:** match the medians by construction.
-- **Release height:** wrist at 1.95 m, ball at about 2.05 m, roughly 110% of stature. This is plausible; the source for a release-height ratio is still to be found.
+- **Release height (revision 1):** wrist joint 1.95 m; the ball was not measured separately in revision 1. For the current figures, see "Measurements by revision" below.
 - **Front leg:** the knee flexes after contact (flexor pattern).
 - **Trunk:** bends away from the bowling arm at release, which raises the bowling shoulder. Deep forward flexion through the follow-through.
 
@@ -27,7 +27,7 @@ The first draft moved the hand around a near-straight circle. The action now com
 | Forearm | Pronates (palm turns outward, then back) after release, up to ~75° | HYPOTHESIS. Applied at the wrist because the rig has no separate forearm-twist driver, so forearm skin does not twist yet |
 | Fingers | Grip held to release, roll off the ball (open), then relax | PROPOSAL |
 
-Measured on the bake: elbow flexion stays at 14.9° from shoulder level (frame ≈62) to release (frame 72), so there is 0° of extension. Release wrist height is 2.05 m for a 1.86 m character, raised by the girdle elevation.
+*(This revision-2 paragraph is superseded: the per-revision measurements below replace it. In revision 2 the elbow was held at 14.9° with 0° extension; from revision 3 it extends ≈5°.)*
 
 Still open:
 - humeral internal rotation driven explicitly (currently only what the IK pole yields);
@@ -52,3 +52,63 @@ Four separate things, which rev 2 wrongly conflated:
 **Consequence for Cricket Mania:**
 - Animations reproduce natural movement from footage and measured ranges. They don't pin an elbow angle to a simplified reading of legality.
 - Legality in the game is a **simulation property** (K4), not something inferred from an animation curve. The rev 3 action's 5° is a representative value for one action family, not a universal constant.
+
+
+## Measurements by revision (implementation measurements, from the baked animation)
+
+All values are **implementation measurements** of our animation (the evidence class is "animation measurement"), not biomechanical findings. Taken at 60 fps from bone positions after the bake. Release = frame 72.
+
+| Measure | Rev 1 | Rev 2 | Rev 3 | Rev 4 (current) |
+|---|---:|---:|---:|---:|
+| Elbow flexion at upper arm horizontal | — | 14.9° | 19.8° | 19.8° |
+| Elbow flexion at release | — | 14.9° | 14.9° | 14.9° |
+| Elbow extension in that window | — | 0° (held) | 4.9° | 4.9° |
+| Wrist joint centre height at release | 1.95 m | 2.05 m | 2.05 m | 2.05 m |
+| Hand (3rd knuckle) height at release | — | — | — | 2.16 m |
+| Middle-finger tip height at release | — | — | — | 2.24 m |
+| **Ball centre height at release** | — | — | — | **2.22 m** (119% of the 1.86 m stature) |
+| Back foot height at release | — | 0.42 m | 0.52 m | 0.10 m (toe drag) |
+| Back foot peak after release | — | 0.40 m | 0.56 m | 0.36 m |
+
+BIO-002: earlier text gave "about 2.05 m" for the ball when 2.05 m was in fact the wrist joint. The ball centre sits about 0.17 m above the wrist joint at release. Whether 119% of stature is typical needs a published release-height source (open).
+
+### Trunk decomposition (BIO-003)
+
+Each segment is measured relative to its standing orientation:
+- pelvis = root bone;
+- lumbar = spine relative to the pelvis;
+- thoracic = upper spine relative to the lumbar;
+- torso = upper trunk inclination from vertical.
+
+| At peak trunk inclination | Rev 3 (+0.23 s) | Rev 4 (+0.18 s) |
+|---|---:|---:|
+| Torso inclination | 74° | 77° |
+| Pelvis forward tilt (over the hips) | 4° | 40° |
+| Lumbar flexion | 48° | 27° |
+| Thoracic flexion | 27° | 15° |
+| Gaze below horizontal | (head constraint inverted, see below) | 15° |
+
+Rev 3 got its fold almost entirely from the spine. From rev 4, about half of the forward trunk inclination comes from the pelvis rotating over the hips (`PELVIS_SHARE = 0.5`, a PROPOSAL), with the feet held by IK. The ≈77° peak is a provisional parameter for this action, not a biomechanical target.
+
+**Bug found and fixed in rev 4:** the head's look-at constraint used the wrong axis (−Z, the back of the head). The head bone's +Z is the face direction. This explains the head-position issue noted in rev 1 and rev 2.
+
+### Back leg (BIO-004)
+
+Rev 3 lifted the back foot to 0.52 m by release. That was not a modelled lift: the pelvis travelled beyond the planted foot's reach, so the IK hauled the foot up. Rev 4 models it as follows:
+- The back foot pushes off after BFC, then drags forward along the ground behind the body, within the leg's reach (R5 10.4–10.6 s).
+- It trails up behind as the trunk folds (R5 10.75 s), then passes low under the body to land at FTGC.
+
+There is no authored knee lift. **Open:** compare against more real footage, and evaluate front-leg loading and the recovery steps.
+
+## Evidence classes used in these notes (RES-001)
+
+| Class | Meaning | Example |
+|---|---|---|
+| Direct observation | Posture visible in a frame | "trunk close to horizontal" (R5 10.75 s) |
+| Approximate 2D measurement | Angle estimated from a single 2D frame; perspective error | "arm about 20° out from vertical" (R6) |
+| Footage timing | **Not used** from edited slow-motion without a timing reference; only from game footage at a known frame rate | R6 at 60 fps |
+| Published measurement | Valid within its study's conditions | SRC-059, SRC-063 |
+| Animation measurement | Measured from our bake | the tables above |
+| Design parameter | Our authoring choice | `PELVIS_SHARE`, `ELBOW`, gather height |
+
+**Law 21.2 and ICC regulations:** verification against the current primary texts (MCC Laws page and SRC-060 in full) is **still outstanding**. This session's fetch hit a tool usage limit. Until it is done, the numeric-tolerance status of Law 21.2 remains an ASSUMPTION.

@@ -196,9 +196,17 @@ async function loadEmbeddedGltf(url: string) {
 
 // load
 const base = new URL('./vqp/', location.href).href;
+// Earlier revisions are kept for comparison (Founder review 17): ?rev=1|2|3; the default is the current revision.
+const rev = new URLSearchParams(location.search).get('rev');
+const suffix = rev && /^[123]$/.test(rev) ? `_r${rev}` : '';
+const revSel = document.getElementById('rev') as HTMLSelectElement | null;
+if (revSel) {
+  revSel.value = suffix ? rev! : 'current';
+  revSel.addEventListener('change', () => { const u = new URL(location.href); if (revSel.value === 'current') u.searchParams.delete('rev'); else u.searchParams.set('rev', revSel.value); location.href = u.href; });
+}
 Promise.all([
-  loadEmbeddedGltf(base + 'cricketer_anim.gltf.json'),
-  fetch(base + 'cricketer_anim_markers.json').then(r => r.json() as Promise<Markers>),
+  loadEmbeddedGltf(base + `cricketer_anim${suffix}.gltf.json`),
+  fetch(base + `cricketer_anim${suffix}_markers.json`).then(r => r.json() as Promise<Markers>),
 ]).then(([gl, mk]) => {
   markers = mk; model = gl.scene; scene.add(model);
   model.traverse(o => {

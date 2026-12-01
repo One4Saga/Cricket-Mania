@@ -7,6 +7,7 @@
 - Replays may already be slowed by the game or the uploader, so I can't recover true real-time speed from a replay.
 - One clip per title so far. This is a sample, not a survey.
 - The pane is 800×600. From pass 2 I magnify the video with CSS (scale 2–4.5× about the subject) so frames show the source's full 1080p detail, not a downscaled crop.
+- Internal technology (polygon counts, rendering techniques, animation systems) is never inferred from appearance; observations describe what is visible.
 - Players shown in footage are studied only for generic mechanics. No individual's signature action or appearance is reproduced.
 
 | # | Title / edition | Platform | Video (timestamp) | Action and camera | Direct observation | Strengths | Weaknesses | Use for Cricket Mania | Confidence |
@@ -31,9 +32,9 @@
 | Front arm before release | Pulled to the waist before the bowling arm reaches vertical | R6 tucked at the hip at release | Pulled down by release | Ours is a little late | **Proposed:** pull-down about 0.03 s earlier (check against more footage) |
 | Bowling elbow, shoulder level to release | Not measurable from 2D video (SRC-062) | Not measurable | Held constant (0° extension) by design | Artificial constraint (Founder review 16) | **Done:** ≈5° natural extension (19.8° → 14.9° measured on the bake), within lab ranges (SRC-059) |
 | Arm path from behind | Near vertical, trunk bending away | R6 about 20° out, reaching vertical at release | Swing plane tilted with the side bend | Similar | None |
-| Trunk after release | Close to horizontal ≈0.1–0.2 s game-time after release (visual estimate 70–85°) | R6 and R8 deep flexion | **Peak 50° from vertical** | Too upright: the main visible deficiency | **Done:** peak now **68°** at +0.18 s; pelvis lowered |
+| Trunk after release | Close to horizontal shortly after release (direct observation; the angle is a rough 2D estimate, 70–85°; no timing taken from this slowed footage) | R6 and R8 deep flexion | **Peak 50° from vertical** | Too upright: the main visible deficiency | **Rev 3:** 68° (pelvis→head vector). **Rev 4:** 77° torso inclination, about half of it from pelvis tilt rather than the spine (BMR-001 §Trunk decomposition) |
 | Bowling hand after release | Sweeps to about knee height on the non-bowling side | R6 the same | Stopped around hip height | Too short | **Done:** wrist reaches **0.57 m** (knee height) |
-| Back leg after release | Trails behind off the ground, then steps through | R6 foot lifted high behind | Swung through low and early | Too early, too low | **Done:** trails behind (peak 0.56 m) then sweeps through. **Open:** the knee comes up high at about +0.13 s; check against more footage |
+| Back leg after release | Trails behind off the ground, then steps through | R6 foot lifted high behind | Swung through low and early | Too early, too low | **Rev 4:** toe drag until release (0.10 m), trails behind (peak 0.36 m), passes low; no authored knee lift (BMR-001 BIO-004) |
 | Camera / readability | — | R6 high telephoto, small bowler; R7 low tracking, large bowler | Review-page cameras only | The game camera hasn't been tested with the new character | Test at game scale before integration (V8) |
 
 **Still to inspect, in priority order:**
