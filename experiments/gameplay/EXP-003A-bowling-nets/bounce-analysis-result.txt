@@ -1,0 +1,15 @@
+Stock pace ball (133 km/h release, h=2.2 m). Height at the stumps (cm) by length from the stumps:
+e     mu    backspin  | L=5m  L=6m  L=7m  L=8m  L=9m | off-pitch speed at L=7 (m/s) | impact angle at L=7 (deg)
+0.40  0.32    0 rev/s |   37    43    49    55    63 |   30.3                     | 12.9
+0.40  0.32   10 rev/s |   37    43    49    55    63 |   30.3                     | 12.9
+0.48  0.32    0 rev/s |   47    55    63    73    84 |   30.2                     | 12.9
+0.48  0.32   10 rev/s |   47    55    63    73    84 |   30.2                     | 12.9
+0.55  0.32    0 rev/s |   55    65    76    89   103 |   30.1                     | 12.9
+0.55  0.32   10 rev/s |   55    65    76    89   103 |   30.1                     | 12.9
+0.62  0.32    0 rev/s |   64    76    89   104   122 |   30.0                     | 12.9
+0.62  0.32   10 rev/s |   64    76    89   104   122 |   30.0                     | 12.9
+0.70  0.32    0 rev/s |   74    89   104   123   145 |   29.9                     | 12.9
+0.70  0.32   10 rev/s |   74    89   104   123   145 |   29.9                     | 12.9
+
+Camera check: at L=7 m, e=0.48, the ball reaches the batter at ~0.6-0.7 m; the camera eye is at 1.55 m,
+so the ball arrives ~0.9 m below eye level - it reads as "low" partly because the eye is high (stance height ASSUMPTION).
