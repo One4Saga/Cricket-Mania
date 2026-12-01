@@ -2,6 +2,13 @@
 
 All notable changes to Cricket Mania are recorded here. Dates are UTC+2 (Gaborone).
 
+## 2026-12-01 — M5 slice 2: review 18 (BAT-002…005, deflection, sixes)
+- Fielders carry directional momentum; the bowler starts the play still moving in the follow-through. Defended balls are now collected by the bowler, not first slip (root cause traced; regression test).
+- Continuous authoritative hands motion with the step (`handsXAt`, `frameAt`); footwork timing labelled provisional.
+- SIM_VERSION → CM-SIM-0.3; older records keep their scores and are not re-simulated (tested).
+- AI late adjustment can no longer move a swing that has started or start one before its reaction limit (property test).
+- Loft swing calibrated to measured power-hitting bat speed (SRC-065): sixes now possible from physics alone.
+
 ## 2026-12-01 — M5 slice 1: footwork
 - Front/back-foot contact geometry in the bat model (`ShotInput.foot`, `BAT.contactX`); AI footwork from its read of the length; W/S controls and a footwork assist; `batterMotion()` animation interface; 5 new tests (118 total).
 

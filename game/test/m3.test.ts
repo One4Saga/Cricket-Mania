@@ -41,9 +41,17 @@ describe('fielding play (M3)', () => {
     expect(a.events[0]!.kind).toBe('contact'); expect(a.events.at(-1)!.kind).toBe('dead');
   });
   it('a fielder under a lofted shot attempts the catch; good hands usually hold it', () => {
-    const { tr, r } = shot(2.5, 0.05, 'loft', 0, 0.012);
+    // a loft that comes down inside the field (since M5's calibrated power swing, the cleanest ones clear the rope)
+    let pick: ReturnType<typeof shot> | null = null;
+    for (const late of [0.012, 0.016, 0.02, 0.008, 0.024]) for (const L of [2.5, 3.5]) {
+      const x = shot(L, 0.05, 'loft', 0, late);
+      const s = x.r.after?.samples ?? [], peak = Math.max(0, ...s.map(q => q.p[2]));
+      const l = s.find(q => q.p[2] < 1.6 && q.t > 0.5), inField = l && Math.hypot(l.p[0] - (G.bowlerStumpsX + G.batterStumpsX) / 2, l.p[1]) < 60;
+      if (!pick && peak > 3 && inField) pick = x;
+    }
+    const { tr, r } = pick!;
     const land = r.after!.samples.find(s => s.p[2] < 1.6 && s.t > 0.5)!.p;
-    expect(r.kind === 'runs' || r.kind === 'four' || r.kind === 'six').toBe(true);
+    expect(r.kind === 'runs' || r.kind === 'four').toBe(true);
     let caught = 0, tries = 0;
     for (let seed = 1; seed <= 20; seed++) {
       const f = std(TRAITS.athlete); f[2] = { ...f[2]!, home: [land[0], land[1], 0] };

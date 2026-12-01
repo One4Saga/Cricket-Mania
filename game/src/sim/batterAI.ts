@@ -150,6 +150,8 @@ export interface AIDecision {
   shot: ShotId | null; ts: number; aimDeg: number; yLine: number; handsZ: number; foot: Foot;
   /** The swing start the batter's own prediction called for (before motor noise); used for late adjustment. */
   planned?: number;
+  /** The earliest swing start the first read allowed (decision + reaction); refine() never goes earlier (BAT-005). */
+  earliest?: number;
   reason: string;          // cricket-language explanation for feedback/debug
   read: { length: number; line: number; height: number } | null;
 }
@@ -214,7 +216,7 @@ export function decide(obs: Observation, profile: BatterProfile, situation: Situ
   const earliest = obs.tObs + profile.reaction;
   let ts = ideal + gauss(rng) * profile.timingSigma;
   if (ts < earliest) { ts = earliest; reason += ' (hurried)'; }
-  return { shot, ts, aimDeg: aim, yLine, handsZ, foot, reason: `${reason}${foot === 'back' ? ' (back foot)' : ''}`, read, planned: ideal };
+  return { shot, ts, aimDeg: aim, yLine, handsZ, foot, reason: `${reason}${foot === 'back' ? ' (back foot)' : ''}`, read, planned: ideal, earliest };
 }
 
 /** Late adjustment: the shot and its timing are committed; the bat line and hands height still follow the ball
@@ -227,10 +229,13 @@ export function refine(plan: AIDecision, late: Observation, profile: BatterProfi
   if (!atBat) return plan;
   const yLine = atBat.p[1] + gauss(rng) * 0.02 * (1.4 - profile.skill), handsZ = handsHeightFor(pred, plan.foot);
   // Swing-speed modulation: what was seen late can shift the timing a little (up to ~30 ms for the best players).
+  // Timing can only be changed while the swing has not started, and never to before the batter could have acted on
+  // this later look (or on the first read). Once the swing is under way only the bat's line and height are steered.
   let ts = plan.ts;
-  if (plan.planned !== undefined) {
+  const minTs = Math.max(plan.earliest ?? -Infinity, late.tObs + AI.visuomotor);
+  if (plan.planned !== undefined && late.tObs < plan.ts && minTs <= plan.ts) {
     const again = idealSwingStart(pred, { shot: plan.shot, aimDeg: plan.aimDeg, yLine, handsZ, foot: plan.foot });
-    if (again !== null) { const lim = 0.035 * profile.skill; ts += Math.max(-lim, Math.min(lim, again - plan.planned)); }
+    if (again !== null) { const lim = 0.035 * profile.skill; ts = Math.max(minTs, ts + Math.max(-lim, Math.min(lim, again - plan.planned))); }
   }
   return { ...plan, ts, yLine, handsZ };
 }

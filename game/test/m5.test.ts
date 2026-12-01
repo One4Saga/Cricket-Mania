@@ -65,3 +65,76 @@ describe('M5 footwork: a physical choice, not a modifier', () => {
     expect(batterMotion({ ...input, ts }, ts - 0.5).stride).toBe(0);
   });
 });
+
+import { PlaySim, RUNNERS } from '../src/sim/play';
+import { layoutField, TRAITS, type FielderTraits } from '../src/sim/field';
+import { DEFAULT_VENUE } from '../src/sim/adjudicate';
+describe('M5 diagnosis: defended balls and who fields them', () => {
+  const traitsOf = (p: number): FielderTraits => p === 4 ? TRAITS.keeper : p >= 6 ? TRAITS.bowlerT : p % 2 === 0 ? TRAITS.athlete : TRAITS.regular;
+  it('a middled defence goes back down the pitch slowly; a ball that stops in front of the bat is the bowler\'s, not first slip\'s', () => {
+    let infront = 0, byBowler = 0;
+    for (const len of [4, 6, 8]) for (const foot of ['front', 'back'] as Foot[]) {
+      const t = deliver('pace', len, 0.05), tEnd = terminalTime(t);
+      const input = { shot: 'defend' as const, aimDeg: 0, yLine: lineAt(t, foot), handsZ: handsHeightFor(t.samples, foot), foot };
+      const ts = idealSwingStart(t.samples, input, tEnd)!; const r = resolveBall(t, { ...input, ts });
+      expect(r.impact!.v[0]).toBeLessThan(0);                         // back toward the bowler
+      expect(Math.hypot(...r.impact!.v)).toBeLessThan(10);              // a defence, not a drive
+      const last = r.after!.samples[r.after!.samples.length - 1]!;
+      if (last.p[0] > G.batterStumpsX - 1.22) continue;                 // stopped behind the popping crease
+      infront++;
+      const field = layoutField('standard', 10, 4, traitsOf, { pace: true });
+      const ps = new PlaySim({ delivery: t, contactT: r.contact!.t, after: r.after!.samples, fielders: field, names: { fielders: field.map(f => f.role), striker: 'S', nonStriker: 'N' },
+        runners: { striker: RUNNERS.average, nonStriker: RUNNERS.average }, venue: DEFAULT_VENUE, runsToWin: null, calls: 'ai', seed: len });
+      ps.advanceTo(20);
+      if ([...ps.events].reverse().find(e => e.kind === 'collect')?.who === 'bowler') byBowler++;
+    }
+    expect(infront).toBeGreaterThan(3);
+    expect(byBowler).toBe(infront);
+  }, 30000);
+});
+
+import { applyBall, newMatch, reconstruct, toRecord, SIM_VERSION } from '../src/sim/match';
+import { configFor } from '../src/sim/teams';
+describe('BAT-004: changes to batting/fielding physics never silently reinterpret history', () => {
+  it('a record made under the previous simulation keeps its recorded outcomes and is flagged as not physically replayable', () => {
+    const m = newMatch(configFor({ human: 'kites', opponent: 'rams', overs: 1, humanBatsFirst: true }).config);
+    for (let i = 0; i < 6; i++) applyBall(m, { batRuns: i % 3, bowlerId: 10 }, { mode: 'bat', swing: { shot: 'defend', ts: 0.4, aimDeg: 0, yLine: 0, handsZ: 1 } });
+    const old = { ...toRecord(m), simVersion: 'CM-SIM-0.2' };
+    const r = reconstruct(old);
+    expect(r.innings[0]!.runs).toBe(m.innings[0]!.runs);           // scores come from the record, not re-simulation
+    expect(r.physicsReplayable).toBe(false);                         // physics changed since: do not re-simulate it
+    expect(reconstruct(toRecord(m)).physicsReplayable).toBe(SIM_VERSION === m.simVersion);
+  });
+});
+
+describe('BAT-005: the computer never acts before it could know', () => {
+  it('late timing adjustments respect the reaction limit of every read they use', () => {
+    const rng = mulberry32(11);
+    let checked = 0;
+    for (const id of ['pace', 'outswinger', 'offbreak', 'slower']) for (const len of [2.5, 4, 6, 8, 10]) for (let k = 0; k < 3; k++) {
+      if (!DELIVERIES[id]) continue;
+      const d = playBall(deliver(id, len, 0.05), id, PROFILES.pro, { recent: [] }, sit, rng);
+      if (!d.shot) continue;
+      checked++;
+      expect(d.ts).toBeGreaterThanOrEqual(d.earliest! - 1e-9);
+    }
+    expect(checked).toBeGreaterThan(20);
+  }, 30000);
+});
+
+import { BAT as BATP, bladePoint, frameAt } from '../src/sim/bat';
+describe('Power hitting: sixes come from bat speed, not a bonus', () => {
+  it('a well-timed loft has a tip speed inside the measured power-hitting range and can clear the rope', () => {
+    let six = 0;
+    for (const len of [1.5, 2.5, 3.5]) for (const aim of [0, 30, -30]) {
+      const t = deliver('pace', len, 0.05), tEnd = terminalTime(t);
+      const input = { shot: 'loft' as const, aimDeg: aim, yLine: lineAt(t, 'front'), handsZ: handsHeightFor(t.samples, 'front'), foot: 'front' as const };
+      const ts = idealSwingStart(t.samples, input, tEnd)!; const r = resolveBall(t, { ...input, ts });
+      const c = r.contact!, f1 = frameAt({ ...input, ts }, c.t - 0.002), f2 = frameAt({ ...input, ts }, c.t + 0.002);
+      const tip = Math.hypot(...[0, 1, 2].map(i => (bladePoint(f2, BATP.toe)[i]! - bladePoint(f1, BATP.toe)[i]!) / 0.004));
+      expect(tip).toBeGreaterThan(28.4 - 2 * 2.5); expect(tip).toBeLessThan(28.4 + 2 * 2.5);   // SRC-065: 28.4 ± 2.5 m/s
+      if (r.kind === 'six') six++;
+    }
+    expect(six).toBeGreaterThan(0);
+  });
+});

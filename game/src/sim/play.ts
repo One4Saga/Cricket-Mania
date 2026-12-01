@@ -61,7 +61,7 @@ export interface PlayResult {
 }
 
 interface Segment { t0: number; samples: Sample[]; groundT: number; ropeT: number | null; ropeAerial: boolean }
-interface FState { pos: Vec3; speed: number; target: Vec3; job: 'set' | 'chase' | 'cover' | 'hold' | 'wait'; lastTry: number; err: Vec3; errAt: number }
+interface FState { pos: Vec3; speed: number; dir: Vec3; target: Vec3; job: 'set' | 'chase' | 'cover' | 'hold' | 'wait'; lastTry: number; err: Vec3; errAt: number }
 interface Runner { id: 'striker' | 'nonStriker'; x: number; dir: 1 | -1; v: number; state: 'set' | 'run' | 'turn'; turnLeft: number; traits: RunnerTraits }
 
 const R = BALL.radius;
@@ -88,7 +88,9 @@ export class PlaySim {
       : continueDelivery(inp.delivery, t0, inp.outfield ?? OUTFIELD_DEFAULT);
     this.addSegment(start, this.catchable);
     this.ball = { mode: 'free', holder: -1, readyAt: 0, pos: start[0]!.p };
-    this.fs = inp.fielders.map(f => ({ pos: [...f.home] as Vec3, speed: 0, target: [...f.home] as Vec3, job: 'set', lastTry: -9, err: [0, 0, 0], errAt: -9 }));
+    this.fs = inp.fielders.map(f => ({ pos: [...f.home] as Vec3, speed: f.startVel ? Math.hypot(f.startVel[0], f.startVel[1]) : 0,
+      dir: f.startVel && Math.hypot(f.startVel[0], f.startVel[1]) > 0 ? [f.startVel[0] / Math.hypot(f.startVel[0], f.startVel[1]), f.startVel[1] / Math.hypot(f.startVel[0], f.startVel[1]), 0] as Vec3 : [0, 0, 0] as Vec3,
+      target: [...f.home] as Vec3, job: 'set', lastTry: -9, err: [0, 0, 0], errAt: -9 }));
     this.runners = [
       { id: 'striker', x: RUN.creaseS - 0.25, dir: -1, v: 0, state: 'set', turnLeft: 0, traits: inp.runners.striker },
       { id: 'nonStriker', x: RUN.creaseB + RUN.backUp, dir: 1, v: 0, state: 'set', turnLeft: 0, traits: inp.runners.nonStriker },
@@ -129,7 +131,10 @@ export class PlaySim {
   }
   private moveTime(f: number, to: Vec3): number {
     const tr = this.inp.fielders[f]!.traits, s = this.fs[f]!, d = Math.max(0, dist2(s.pos, to) - tr.reach);
-    const v0 = s.speed, a = tr.accel, vm = tr.topSpeed, dAcc = (vm * vm - v0 * v0) / (2 * a);
+    // only the part of the current velocity that already points at the target helps (momentum has a direction)
+    const dd = Math.hypot(to[0] - s.pos[0], to[1] - s.pos[1]) || 1;
+    const v0 = s.speed * Math.max(0, ((to[0] - s.pos[0]) * s.dir[0] + (to[1] - s.pos[1]) * s.dir[1]) / dd);
+    const a = tr.accel, vm = tr.topSpeed, dAcc = Math.max(0, (vm * vm - v0 * v0) / (2 * a));
     return d <= dAcc ? (-v0 + Math.sqrt(v0 * v0 + 2 * a * d)) / a : (vm - v0) / a + (d - dAcc) / vm;
   }
   /** Earliest predicted interception for fielder f (time from now, point). */
@@ -212,9 +217,16 @@ export class PlaySim {
     this.inp.fielders.forEach((f, i) => {
       const s = this.fs[i]!;
       if (s.job === 'set' || s.job === 'hold') { s.speed = Math.max(0, s.speed - 8 * dt); return; }
-      if (t < this.startT + f.traits.reaction) return;
       const dx = s.target[0] - s.pos[0], dy = s.target[1] - s.pos[1], d = Math.hypot(dx, dy);
+      if (t < this.startT + f.traits.reaction) {   // before reacting, carry on as moving (decelerating gently)
+        if (s.speed > 0) { s.speed = Math.max(0, s.speed - 3 * dt); s.pos = [s.pos[0] + s.dir[0] * s.speed * dt, s.pos[1] + s.dir[1] * s.speed * dt, 0]; }
+        return;
+      }
       if (d < 0.05) { s.speed = 0; return; }
+      // turning sheds the speed that is not along the new direction
+      const ux = dx / d, uy = dy / d;
+      if (s.speed > 0) s.speed *= Math.max(0, ux * s.dir[0] + uy * s.dir[1]);
+      s.dir = [ux, uy, 0];
       const stop = (s.speed * s.speed) / (2 * 7);    // brake to arrive
       s.speed = d <= stop ? Math.max(0, s.speed - 7 * dt) : Math.min(f.traits.topSpeed, s.speed + f.traits.accel * dt);
       const m = Math.min(d, s.speed * dt);

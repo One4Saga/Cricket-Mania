@@ -5,7 +5,7 @@
  * Animation follows the simulation clock (release at t = 0; the play's own fixed-step timeline after the bat).
  */
 import * as THREE from 'three';
-import { batterMotion, contactXFor, type Foot,
+import { STANCE_HANDS_X, batterMotion, contactXFor, type Foot,
   BAT, DELIVERIES, DeliveryClock, FIELD_PRESETS, GEOMETRY as G, PROFILES, PlaySim, RUNNERS, SHOTS, TRAITS, applyBall, bowl,
   callDelivery, DEFAULT_VENUE, eligibleBowlers, executeDelivery, handsHeightFor, idealSwingStart, layoutField, mulberry32,
   outcomeFromPlay, oversString, passTime, playBall, positionAt, remember, resolveBall, solveAim, swingAngle, terminalTime,
@@ -470,8 +470,9 @@ export class BattingMode extends BaseMode {
     const aim = this.swing?.aimDeg ?? this.aimDeg;
     const foot = this.swing?.foot ?? this.foot();
     const mo = this.swing ? batterMotion({ ...this.swing, handsZ: this.handsZ }, t) : null;
-    this.bat.update(th, aim, yLine, this.handsZ, contactXFor(foot));
-    this.batter.update(yLine, th, aim, this.handsZ, mo?.stride ?? 0, mo?.follow ?? 0, foot);
+    const hx = mo ? mo.bat.H[0] : STANCE_HANDS_X;
+    this.bat.update(th, aim, yLine, this.handsZ, hx);
+    this.batter.update(yLine, th, aim, this.handsZ, mo?.stride ?? 0, mo?.follow ?? 0, foot, hx);
   }
 
   debugIdeal(shot: ShotId): number | null {
@@ -620,8 +621,9 @@ export class BowlingMode extends BaseMode {
     else if (dc && t > 0.2) th = -150;
     const aim = dc?.aimDeg ?? 0;
     const mo = dc?.shot ? batterMotion({ shot: dc.shot, ts: dc.ts, aimDeg: dc.aimDeg, yLine, handsZ, foot: dc.foot }, t) : null;
-    this.bat.update(th, aim, yLine, handsZ, contactXFor(dc?.foot));
-    this.batter.update(yLine, th, aim, handsZ, mo?.stride ?? 0, mo?.follow ?? 0, dc?.foot ?? 'front');
+    const hx = mo ? mo.bat.H[0] : STANCE_HANDS_X;
+    this.bat.update(th, aim, yLine, handsZ, hx);
+    this.batter.update(yLine, th, aim, handsZ, mo?.stride ?? 0, mo?.follow ?? 0, dc?.foot ?? 'front', hx);
   }
 
   private drawBands(spin: boolean) {

@@ -8,7 +8,7 @@
  */
 
 export const RULES_VERSION = 'CM-RULES-0.4';   // bump when adjudication or scoring semantics change
-export const SIM_VERSION = 'CM-SIM-0.2';
+export const SIM_VERSION = 'CM-SIM-0.3';   // 0.3: fielder momentum + bowler follow-through start (M5)
 
 export interface MatchConfig {
   oversPerInnings: number;     // e.g. 2 for a quick match, 20 for T20
