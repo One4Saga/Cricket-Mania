@@ -2,6 +2,14 @@
 
 All notable changes to Cricket Mania are recorded here. Dates are UTC+2 (Gaborone).
 
+## 2026-12-01 — Game development authorised (CM-000O, D-023, APR-014)
+
+### Added
+- CM-000O "Commence Game Development" recorded; D-023; APR-014.
+
+### Changed
+- CLAUDE.md v0.6: development phase; `game/` for production code; ADRs for consequential architecture.
+
 ## 2026-12-01 — Founder approvals (APR-013) and the G0 exit criteria v0.3
 
 ### Changed

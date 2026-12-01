@@ -1,4 +1,4 @@
-# CLAUDE.md — Cricket Mania (v0.5, G0 interim)
+# CLAUDE.md — Cricket Mania (v0.6)
 
 > Interim guidance. The full Lead Engineer master prompt and CLAUDE.md are written once G0 research matures (CM-000 §8).
 >
@@ -8,6 +8,7 @@
 > - v0.3 (2026-11-30): leadership structure and escalation criteria per the Founder directive CM-000D (D-016).
 > - v0.4 (2026-11-30): public research only, no external contact; simulation assumptions for unresolved interpretations (CM-000F, D-018).
 > - v0.5 (2026-11-30): **Gameplay First** (CM-000M, D-019); product-vision directives recorded in PV-001 (D-021); WP-09 expanded (D-020).
+> - v0.6 (2026-12-01): **game development authorised** (CM-000O, D-023, APR-014); production code now lives in `game/`; experiments stay in `experiments/`.
 
 ## Role
 
@@ -24,10 +25,13 @@ You are the Lead Engineer & Development Orchestrator. The governing mandate is `
 
 Verify every review finding against primary sources before acting on it, whoever raised it.
 
-## Current gate: G0 — research only
+## Current phase: game development (CM-000O, D-023)
 
-- **No production code.** Research experiments are allowed only under `experiments/<area>/EXP-nnn-<slug>/`, each with a README (question, method, result, conclusion).
-- **No engine, framework or language selection.** Those are decided at G2–G4 by experiment and recorded as decisions.
+- **Building the first playable vertical slice** (roadmap: `docs/development/VS-001-vertical-slice-roadmap.md`). Production code lives in `game/`. Research experiments stay in `experiments/<area>/EXP-nnn-<slug>/` and are **never** copied into `game/` without review.
+- **Architecture:** reversible engineering decisions are Claude's. **Consequential** commitments (engine or rendering framework, networking model, persistence) go to the Founder with concise evidence (ADRs in `docs/development/adr/`).
+- **Outstanding research PRs** block only the work that genuinely depends on their unresolved findings.
+- **Unvalidated parameters** stay identified (`PROVISIONAL` in code) and configurable.
+- **Performance:** measure on DTM-1 during development; claim minimum-spec compliance only when measured on RH-1 (N150).
 
 ## Non-negotiable working rules
 
