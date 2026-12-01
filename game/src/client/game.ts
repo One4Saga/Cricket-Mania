@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import {
   BAT, DELIVERIES, DeliveryClock, GEOMETRY as G, SHOTS, applyBall, eligibleBowlers, handsHeightFor, idealSwingStart, newMatch,
   oversString, positionAt, resolveBall, solveAim, bowl, swingAngle, terminalTime, toBallOutcome,
-  type MatchState, type Resolution, type ShotId, type Trajectory, type Vec3,
+  type MatchState, type ReleaseAim, type Resolution, type ShotId, type Trajectory, type Vec3,
 } from '../sim';
 import { toThree } from './coords';
 import { BatView, FIELD_M1, makeFigure, place, type Figure } from './actors';
@@ -59,7 +59,7 @@ export class NetsGame {
   }
 
   private freshMatch(): MatchState {
-    const names = (p: string) => Array.from({ length: 11 }, (_, i) => `${p} ${i + 1}`);
+    const names = (p: string) => Array.from({ length: 11 }, (_, i) => ({ id: `${p.toLowerCase()}-${i + 1}`, name: `${p} ${i + 1}` }));
     return newMatch({ oversPerInnings: this.settings.overs, playersPerSide: 11, ballsPerOver: 6,
       maxOversPerBowler: Math.max(1, Math.ceil(this.settings.overs / 5)), freeHit: true,
       teams: [{ name: 'Harbour Kites', players: names('Kites') }, { name: 'Highveld Rams', players: names('Rams') }] });
@@ -79,7 +79,8 @@ export class NetsGame {
     const spin = d.spinRev > 0;
     const length = spin ? 2.5 + this.rand() * 4.5 : 2.5 + this.rand() * 7;        // metres from the stumps
     const line = -0.2 + this.rand() * 0.6;                                         // around off and middle
-    this.traj = bowl(d, solveAim(d, G.batterStumpsX - length, line).aim);
+    this.aim = solveAim(d, G.batterStumpsX - length, line).aim;
+    this.traj = bowl(d, this.aim!);
     this.handsZ = handsHeightFor(this.traj.samples);
     // Settings are locked for this delivery (CTL-011). Swings may start until the ball reaches the stumps plane.
     const deadline = this.traj.events.atStumps?.t ?? this.traj.samples[this.traj.samples.length - 1]!.t;
@@ -135,11 +136,15 @@ export class NetsGame {
   }
   private flags = { pitch: false, contact: false, stumps: false };
   private committed = false;
+  private aim: ReleaseAim | null = null;
 
   private finishBall(now: number) {
     const res = this.res ?? resolveBall(this.traj!, null);
     if (res.kind === 'four' || res.kind === 'six') play('boundary');
-    applyBall(this.match, toBallOutcome(res, this.bowlerId)); this.committed = true;
+    // Replay trace (MCH-009): the delivery and the input are enough to re-simulate the ball under the same SIM_VERSION.
+    const trace = { delivery: this.deliveryId, aim: this.aim, pitch: 'baseline', swing: this.swing ? { ...this.swing, handsZ: this.handsZ } : null,
+      contactT: res.contact?.t ?? null, stumpsT: this.traj!.events.atStumps?.t ?? null };
+    applyBall(this.match, toBallOutcome(res, this.bowlerId), trace); this.committed = true;
     const sw = this.swing, d = DELIVERIES[this.deliveryId]!;
     const detail: string[] = [`${d.label}, pitched ${(G.batterStumpsX - this.traj!.events.bounce!.p[0]).toFixed(1)} m from the stumps`];
     if (sw) {
@@ -161,7 +166,7 @@ export class NetsGame {
       const bf = inn.batterRuns.map((r, id) => ({ id, r, b: inn.batterBalls[id]!, out: inn.out[id] }))
         .filter(x => x.b > 0 || x.out || x.id === inn.striker || x.id === inn.nonStriker);
       this.hud.summary = `Innings complete: ${inn.runs}/${inn.wickets} in ${oversString(inn.legalBalls)} overs. ` +
-        bf.map(x => `${names[x.id]}: ${x.r}${x.out ? ` (${x.out})` : '*'} ${x.b}b`).join(' · ') + '. Press Space to play again.';
+        bf.map(x => `${names[x.id]!.name}: ${x.r}${x.out ? ` (${x.out})` : '*'} ${x.b}b`).join(' · ') + '. Press Space to play again.';
     }
     this.refreshHud();
   }

@@ -2,6 +2,14 @@
 
 All notable changes to Cricket Mania are recorded here. Dates are UTC+2 (Gaborone).
 
+## 2026-12-01 — M1 review 13 residuals
+
+### Fixed
+- Runtime validation of configs and outcomes; players carry unique ids (MCH-006).
+- A run out after the winning run is disregarded (Law 16.6.1) (MCH-007, part).
+- `MatchRecord` + version-checked `reconstruct` (MCH-008); optional frozen physical `trace` per event (MCH-009).
+- Delivery clock keeps a pause history; pause-boundary input tests (CTL-014). 74 tests.
+
 ## 2026-12-01 — M1 review 12 corrections
 
 ### Fixed

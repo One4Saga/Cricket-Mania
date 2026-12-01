@@ -7,7 +7,7 @@
  * (SRC-032/034). Simplifications are marked SIMPLIFIED.
  */
 
-export const RULES_VERSION = 'CM-RULES-0.2';   // bump when adjudication or scoring semantics change
+export const RULES_VERSION = 'CM-RULES-0.3';   // bump when adjudication or scoring semantics change
 export const SIM_VERSION = 'CM-SIM-0.2';
 
 export interface MatchConfig {
@@ -18,9 +18,15 @@ export interface MatchConfig {
   freeHit: boolean;            // FPC 21.18 (limited-overs internationals); false under the plain Laws
   teams: [TeamSheet, TeamSheet];
 }
-export interface TeamSheet { name: string; players: string[] }
+/** Stable identity (MCH-006): `id` is unique within the match and persists across matches (career, history). */
+export interface PlayerRef { id: string; name: string }
+export interface TeamSheet { name: string; players: PlayerRef[] }
 
-export type DismissalKind = 'bowled' | 'caught' | 'lbw' | 'stumped' | 'hit wicket' | 'run out' | 'hit the ball twice' | 'obstructing the field';
+export const DISMISSAL_KINDS = ['bowled', 'caught', 'lbw', 'stumped', 'hit wicket', 'run out', 'hit the ball twice', 'obstructing the field'] as const;
+export type DismissalKind = typeof DISMISSAL_KINDS[number];
+const KINDS: ReadonlySet<string> = new Set(DISMISSAL_KINDS);
+/** Dismissals after which no runs completed on that delivery count (SIMPLIFIED reading of Law 18.12; run out keeps them). */
+const NO_RUNS_COUNT: ReadonlySet<DismissalKind> = new Set(['bowled', 'caught', 'lbw', 'stumped', 'hit wicket', 'hit the ball twice']);
 const STRIKER_ONLY: ReadonlySet<DismissalKind> = new Set(['bowled', 'caught', 'lbw', 'stumped', 'hit wicket', 'hit the ball twice']);
 const BOWLER_CREDIT: ReadonlySet<DismissalKind> = new Set(['bowled', 'caught', 'lbw', 'stumped', 'hit wicket']);   // Laws 32-39
 const ALLOWED_ON_NO_BALL: ReadonlySet<DismissalKind> = new Set(['hit the ball twice', 'obstructing the field', 'run out']);  // Law 21.17
@@ -51,6 +57,8 @@ export interface MatchEvent {
   readonly atDelivery: { readonly striker: number; readonly nonStriker: number; readonly freeHit: boolean };
   readonly dismissed?: number;          // player index of the batter out, if any
   readonly scoreAfter: string; readonly note?: string;
+  /** Physical record of the delivery for future replays (MCH-009): opaque to the match engine, frozen on entry. */
+  readonly trace?: Readonly<Record<string, unknown>>;
 }
 export interface MatchState {
   readonly config: Readonly<MatchConfig>; readonly rulesVersion: string; readonly simVersion: string;
@@ -59,22 +67,33 @@ export interface MatchState {
 
 export class InvalidInput extends Error { constructor(msg: string) { super(msg); this.name = 'InvalidInput'; } }
 const bad = (m: string): never => { throw new InvalidInput(m); };
-const isCount = (n: unknown) => typeof n === 'number' && Number.isInteger(n) && n >= 0;
+const isCount = (n: unknown, max = 1e6) => typeof n === 'number' && Number.isSafeInteger(n) && n >= 0 && n <= max;
+const isInt = (n: unknown, lo: number, hi: number) => typeof n === 'number' && Number.isSafeInteger(n) && n >= lo && n <= hi;
+const OUTCOME_KEYS = new Set(['batRuns', 'boundary', 'wide', 'noBall', 'byes', 'legByes', 'dismissal', 'bowlerId']);
 
 function deepFreeze<T>(o: T): T {
   if (o && typeof o === 'object' && !Object.isFrozen(o)) { Object.freeze(o); for (const v of Object.values(o as object)) deepFreeze(v); }
   return o;
 }
 
+/** Runtime validation (MCH-006): configs may arrive from saves, imports or the network, not only from typed code. */
 export function validateConfig(c: MatchConfig): void {
-  if (!Number.isInteger(c.oversPerInnings) || c.oversPerInnings < 1) bad('oversPerInnings must be a positive integer');
-  if (!Number.isInteger(c.playersPerSide) || c.playersPerSide < 2 || c.playersPerSide > 11) bad('playersPerSide must be 2-11');
-  if (!Number.isInteger(c.ballsPerOver) || c.ballsPerOver < 1) bad('ballsPerOver must be a positive integer');
-  if (!Number.isInteger(c.maxOversPerBowler) || c.maxOversPerBowler < 1) bad('maxOversPerBowler must be a positive integer');
-  if (c.teams.length !== 2) bad('two teams required');
+  if (!c || typeof c !== 'object') bad('config must be an object');
+  if (!isInt(c.oversPerInnings, 1, 500)) bad('oversPerInnings must be an integer 1-500');
+  if (!isInt(c.playersPerSide, 2, 11)) bad('playersPerSide must be 2-11');
+  if (!isInt(c.ballsPerOver, 1, 10)) bad('ballsPerOver must be an integer 1-10');
+  if (!isInt(c.maxOversPerBowler, 1, 500)) bad('maxOversPerBowler must be an integer 1-500');
+  if (typeof c.freeHit !== 'boolean') bad('freeHit must be a boolean');
+  if (!Array.isArray(c.teams) || c.teams.length !== 2) bad('two teams required');
+  const ids = new Set<string>();
   for (const t of c.teams) {
-    if (!t.name) bad('team name required');
-    if (t.players.length !== c.playersPerSide) bad(`${t.name} needs exactly ${c.playersPerSide} players`);
+    if (!t || typeof t.name !== 'string' || !t.name) bad('team name required');
+    if (!Array.isArray(t.players) || t.players.length !== c.playersPerSide) bad(`${t.name} needs exactly ${c.playersPerSide} players`);
+    for (const p of t.players) {
+      if (!p || typeof p.id !== 'string' || !p.id || typeof p.name !== 'string' || !p.name) bad('each player needs a non-empty id and name');
+      if (ids.has(p.id)) bad(`duplicate player id ${p.id}`);
+      ids.add(p.id);
+    }
   }
   // feasibility: the quota and the no-consecutive-overs rule (Law 17.8) must allow a full innings
   if (c.maxOversPerBowler * c.playersPerSide < c.oversPerInnings) bad('bowling quotas cannot cover the innings');
@@ -111,9 +130,12 @@ export function validateOutcome(m: MatchState, o: BallOutcome): void {
   if (m.result) bad('match is over');
   const inn = m.innings[m.current]!, cfg = m.config;
   if (inn.complete) bad('innings is complete');
+  if (!o || typeof o !== 'object') bad('outcome must be an object');
+  for (const k of Object.keys(o)) if (!OUTCOME_KEYS.has(k)) bad(`unknown outcome field ${k}`);
   for (const [k, v] of [['batRuns', o.batRuns], ['byes', o.byes ?? 0], ['legByes', o.legByes ?? 0]] as const)
-    if (!isCount(v)) bad(`${k} must be a non-negative integer`);
-  if (o.wide !== undefined && (!Number.isInteger(o.wide) || o.wide < 1)) bad('wide must be an integer >= 1 (includes the penalty)');
+    if (!isCount(v, 100)) bad(`${k} must be a non-negative integer`);
+  if (o.noBall !== undefined && typeof o.noBall !== 'boolean') bad('noBall must be a boolean');
+  if (o.wide !== undefined && !isInt(o.wide, 1, 100)) bad('wide must be an integer >= 1 (includes the penalty)');
   if (o.wide !== undefined && o.noBall) bad('a delivery cannot be both a wide and a no-ball (Law 21.12: no-ball overrides wide)');
   if (o.wide !== undefined && (o.batRuns > 0 || (o.byes ?? 0) > 0 || (o.legByes ?? 0) > 0)) bad('all runs from a wide are wides (Law 22.7)');
   if (o.batRuns > 0 && ((o.byes ?? 0) > 0 || (o.legByes ?? 0) > 0)) bad('bat runs and byes/leg byes cannot both be scored');
@@ -121,11 +143,15 @@ export function validateOutcome(m: MatchState, o: BallOutcome): void {
   if (o.boundary !== undefined && ![4, 6].includes(o.boundary)) bad('boundary must be 4 or 6');
   if (o.boundary !== undefined && o.batRuns !== o.boundary) bad('boundary allowance must equal the credited bat runs (SIMPLIFIED)');
   if (o.boundary === undefined && o.batRuns > 7) bad('implausible runs completed');
-  if (!Number.isInteger(o.bowlerId) || o.bowlerId < 0 || o.bowlerId >= cfg.playersPerSide) bad('invalid bowler id');
+  if (!isInt(o.bowlerId, 0, cfg.playersPerSide - 1)) bad('invalid bowler id');
   if (inn.currentBowler === null) { if (!eligibleBowlers(m).includes(o.bowlerId)) bad(`bowler ${o.bowlerId} not eligible for this over (Law 17.8 / quota)`); }
   else if (o.bowlerId !== inn.currentBowler) bad('bowler cannot change mid-over (SIMPLIFIED: no injury replacement)');
   if (o.dismissal) {
+    if (typeof o.dismissal !== 'object') bad('dismissal must be an object');
     const k = o.dismissal.kind;
+    if (!KINDS.has(k)) bad(`unknown dismissal kind ${String(k)}`);
+    if (o.dismissal.fielder !== undefined && typeof o.dismissal.fielder !== 'string') bad('dismissal.fielder must be a string');
+    if (NO_RUNS_COUNT.has(k) && (o.batRuns > 0 || (o.byes ?? 0) > 0 || (o.legByes ?? 0) > 0)) bad(`no runs count when ${k} (Law 18.12)`);
     if (o.dismissal.who !== 'striker' && o.dismissal.who !== 'nonStriker') bad('dismissal.who must be striker or nonStriker');
     if (STRIKER_ONLY.has(k) && o.dismissal.who !== 'striker') bad(`${k} applies only to the striker`);
     if (o.noBall && !ALLOWED_ON_NO_BALL.has(k)) bad(`${k} is not possible from a no-ball (Law 21.17)`);
@@ -136,9 +162,10 @@ export function validateOutcome(m: MatchState, o: BallOutcome): void {
 }
 
 /** Apply one delivery's adjudicated outcome. Validates first; a rejected ball leaves `m` unchanged. */
-export function applyBall(m: MatchState, input: BallOutcome): MatchState {
+export function applyBall(m: MatchState, input: BallOutcome, trace?: Readonly<Record<string, unknown>>): MatchState {
   validateOutcome(m, input);
-  const o = deepFreeze(structuredClone(input));            // immutable snapshot (MCH-005): later caller edits can't reach the log
+  let o = deepFreeze(structuredClone(input));
+  const frozenTrace = trace === undefined ? undefined : deepFreeze(structuredClone(trace));            // immutable snapshot (MCH-005): later caller edits can't reach the log
   const cfg = m.config, inn = m.innings[m.current]!;
   const atDelivery = { striker: inn.striker, nonStriker: inn.nonStriker, freeHit: inn.freeHit };
   if (inn.currentBowler === null) inn.currentBowler = o.bowlerId;
@@ -151,6 +178,13 @@ export function applyBall(m: MatchState, input: BallOutcome): MatchState {
   inn.bowlerRuns[o.bowlerId]! += o.batRuns + penalty + wides;         // byes/leg byes not charged to the bowler
   if (legal) { inn.legalBalls += 1; inn.bowlerBalls[o.bowlerId]! += 1; }
 
+  // Law 16.6.1: the match ends the moment the winning run is completed; a later run out on the same delivery is not
+  // part of it (MCH-007). Completed runs always precede the dismissal in this outcome model.
+  let note0: string | undefined;
+  if (o.dismissal && m.target !== null && inn.runs >= m.target) {
+    note0 = `${o.dismissal.kind} after the winning run disregarded (Law 16.6.1)`;
+    const { dismissal: _d, ...rest } = o; o = deepFreeze(rest);
+  }
   // Identity of the dismissed batter is fixed at delivery (MCH-003), BEFORE any change of ends.
   const dismissed = o.dismissal ? (o.dismissal.who === 'striker' ? atDelivery.striker : atDelivery.nonStriker) : undefined;
 
@@ -158,11 +192,11 @@ export function applyBall(m: MatchState, input: BallOutcome): MatchState {
   const ran = o.boundary ? 0 : (o.batRuns + byes + (o.wide !== undefined ? wides - 1 : 0));
   if (ran % 2 === 1) [inn.striker, inn.nonStriker] = [inn.nonStriker, inn.striker];
 
-  let note: string | undefined;
+  let note: string | undefined = note0;
   if (dismissed !== undefined && o.dismissal) {
     inn.out[dismissed] = o.dismissal.kind; inn.wickets += 1;
     if (BOWLER_CREDIT.has(o.dismissal.kind)) inn.bowlerWickets[o.bowlerId]! += 1;
-    note = `${cfg.teams[inn.battingTeam].players[dismissed]} ${o.dismissal.kind}`;
+    note = `${cfg.teams[inn.battingTeam].players[dismissed]!.name} ${o.dismissal.kind}`;
     if (inn.wickets < cfg.playersPerSide - 1) {
       // The incoming batter takes the dismissed batter's position after the runs completed.
       // SIMPLIFIED (M3 refines): the end of a run out mid-run depends on crossing (Law 38.2).
@@ -179,7 +213,7 @@ export function applyBall(m: MatchState, input: BallOutcome): MatchState {
   const n = inn.legalBalls - (legal ? 1 : 0);
   const ev: MatchEvent = { seq: m.events.length, innings: m.current, over: Math.floor(n / cfg.ballsPerOver), ball: (n % cfg.ballsPerOver) + 1,
     outcome: o, atDelivery, scoreAfter: `${inn.runs}/${inn.wickets} (${oversString(inn.legalBalls, cfg.ballsPerOver)})`,
-    ...(dismissed !== undefined ? { dismissed } : {}), ...(note ? { note } : {}) };
+    ...(dismissed !== undefined ? { dismissed } : {}), ...(note ? { note } : {}), ...(frozenTrace ? { trace: frozenTrace } : {}) };
   m.events = [...m.events, deepFreeze(ev)];
 
   const allOut = inn.wickets >= cfg.playersPerSide - 1;
@@ -193,11 +227,29 @@ export function applyBall(m: MatchState, input: BallOutcome): MatchState {
   return m;
 }
 
-/** Rebuild a match from its configuration and event log (replays, verification, recovery). */
-export function reconstruct(config: MatchConfig, events: readonly MatchEvent[]): MatchState {
-  const m = newMatch(config);
-  for (const e of events) applyBall(m, e.outcome as BallOutcome);
-  return m;
+/** A saved match: what is needed to rebuild it, with the versions it was recorded under (MCH-008). */
+export interface MatchRecord {
+  readonly config: Readonly<MatchConfig>; readonly rulesVersion: string; readonly simVersion: string;
+  readonly events: readonly MatchEvent[];
+}
+export const toRecord = (m: MatchState): MatchRecord => ({ config: m.config, rulesVersion: m.rulesVersion, simVersion: m.simVersion, events: m.events });
+
+/** Rules versions whose recorded outcomes this engine scores identically. Add a version only with a test proving it. */
+export const COMPATIBLE_RULES: ReadonlySet<string> = new Set([RULES_VERSION]);
+export class IncompatibleRecord extends Error { constructor(msg: string) { super(msg); this.name = 'IncompatibleRecord'; } }
+
+/**
+ * Rebuild the score and match state from a record (scorecards, verification, recovery). This is SCORE reconstruction:
+ * physical replay additionally needs each event's `trace` and the same simulation version (MCH-009).
+ * Throws IncompatibleRecord if the record was made under rules this engine does not reproduce.
+ */
+export function reconstruct(rec: MatchRecord): MatchState & { physicsReplayable: boolean } {
+  if (!COMPATIBLE_RULES.has(rec.rulesVersion)) throw new IncompatibleRecord(`recorded under ${rec.rulesVersion}; this engine is ${RULES_VERSION}`);
+  const m = newMatch(rec.config as MatchConfig);
+  for (const e of rec.events) applyBall(m, e.outcome as BallOutcome, e.trace);
+  if (JSON.stringify(m.events.map(e => e.scoreAfter)) !== JSON.stringify(rec.events.map(e => e.scoreAfter)))
+    throw new IncompatibleRecord('reconstructed scores differ from the record');
+  return Object.assign(m, { physicsReplayable: rec.simVersion === SIM_VERSION && rec.events.every(e => e.trace !== undefined) });
 }
 
 function resultOf(m: MatchState): string {

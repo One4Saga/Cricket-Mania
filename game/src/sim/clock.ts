@@ -15,7 +15,8 @@ export const EARLIEST_SWING = -0.3;
 
 export class DeliveryClock {
   readonly settings: DeliverySettings;
-  private releaseWall: number;
+  private readonly releaseWall: number;                 // release, ignoring pauses
+  private readonly pauses: { from: number; to: number }[] = [];   // closed pause intervals, wall ms
   private pausedAt: number | null = null;
 
   /** @param startWall wall time the run-up starts; @param runupSim run-up length in simulation seconds;
@@ -26,22 +27,34 @@ export class DeliveryClock {
     this.releaseWall = startWall + (runupSim * 1000) / settings.speed;
   }
 
-  /** Simulation time (s, 0 = release) for a wall time. While paused, time stands still. */
+  /** Paused wall time before `wall` (closed pauses plus the open one). */
+  private pausedBefore(wall: number): number {
+    let ms = 0;
+    for (const p of this.pauses) ms += Math.max(0, Math.min(wall, p.to) - p.from);
+    if (this.pausedAt !== null) ms += Math.max(0, wall - this.pausedAt);
+    return ms;
+  }
+  private inPause(wall: number): boolean {
+    return this.pauses.some(p => wall > p.from && wall < p.to) || (this.pausedAt !== null && wall > this.pausedAt);
+  }
+
+  /** Simulation time (s, 0 = release) for a wall time. Paused intervals do not advance it. */
   simTime(wall: number): number {
-    const w = this.pausedAt ?? wall;
-    return ((w - this.releaseWall) / 1000) * this.settings.speed;
+    return ((wall - this.releaseWall - this.pausedBefore(wall)) / 1000) * this.settings.speed;
   }
 
   pause(wall: number) { if (this.pausedAt === null) this.pausedAt = wall; }
-  resume(wall: number) { if (this.pausedAt !== null) { this.releaseWall += wall - this.pausedAt; this.pausedAt = null; } }
+  resume(wall: number) { if (this.pausedAt !== null) { this.pauses.push({ from: this.pausedAt, to: Math.max(wall, this.pausedAt) }); this.pausedAt = null; } }
   get paused() { return this.pausedAt !== null; }
 
-  /** Map an input event onto the timeline; null when outside the accepted range. */
+  /** Map an input event onto the timeline by its own timestamp; null when outside the accepted range or when the
+   *  event happened while paused (no free thinking time). Late dispatch neither helps nor hurts (CTL-012/014). */
   acceptSwing(eventWall: number): number | null {
-    if (this.pausedAt !== null && eventWall > this.pausedAt) return null;
+    if (this.inPause(eventWall)) return null;
     const t = this.simTime(eventWall);
     return t >= EARLIEST_SWING && t <= this.deadline ? t : null;
   }
 
-  get releaseWallTime() { return this.releaseWall; }
+  /** Wall time of release on the current timeline (for presentation/tests). */
+  get releaseWallTime() { let ms = 0; for (const p of this.pauses) ms += p.to - p.from; return this.releaseWall + ms; }
 }

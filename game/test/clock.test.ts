@@ -45,4 +45,29 @@ describe('delivery clock — review 12 CTL-011/012', () => {
     expect(c.simTime(9100)).toBeCloseTo(0.3, 9);
     expect(c.acceptSwing(9100)).toBeCloseTo(0.3, 9);
   });
+
+  // CTL-014: inputs around pause boundaries, delayed dispatch, repeated pauses
+  it('input just before a pause keeps its original time even if dispatched after resume', () => {
+    const c = new DeliveryClock(0, 1.3, { speed: 1, lineAssist: false }, 0.7);
+    c.pause(1500); c.resume(4000);
+    expect(c.acceptSwing(1490)).toBeCloseTo(0.19, 9);
+  });
+  it('an input timestamped during a past pause is rejected after resume (no free thinking time)', () => {
+    const c = new DeliveryClock(0, 1.3, { speed: 1, lineAssist: false }, 0.7);
+    c.pause(1500); c.resume(4000);
+    expect(c.acceptSwing(2500)).toBeNull();
+    expect(c.acceptSwing(4010)).toBeCloseTo(0.21, 9);
+  });
+  it('multiple pauses keep one continuous timeline', () => {
+    const c = new DeliveryClock(0, 1.3, { speed: 1, lineAssist: false }, 0.7);
+    c.pause(1400); c.resume(2000); c.pause(2100); c.resume(5000);
+    expect(c.simTime(5100)).toBeCloseTo(0.3, 9);    // 0.1 + 0.1 + 0.1 running time after release
+    expect(c.acceptSwing(1450)).toBeNull();          // during the first pause
+    expect(c.acceptSwing(2050)).toBeCloseTo(0.15, 9);
+  });
+  it('a delayed event gives no timing advantage: its time comes from its own timestamp', () => {
+    const c = new DeliveryClock(0, 1.3, { speed: 1, lineAssist: false }, 0.7);
+    const t1 = c.acceptSwing(1800);                  // dispatched late, e.g. after a 300 ms stall
+    expect(t1).toBeCloseTo(0.5, 9);
+  });
 });

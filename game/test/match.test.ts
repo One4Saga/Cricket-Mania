@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
-import { InvalidInput, applyBall, eligibleBowlers, newMatch, reconstruct, type BallOutcome, type MatchConfig, type MatchState } from '../src/sim/match';
+import { DISMISSAL_KINDS, IncompatibleRecord, InvalidInput, applyBall, eligibleBowlers, newMatch, reconstruct, toRecord, type BallOutcome, type MatchConfig, type MatchState } from '../src/sim/match';
 
-const players = (p: string, n = 11) => Array.from({ length: n }, (_, i) => `${p}${i + 1}`);
+const players = (p: string, n = 11) => Array.from({ length: n }, (_, i) => ({ id: `${p}-${i + 1}`, name: `${p}${i + 1}` }));
 const cfg = (overs = 2, over: Partial<MatchConfig> = {}): MatchConfig => ({ oversPerInnings: overs, playersPerSide: 11, ballsPerOver: 6,
   maxOversPerBowler: 1, freeHit: true, teams: [{ name: 'Harbour Kites', players: players('K') }, { name: 'Highveld Rams', players: players('R') }], ...over });
 const dot = (bowlerId = 10): BallOutcome => ({ batRuns: 0, bowlerId });
-const snapshot = (m: MatchState) => JSON.stringify(m);
+const snapshot = (m: MatchState) => { const { physicsReplayable: _p, ...rest } = m as MatchState & { physicsReplayable?: boolean }; return JSON.stringify(rest); };
 
 describe('overs, strike and extras', () => {
   it('an over is six legal balls; wides and no-balls do not count (Laws 17.3, 21.16, 22.8)', () => {
@@ -193,14 +193,14 @@ describe('event log — review 12 MCH-005', () => {
     const m = newMatch(cfg());
     for (const o of [{ batRuns: 1, bowlerId: 10 }, { batRuns: 0, wide: 2, bowlerId: 10 }, { batRuns: 4, boundary: 4 as const, bowlerId: 10 },
       { batRuns: 0, bowlerId: 10, dismissal: { kind: 'caught' as const, who: 'striker' as const } }]) applyBall(m, o);
-    expect(snapshot(reconstruct(m.config, m.events))).toBe(snapshot(m));
+    expect(snapshot(reconstruct(toRecord(m)))).toBe(snapshot(m));
   });
 });
 
 // Property-based: random sequences of candidate outcomes (valid and invalid). Rejected ones must not change state;
 // accepted ones must preserve the scoring invariants.
 describe('match invariants (property-based)', () => {
-  const kinds = ['bowled', 'caught', 'lbw', 'stumped', 'hit wicket', 'run out', 'hit the ball twice', 'obstructing the field'] as const;
+  const kinds = DISMISSAL_KINDS;
   const outcomeArb = fc.record({
     batRuns: fc.integer({ min: -1, max: 7 }), wide: fc.option(fc.integer({ min: 0, max: 5 }), { nil: undefined }),
     noBall: fc.option(fc.boolean(), { nil: undefined }), byes: fc.option(fc.integer({ min: 0, max: 4 }), { nil: undefined }),
@@ -228,7 +228,47 @@ describe('match invariants (property-based)', () => {
           expect(inn.striker).not.toBe(inn.nonStriker);
         }
       }
-      expect(snapshot(reconstruct(m.config, m.events))).toBe(snapshot(m));   // same valid events -> same state
+      expect(snapshot(reconstruct(toRecord(m)))).toBe(snapshot(m));   // same valid events -> same state
     }), { numRuns: 300, seed: 2026 });
+  });
+});
+
+describe('review 13 residuals', () => {
+  it('MCH-006: rejects unknown dismissal kinds, non-boolean flags, unknown fields and duplicate player ids', () => {
+    const m = newMatch(cfg()); const before = snapshot(m);
+    const bads = [
+      { batRuns: 0, bowlerId: 10, dismissal: { kind: 'retired', who: 'striker' } },
+      { batRuns: 0, bowlerId: 10, noBall: 'yes' },
+      { batRuns: 0, bowlerId: 10, extra: 1 },
+      { batRuns: Number.MAX_SAFE_INTEGER + 2, bowlerId: 10 },
+      { batRuns: 2, bowlerId: 10, dismissal: { kind: 'caught', who: 'striker' } },
+    ] as unknown as BallOutcome[];
+    for (const o of bads) expect(() => applyBall(m, o)).toThrow(InvalidInput);
+    expect(snapshot(m)).toBe(before);
+    const dup = cfg(); dup.teams[1].players[0] = { id: 'K-1', name: 'Clash' };
+    expect(() => newMatch(dup)).toThrow(InvalidInput);
+    expect(() => newMatch({ ...cfg(), freeHit: 'true' as unknown as boolean })).toThrow(InvalidInput);
+  });
+  it('MCH-007: a run out after the winning run is completed is disregarded (Law 16.6.1)', () => {
+    const m = newMatch(cfg(1));
+    for (let i = 0; i < 6; i++) applyBall(m, dot());
+    applyBall(m, { batRuns: 1, bowlerId: 10, dismissal: { kind: 'run out', who: 'nonStriker' } });   // target 1
+    expect(m.result).toBe('Highveld Rams won by 10 wickets');
+    expect(m.innings[1]!.wickets).toBe(0);
+    expect(m.events.at(-1)!.note).toMatch(/16\.6\.1/);
+  });
+  it('MCH-008: reconstruction refuses records made under other rules', () => {
+    const m = newMatch(cfg()); applyBall(m, { batRuns: 1, bowlerId: 10 });
+    expect(() => reconstruct({ ...toRecord(m), rulesVersion: 'CM-RULES-0.1' })).toThrow(IncompatibleRecord);
+  });
+  it('MCH-009: physical traces are kept, frozen, and decide replayability', () => {
+    const m = newMatch(cfg());
+    const trace = { delivery: 'pace', release: { p: [0, 0, 2.2], v: [38, 0, -1] } };
+    applyBall(m, { batRuns: 0, bowlerId: 10 }, trace);
+    trace.delivery = 'changed';
+    expect(m.events[0]!.trace!.delivery).toBe('pace');
+    expect(reconstruct(toRecord(m)).physicsReplayable).toBe(true);
+    applyBall(m, dot());
+    expect(reconstruct(toRecord(m)).physicsReplayable).toBe(false);
   });
 });
