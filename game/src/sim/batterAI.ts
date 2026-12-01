@@ -7,10 +7,10 @@
  * The physics then resolves the real ball. Difficulty = better perception, reading, decisions and execution
  * (CM-000 "AI never cheats", review 13 §4). Values PROVISIONAL, for playtest tuning.
  */
-import { GEOMETRY as G, PITCHES } from './params';
+import { BALL, GEOMETRY as G, PITCHES } from './params';
 import { type Sample, type Trajectory, simulateDelivery } from './ball';
 import { DELIVERIES, aeroFor } from './delivery';
-import { BAT, type ShotId, handsHeightFor, idealSwingStart } from './bat';
+import { BAT, SHOTS, type ShotId, handsHeightFor, idealSwingStart } from './bat';
 import { type Rng, gauss } from './rng';
 import { type Vec3 } from './vec';
 
@@ -27,7 +27,28 @@ export const PROFILES = {
 } as const satisfies Record<string, BatterProfile>;
 
 /** What the batter can know about the match (all public information). */
-export interface Situation { runsNeeded: number | null; ballsLeft: number; wicketsDown: number; oversTotal: number; ballsBowled: number }
+export interface Situation {
+  runsNeeded: number | null; ballsLeft: number; wicketsDown: number; oversTotal: number; ballsBowled: number;
+  /** Where the fielders stand (visible to any batter): used to pick gaps. Optional. */
+  field?: readonly Vec3[];
+}
+
+/** Pick a shot direction (aimDeg, + = off side) within [lo, hi] that is farthest, in angle, from the visible fielders
+ *  in front of square. Ring fielders count more than boundary riders (a gap in the ring is runs). */
+export function chooseGap(field: readonly Vec3[], lo: number, hi: number): number {
+  let best = (lo + hi) / 2, bestScore = -Infinity;
+  for (let a = lo; a <= hi; a += 2.5) {
+    let score = Infinity;
+    for (const f of field) {
+      const dx = G.batterStumpsX - f[0], dy = f[1], r = Math.hypot(dx, dy);
+      if (r < 8 || dx < -2) continue;                                   // close catchers and fielders behind square
+      const ang = Math.atan2(dy, dx) * 180 / Math.PI;
+      score = Math.min(score, Math.abs(ang - a) * (r < 40 ? 1 : 1.6));
+    }
+    if (score > bestScore) { bestScore = score; best = a; }
+  }
+  return best;
+}
 
 /** Deliveries this batter has seen in the innings (their types are revealed by flight after each ball). */
 export interface BatterMemory { recent: string[] }
@@ -37,7 +58,8 @@ export interface Observation { samples: readonly Sample[]; tObs: number; cue: st
 
 export const AI = {
   decisionTime: 0.13,        // s after release (sim) at which length is judged and the shot committed
-  lateLag: 0.06,             // s before swing start: the last moment visual information can still adjust the bat line
+  lateLag: 0.06,             // s before swing start: the earliest last look
+  visuomotor: 0.12,          // s before (estimated) contact: the last visual information that can still steer the bat — PROVISIONAL
   positionNoise: 0.02,       // m (scaled by 1.6 - skill)
   readBase: 0.35,            // probability of reading the action correctly at skill 0
 } as const;
@@ -81,7 +103,7 @@ export function predict(obs: Observation): Sample[] | null {
   if (iMin > 0 && s.length - 1 - iMin >= 3) s = s.slice(iMin + 1);          // seen the bounce: use the rebound
   else if (iMin > 0 && iMin < s.length - 1) s = s.slice(0, iMin);           // bounce at the edge of view: pre-bounce part
   if (s.length < 3) return null;
-  const n = s.length, t0 = s[0]!.t;
+  const n = s.length, t0 = s[0]!.t, tL = s[n - 1]!.t - t0;
   const g = -9.81;
   const fit = (k: 0 | 1 | 2) => {
     let st = 0, stt = 0, sp = 0, stp = 0;
@@ -89,17 +111,45 @@ export function predict(obs: Observation): Sample[] | null {
     const v = (n * stp - st * sp) / (n * stt - st * st), p0 = (sp - v * st) / n;
     return { p0, v };
   };
-  const fx = fit(0), fy = fit(1), fz = fit(2);
-  const fast = Math.hypot(fx.v, fy.v) > 24;   // seen speed decides the family when there is no read
+  const fx = fit(0), fz = fit(2);
+  // Sideways: with enough flight seen, fit the curvature too — the batter sees the ball swing in the air.
+  let fy = { p: 0, v: 0, a: 0 };
+  const lin = fit(1);
+  fy = { p: lin.p0 + lin.v * tL, v: lin.v, a: 0 };
+  const seenSwing = tL >= 0.18 && n >= 6;
+  if (seenSwing) { const q = quadFit(s.map(x => x.t - t0), s.map(x => x.p[1])); fy = { p: q.c0 + q.c1 * tL + q.c2 * tL * tL, v: q.c1 + 2 * q.c2 * tL, a: 2 * q.c2 }; }
+  const fast = Math.hypot(fx.v, lin.v) > 24;   // seen speed decides the family when there is no read
   const d = (obs.cue && DELIVERIES[obs.cue]) || (fast ? DELIVERIES.pace! : { ...DELIVERIES.offbreak!, spinRev: 0, cl: 0 });
   const om = 2 * Math.PI * d.spinRev, ax = d.spinAxis, al = Math.hypot(...ax) || 1;
-  const start = { p: [fx.p0, fy.p0, fz.p0] as Vec3, v: [fx.v, fy.v, fz.v] as Vec3, w: [ax[0] / al * om, ax[1] / al * om, ax[2] / al * om] as Vec3 };
-  const tr = simulateDelivery(start, aeroFor(d), PITCHES.baseline!, 2.0);
-  return tr.samples.map(q => ({ t: q.t + t0, p: q.p }));
+  const pL: Vec3 = [fx.p0 + fx.v * tL, fy.p, fz.p0 + fz.v * tL + 0.5 * g * tL * tL];
+  const vL: Vec3 = [fx.v, fy.v, fz.v + g * tL];
+  const aero = aeroFor(d);
+  if (seenSwing) {   // effective swing coefficient from the observed sideways acceleration (overrides the read)
+    const sp = Math.hypot(...vL), k = 0.5 * aero.rho * Math.PI * BALL.radius * BALL.radius / BALL.mass;
+    aero.cs = Math.max(-0.5, Math.min(0.5, fy.a / (k * sp * sp)));
+  }
+  const start = { p: pL, v: vL, w: [ax[0] / al * om, ax[1] / al * om, ax[2] / al * om] as Vec3 };
+  const tr = simulateDelivery(start, aero, PITCHES.baseline!, 2.0);
+  const tStart = s[n - 1]!.t;
+  return tr.samples.map(q => ({ t: q.t + tStart, p: q.p }));
+}
+
+/** Least-squares quadratic y = c0 + c1 t + c2 t^2. */
+function quadFit(ts: number[], ys: number[]) {
+  let s0 = 0, s1 = 0, s2 = 0, s3 = 0, s4 = 0, y0 = 0, y1 = 0, y2 = 0;
+  for (let i = 0; i < ts.length; i++) { const t = ts[i]!, y = ys[i]!, t2 = t * t; s0++; s1 += t; s2 += t2; s3 += t2 * t; s4 += t2 * t2; y0 += y; y1 += t * y; y2 += t2 * y; }
+  const det = s0 * (s2 * s4 - s3 * s3) - s1 * (s1 * s4 - s3 * s2) + s2 * (s1 * s3 - s2 * s2);
+  if (Math.abs(det) < 1e-12) return { c0: y0 / s0, c1: 0, c2: 0 };
+  const c0 = (y0 * (s2 * s4 - s3 * s3) - s1 * (y1 * s4 - s3 * y2) + s2 * (y1 * s3 - s2 * y2)) / det;
+  const c1 = (s0 * (y1 * s4 - s3 * y2) - y0 * (s1 * s4 - s3 * s2) + s2 * (s1 * y2 - y1 * s2)) / det;
+  const c2 = (s0 * (s2 * y2 - y1 * s3) - s1 * (s1 * y2 - y1 * s2) + y0 * (s1 * s3 - s2 * s2)) / det;
+  return { c0, c1, c2 };
 }
 
 export interface AIDecision {
   shot: ShotId | null; ts: number; aimDeg: number; yLine: number; handsZ: number;
+  /** The swing start the batter's own prediction called for (before motor noise); used for late adjustment. */
+  planned?: number;
   reason: string;          // cricket-language explanation for feedback/debug
   read: { length: number; line: number; height: number } | null;
 }
@@ -144,7 +194,10 @@ export function decide(obs: Observation, profile: BatterProfile, situation: Situ
   } else {
     shot = 'defend'; reason = 'short — back and across, defends (pull and cut arrive in M5)';
   }
-  if (shot === 'drive' || shot === 'loft') aim = outsideOff ? 25 + 20 * rng() : legSide ? -30 - 20 * rng() : -10 + 20 * rng();
+  if (shot === 'drive' || shot === 'loft') {
+    const [lo, hi] = outsideOff ? [10, 70] : legSide ? [-70, -10] : [-35, 35];
+    aim = situation.field ? chooseGap(situation.field, lo, hi) + (rng() - 0.5) * 10 * (1.2 - profile.skill) : lo + (hi - lo) * rng();
+  }
   if (!shot) return none(reason, read);
 
   // Execution: plan the swing on the PREDICTED flight, then reaction limit and motor noise.
@@ -155,7 +208,7 @@ export function decide(obs: Observation, profile: BatterProfile, situation: Situ
   const earliest = obs.tObs + profile.reaction;
   let ts = ideal + gauss(rng) * profile.timingSigma;
   if (ts < earliest) { ts = earliest; reason += ' (hurried)'; }
-  return { shot, ts, aimDeg: aim, yLine, handsZ, reason, read };
+  return { shot, ts, aimDeg: aim, yLine, handsZ, reason, read, planned: ideal };
 }
 
 /** Late adjustment: the shot and its timing are committed; the bat line and hands height still follow the ball
@@ -166,7 +219,14 @@ export function refine(plan: AIDecision, late: Observation, profile: BatterProfi
   if (!pred) return plan;
   const atBat = pred.find(q => q.p[0] >= BAT.handsX);
   if (!atBat) return plan;
-  return { ...plan, yLine: atBat.p[1] + gauss(rng) * 0.02 * (1.4 - profile.skill), handsZ: handsHeightFor(pred) };
+  const yLine = atBat.p[1] + gauss(rng) * 0.02 * (1.4 - profile.skill), handsZ = handsHeightFor(pred);
+  // Swing-speed modulation: what was seen late can shift the timing a little (up to ~30 ms for the best players).
+  let ts = plan.ts;
+  if (plan.planned !== undefined) {
+    const again = idealSwingStart(pred, { shot: plan.shot, aimDeg: plan.aimDeg, yLine, handsZ });
+    if (again !== null) { const lim = 0.035 * profile.skill; ts += Math.max(-lim, Math.min(lim, again - plan.planned)); }
+  }
+  return { ...plan, ts, yLine, handsZ };
 }
 
 /** One full ball for the computer batter. `traj` reaches the AI only through observe(). */
@@ -175,7 +235,9 @@ export function playBall(traj: Trajectory, deliveryId: string, profile: BatterPr
   const premeditate = rng() < 0.15 * (situation.runsNeeded !== null && situation.ballsLeft > 0 && situation.runsNeeded / situation.ballsLeft > 1.6 ? 3 : 1);
   const plan = decide(observe(traj, premeditate ? AI.decisionTime * 0.6 : AI.decisionTime, profile, cue, rng), profile, situation, rng);
   if (!plan.shot) return plan;
-  return refine(plan, observe(traj, plan.ts - AI.lateLag, profile, cue, rng), profile, rng);
+  // The bat keeps being steered during the downswing until ~visuomotor delay before the expected contact.
+  const lastLook = Math.max(plan.ts - AI.lateLag, plan.ts + 0.8 * SHOTS[plan.shot].T - AI.visuomotor);
+  return refine(plan, observe(traj, lastLook, profile, cue, rng), profile, rng);
 }
 
 /** After the ball, the batter has seen the delivery and its behaviour: remember it (pattern adaptation). */

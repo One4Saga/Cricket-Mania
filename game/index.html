@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Cricket Mania — M2 build</title>
+<title>Cricket Mania — M3 build</title>
 <link rel="icon" href="data:,">
 <style>
   :root { --ink:#f5f7f2; --mute:#c7d3cb; --acc:#ffd166; --panel:rgba(12,24,18,.78); }
@@ -58,18 +58,19 @@
 <canvas id="view"></canvas>
 
 <div id="scorebar" class="hud"><span class="team" id="team">Harbour Kites</span><span id="score">0/0</span><span id="overs">0.0</span></div>
-<div id="bowlerBox" class="hud">Bowling: <b id="bowlerName"></b></div>
+<div id="bowlerBox" class="hud">Bowling: <b id="bowlerName"></b> · Field: <b id="fieldName"></b></div>
 <div id="freehit" class="hud" hidden>FREE HIT</div>
 <div id="deliveries" class="hud"></div>
 <div id="meter" class="hud" hidden><div id="meterFill"></div><div id="meterMark"></div></div>
 <div id="result" class="hud"><div id="last"></div><div id="detail"></div></div>
 <div id="prompt" class="hud"></div>
 <div id="aimBox" class="hud"><span class="bat-only">Aim</span><span class="bowl-only">Target</span>: <b id="aim">straight</b></div>
-<div id="help" class="hud"><span class="bat-only"><kbd>Space</kbd> next ball · <b>mouse</b> sideways: bat line · <kbd>A</kbd>/<kbd>D</kbd> or <kbd>←</kbd>/<kbd>→</kbd>: aim · <b>left-click</b>: drive · <kbd>Shift</kbd>+click: lofted drive · <b>right-click</b> / <kbd>F</kbd>: defend · no input: leave</span><span class="bowl-only"><b>mouse</b> on the pitch: target · <kbd>1</kbd>–<kbd>4</kbd>: delivery · <kbd>B</kbd>: change bowler (start of an over) · <kbd>Space</kbd>: run in, then <kbd>Space</kbd>/click as the front foot lands (the white mark) · early or late moves the length and line; too late oversteps</span></div>
+<div id="help" class="hud"><span class="bat-only"><kbd>Space</kbd> next ball · <b>mouse</b> sideways: bat line · <kbd>A</kbd>/<kbd>D</kbd> or <kbd>←</kbd>/<kbd>→</kbd>: aim · <b>left-click</b>: drive · <kbd>Shift</kbd>+click: lofted drive · <b>right-click</b> / <kbd>F</kbd>: defend · no input: leave · <kbd>R</kbd>: run / another · <kbd>X</kbd>: stop / send back</span><span class="bowl-only"><b>mouse</b> on the pitch: target · <kbd>1</kbd>–<kbd>4</kbd>: delivery · <kbd>G</kbd>: field · <kbd>B</kbd>: change bowler (start of an over) · <kbd>Space</kbd>: run in, then <kbd>Space</kbd>/click as the front foot lands (the white mark) · early or late moves the length and line; too late oversteps</span></div>
 <div id="panel">
   <label>Camera <select id="cam"><option value="batting">Behind the batter</option><option value="broadcast">Bowler's-end broadcast</option><option value="bowling">Behind the bowler</option><option value="side">Side-on, bowling crease</option></select></label>
   <label><input type="checkbox" id="assist" checked> Line assist</label>
   <label><input type="checkbox" id="slow"> Half speed</label>
+      <label class="bat-only"><input type="checkbox" id="autorun" checked> Auto-running (partner calls; R/X override)</label>
   <label><input type="checkbox" id="sound" checked> Sound</label>
   <label>Resolution <select id="res"><option value="1">Full</option><option value="0.75">75%</option><option value="0.5">50%</option></select></label>
   <div id="perf">measuring…</div>
@@ -78,7 +79,7 @@
 <div id="start">
   <div class="card">
     <h1>Cricket Mania</h1>
-    <p>M2 build — an innings at an original oval, <b>Harbour Kites</b> v <b>Highveld Rams</b>.</p>
+    <p>M3 build — an innings at an original oval, <b>Harbour Kites</b> v <b>Highveld Rams</b>.</p>
     <div class="mode">
       <label><span><input type="radio" name="mode" id="modeBat" checked> <b>Bat</b></span><span class="note">Face the Rams' attack: pace, swing and spin.</span></label>
       <label><span><input type="radio" name="mode" id="modeBowl"> <b>Bowl</b></span><span class="note">Bowl at a computer batter who reads, judges and can be deceived.</span></label>
@@ -86,7 +87,7 @@
     <label class="note">Overs <select id="oversSel"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="5">5</option></select></label>
     <label class="note"><input type="checkbox" id="assistStart" checked> Line assist when batting (the bat follows the ball's line; turn off to judge the line with the mouse)</label>
     <button class="go" id="go">Start (Space)</button>
-    <p class="note">Development build: placeholder figures; no running between wickets, catches or keeper takes yet (M3). Runs come from simplified scoring zones. Physics values are provisional.</p>
+    <p class="note">Development build: placeholder figures; one innings per game (a full match arrives in M4). Runs come from simplified scoring zones. Physics values are provisional.</p>
   </div>
 </div>
 <script type="module" src="./src/client/main.ts"></script>

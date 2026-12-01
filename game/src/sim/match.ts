@@ -7,7 +7,7 @@
  * (SRC-032/034). Simplifications are marked SIMPLIFIED.
  */
 
-export const RULES_VERSION = 'CM-RULES-0.3';   // bump when adjudication or scoring semantics change
+export const RULES_VERSION = 'CM-RULES-0.4';   // bump when adjudication or scoring semantics change
 export const SIM_VERSION = 'CM-SIM-0.2';
 
 export interface MatchConfig {
@@ -39,7 +39,8 @@ export interface BallOutcome {
   noBall?: boolean;            // 1-run penalty (Law 21.15). A no-ball overrides a wide (Law 21.12): never both
   byes?: number; legByes?: number;   // Law 23; not with bat runs, not with a wide (Law 22.7)
   /** `who` is the batter's role AT THE MOMENT OF DELIVERY (review 12 MCH-003), not after any runs. */
-  dismissal?: { kind: DismissalKind; who: 'striker' | 'nonStriker'; fielder?: string };
+  /** `crossed` (run out only): the batters had crossed on the run in progress when the wicket was broken. */
+  dismissal?: { kind: DismissalKind; who: 'striker' | 'nonStriker'; fielder?: string; crossed?: boolean };
   bowlerId: number;            // index into the fielding side
 }
 
@@ -151,6 +152,8 @@ export function validateOutcome(m: MatchState, o: BallOutcome): void {
     const k = o.dismissal.kind;
     if (!KINDS.has(k)) bad(`unknown dismissal kind ${String(k)}`);
     if (o.dismissal.fielder !== undefined && typeof o.dismissal.fielder !== 'string') bad('dismissal.fielder must be a string');
+    for (const key of Object.keys(o.dismissal)) if (!['kind', 'who', 'fielder', 'crossed'].includes(key)) bad(`unknown dismissal field ${key}`);
+    if (o.dismissal.crossed !== undefined && (typeof o.dismissal.crossed !== 'boolean' || k !== 'run out')) bad('crossed applies only to a run out, as a boolean');
     if (NO_RUNS_COUNT.has(k) && (o.batRuns > 0 || (o.byes ?? 0) > 0 || (o.legByes ?? 0) > 0)) bad(`no runs count when ${k} (Law 18.12)`);
     if (o.dismissal.who !== 'striker' && o.dismissal.who !== 'nonStriker') bad('dismissal.who must be striker or nonStriker');
     if (STRIKER_ONLY.has(k) && o.dismissal.who !== 'striker') bad(`${k} applies only to the striker`);
@@ -198,8 +201,10 @@ export function applyBall(m: MatchState, input: BallOutcome, trace?: Readonly<Re
     if (BOWLER_CREDIT.has(o.dismissal.kind)) inn.bowlerWickets[o.bowlerId]! += 1;
     note = `${cfg.teams[inn.battingTeam].players[dismissed]!.name} ${o.dismissal.kind}`;
     if (inn.wickets < cfg.playersPerSide - 1) {
-      // The incoming batter takes the dismissed batter's position after the runs completed.
-      // SIMPLIFIED (M3 refines): the end of a run out mid-run depends on crossing (Law 38.2).
+      // Ends after a dismissal: positions after the completed runs (Laws 18.11/18.12.1). For a run out on a run in
+      // progress the not-out batter returns to the wicket they left unless the batters had crossed — if they had,
+      // both have changed ends once more. The incoming batter takes the dismissed batter's resulting end.
+      if (o.dismissal.kind === 'run out' && o.dismissal.crossed) [inn.striker, inn.nonStriker] = [inn.nonStriker, inn.striker];
       const incoming = inn.nextBatter++;
       if (inn.striker === dismissed) inn.striker = incoming; else inn.nonStriker = incoming;
     }

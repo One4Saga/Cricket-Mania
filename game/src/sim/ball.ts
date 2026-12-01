@@ -12,7 +12,7 @@ export interface Aero { cs: number; cl: number; rho: number }      // swing coef
 export interface Sample { t: number; p: Vec3 }
 
 export interface OutfieldProfile { bounceE: number; bounceKeep: number; rollA0: number; rollA1: number }
-export const OUTFIELD_DEFAULT: OutfieldProfile = { bounceE: 0.38, bounceKeep: 0.72, rollA0: 0.9, rollA1: 0.03 }; // PROVISIONAL (gap G-08-03)
+export const OUTFIELD_DEFAULT: OutfieldProfile = { bounceE: 0.38, bounceKeep: 0.72, rollA0: 0.9, rollA1: 0.018 }; // PROVISIONAL (gap G-08-03); rollA1 0.03 -> 0.018 in M3 so firm drives can reach a 65 m rope (playtest tuning)
 
 const AREA = Math.PI * BALL.radius * BALL.radius;
 const INERTIA = BALL.inertiaFactor * BALL.mass * BALL.radius * BALL.radius;

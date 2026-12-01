@@ -2,6 +2,20 @@
 
 All notable changes to Cricket Mania are recorded here. Dates are UTC+2 (Gaborone).
 
+## 2026-12-01 — M3 first playable (fielding and running)
+
+### Added
+- `sim/field.ts`: named polar field positions, presets, fielder traits; `sim/play.ts`: a deterministic, chronological fielding and running play with human calls.
+- Catches, drops, ground fielding, fumbles, keeper takes, throws, direct hits, overthrows, run outs, byes; Laws 16.6.1, 18.8–18.12 and 19.8 applied.
+- Match engine: run-out ends from `crossed` (Law 18.12.1). `outcomeFromPlay()`.
+- Client: instanced fielders, running batters, throw/catch/run poses, a live play ticker, field selection (G), running calls (R/X), auto-running option.
+- AI batter: aims into gaps; last look about 120 ms before contact; observed swing; timing modulation.
+- Performance overlay: simulation and animation cost, heap. 106 tests.
+
+### Changed
+- Outfield roll drag `rollA1` 0.03 → 0.018 (PROVISIONAL). `RULES_VERSION` → CM-RULES-0.4.
+- PHY-012: boundary decided by the rope crossing within the play; PHY-013: a slow ball onto the stumps leaves the bails on.
+
 ## 2026-12-01 — M2 first playable (bowling and batting)
 
 ### Added

@@ -19,6 +19,14 @@ npm run build      # static build in dist/ (relative paths; host anywhere)
 
 **Parameters:** `src/sim/params.ts` (and the constants next to the bat and outfield code) tag every value `LAW`, `SOURCED(SRC-nnn)` or `PROVISIONAL`. Provisional values are not validated.
 
+## M3 build — what is new
+
+- **Fielding:** nine fielders, a keeper and the bowler chase, catch, gather, fumble, throw and break the wicket, from what they can see; their traits shape how well they do it.
+- **Running:** R runs or calls another, X stops or sends back (bat mode; auto-running lets your partner call). The computer batters judge runs from the field.
+- **Field placement:** G cycles fields in bowl mode (standard, attacking, defensive, spin); the computer captain sets fields when you bat.
+- **Adjudication:** catches, run outs (with the crossing rule for ends), byes, wides with runs, the boundary allowance, the winning run ends play.
+- **Performance overlay:** simulation and animation cost and JS heap, as well as frames and draw calls.
+
 ## M2 build — what is new
 
 - **Mode choice:** Bat or Bowl (start screen).
