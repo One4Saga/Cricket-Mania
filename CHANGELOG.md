@@ -2,6 +2,11 @@
 
 All notable changes to Cricket Mania are recorded here. Dates are UTC+2 (Gaborone).
 
+## 2026-12-01 — Review 10 applied to WP-06/07 (CTL-001–010)
+
+### Changed
+- RN-003 v0.3: timing precision reframed as a fairness question; one-penalty chain (input → bat motion → contact geometry → physics); visible = authoritative; numerical target solving; leave metric labelled simplified; assistance profiles per mode; untrusted client timestamps; human-only variation early; late adjustment; counterbalanced playtests.
+
 ## 2026-12-01 — RN-003 v0.2 (review 07)
 
 ### Changed
