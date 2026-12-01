@@ -2,6 +2,14 @@
 
 All notable changes to Cricket Mania are recorded here. Dates are UTC+2 (Gaborone).
 
+## 2026-12-01 — M1 playable build (Three.js, APR-015)
+
+### Added
+- `game/src/client`: a Three.js presentation layer — an original procedural oval (field, rope, 30-yard markers, pitch, creases, stumps, stands, sightscreens), placeholder cricketers, the bat drawn from the authoritative frame, batting and broadcast cameras plus a shot-follow camera, HTML HUD, a timestamped input path, a fixed-step loop, synthesised audio, a perf overlay and a resolution scale.
+- `game/src/sim/adjudicate.ts`: delivery + shot → bowled / played on / four / six / runs (simplified zones until M3) → match outcome.
+- An architecture separation test (the sim core may not use DOM, rendering, wall-clock or `Math.random`).
+- 30 unit tests; Vite build; `game/README.md`. ADR-001 approved (APR-015).
+
 ## 2026-12-01 — M1 game foundation started (CM-000O)
 
 ### Added

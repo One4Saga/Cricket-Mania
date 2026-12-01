@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | **Proposed — Founder decision required** (consequential production architecture, CM-000O §5, §12) |
+| Status | **Approved (Founder, APR-015, 2026-12-01)** — Three.js |
 | Date | 2026-12-01 |
 | Recommendation | **Three.js** (WebGL2 renderer first; its WebGPU renderer later where available) with TypeScript and Vite |
 
@@ -40,6 +40,13 @@
 
 This recommendation rests on licences and versions checked today, and on the documented capabilities and characteristics of the libraries. **No comparative benchmark has been run.** A side-by-side spike was considered and judged disproportionate (CM-000O §5: avoid prolonged comparisons). Performance will be measured on the real scene from M1 onward. If it falls short on RH-1 and the cause is the renderer, this ADR is revisited.
 
-## Decision requested
+## Decision (Founder, 2026-12-01, APR-015)
 
-Approve Three.js (pinned, MIT) as the rendering library for the vertical slice, or choose Babylon.js. Until then, M1 continues on work that doesn't depend on the renderer.
+Three.js is approved as the initial rendering and animation layer, with these conditions:
+
+- **WebGL2 is the baseline.** WebGPU is a future evaluation candidate.
+- **Strict separation** between rendering, authoritative simulation, cricket rules, AI, input processing and networking.
+- **Priorities:** visual quality, animation fluidity, cinematic broadcasting capability, responsiveness and efficiency on integrated graphics.
+- **Measurement:** performance measured on representative gameplay scenes from M1. Minimum-hardware compliance only on the physical N150 with 8 GB RAM.
+- **Fallback:** Babylon.js stays a credible alternative if Three.js hits material technical or performance limits.
+- **No head-to-head benchmark** — the decision is reversible.

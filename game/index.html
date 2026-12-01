@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cricket Mania — M1 build</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { --ink:#f5f7f2; --mute:#c7d3cb; --acc:#ffd166; --panel:rgba(12,24,18,.78); }
+  * { box-sizing:border-box; min-width:0; }
+  html, body { margin:0; height:100%; background:#0d1511; color:var(--ink); font:15px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; overflow:hidden; }
+  #view { position:fixed; inset:0; width:100%; height:100%; display:block; cursor:crosshair; touch-action:none; }
+  .hud { position:fixed; pointer-events:none; }
+  #scorebar { top:14px; left:14px; background:var(--panel); border-radius:10px; padding:8px 14px; display:flex; gap:14px; align-items:baseline; }
+  #scorebar .team { font-weight:600; letter-spacing:.02em; }
+  #score { font-size:26px; font-weight:700; font-variant-numeric:tabular-nums; }
+  #overs { color:var(--mute); font-variant-numeric:tabular-nums; }
+  #result { top:14px; left:50%; transform:translateX(-50%); text-align:center; }
+  #last { font-size:28px; font-weight:700; text-shadow:0 2px 8px rgba(0,0,0,.6); }
+  #detail { color:var(--mute); font-size:13px; text-shadow:0 1px 4px rgba(0,0,0,.7); max-width:70vw; }
+  #prompt { bottom:64px; left:50%; transform:translateX(-50%); background:var(--panel); border-radius:8px; padding:6px 14px; font-weight:600; }
+  #prompt:empty { display:none; }
+  #help { bottom:12px; left:14px; right:14px; color:var(--mute); font-size:12px; text-shadow:0 1px 3px #000; }
+  kbd { background:rgba(0,0,0,.45); border:1px solid rgba(255,255,255,.25); border-radius:4px; padding:0 5px; font:12px ui-monospace, monospace; }
+  #aimBox { bottom:64px; right:14px; background:var(--panel); border-radius:8px; padding:6px 12px; font-size:13px; }
+  #panel { position:fixed; top:14px; right:14px; background:var(--panel); border-radius:10px; padding:8px 12px; font-size:12px; display:grid; gap:6px; }
+  #panel label { display:flex; gap:6px; align-items:center; color:var(--mute); }
+  select, button { font:inherit; background:#22352b; color:var(--ink); border:1px solid #3d5a49; border-radius:6px; padding:4px 8px; min-height:32px; }
+  button { cursor:pointer; } button:hover, select:hover { border-color:var(--acc); }
+  :focus-visible { outline:2px solid var(--acc); outline-offset:2px; }
+  #perf { color:var(--mute); font-variant-numeric:tabular-nums; }
+  #start { position:fixed; inset:0; display:grid; place-items:center; background:rgba(8,16,12,.72); }
+  #start[hidden] { display:none; }
+  .card { background:#13241b; border:1px solid #2d4a3a; border-radius:14px; padding:26px 30px; width:min(520px, 92vw); display:grid; gap:14px; }
+  .card h1 { margin:0; font-size:32px; letter-spacing:.01em; }
+  .card p { margin:0; color:var(--mute); }
+  .go { background:var(--acc); color:#1b1b1b; border:0; font-weight:700; padding:10px 16px; font-size:16px; }
+  .note { font-size:12px; color:#9fb3a6; }
+  @media (max-width: 700px) { #panel { display:none; } }
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+
+<div id="scorebar" class="hud"><span class="team">Harbour Kites</span><span id="score">0/0</span><span id="overs">0.0</span></div>
+<div id="result" class="hud"><div id="last"></div><div id="detail"></div></div>
+<div id="prompt" class="hud"></div>
+<div id="aimBox" class="hud">Aim: <b id="aim">straight</b></div>
+<div id="help" class="hud"><kbd>Space</kbd> next ball · <b>mouse</b> sideways: bat line · <kbd>A</kbd>/<kbd>D</kbd> or <kbd>←</kbd>/<kbd>→</kbd>: aim · <b>left-click</b>: drive · <kbd>Shift</kbd>+click: lofted drive · <b>right-click</b> / <kbd>F</kbd>: defend · no input: leave</div>
+<div id="panel">
+  <label>Camera <select id="cam"><option value="batting">Behind the batter</option><option value="broadcast">Bowler's-end broadcast</option></select></label>
+  <label><input type="checkbox" id="assist" checked> Line assist</label>
+  <label><input type="checkbox" id="slow"> Half speed</label>
+  <label><input type="checkbox" id="sound" checked> Sound</label>
+  <label>Resolution <select id="res"><option value="1">Full</option><option value="0.75">75%</option><option value="0.5">50%</option></select></label>
+  <div id="perf">measuring…</div>
+</div>
+
+<div id="start">
+  <div class="card">
+    <h1>Cricket Mania</h1>
+    <p>M1 build — bat an innings for the <b>Harbour Kites</b> against the <b>Highveld Rams</b> attack at an original oval.</p>
+    <label class="note">Overs <select id="oversSel"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="5">5</option></select></label>
+    <label class="note"><input type="checkbox" id="assistStart" checked> Line assist (the bat follows the ball's line; turn off to judge the line with the mouse)</label>
+    <button class="go" id="go">Start innings (Space)</button>
+    <p class="note">Development build: placeholder figures, no running between wickets or catches yet (M3). Runs come from simplified scoring zones. Physics values are provisional.</p>
+  </div>
+</div>
+<script type="module" src="./src/client/main.ts"></script>
+</body>
+</html>
