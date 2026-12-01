@@ -60,7 +60,7 @@ Research then deepens **progressively**, driven by what each mechanic and playte
 - WP-14 and WP-15 part 2;
 - the product-expansion directions.
 
-**Review order (approved):** PR #2 → #1 → #3 → #4 → #5 → #6 → #7 → #8. Codex is optional. Failed or absent automated reviews, and the absence of merge conflicts, are not verification.
+**Review order (approved):** PR #2 → #1 → #3 → #4 → #5 → #6 → #7 → #8 → #9 (EXP-003A added per review 08). Codex is optional. Failed or absent automated reviews, and the absence of merge conflicts, are not verification.
 
 ## 4. Playable experiments (disposable research harnesses)
 
