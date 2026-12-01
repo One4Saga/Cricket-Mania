@@ -2,6 +2,13 @@
 
 All notable changes to Cricket Mania are recorded here. Dates are UTC+2 (Gaborone).
 
+## 2026-12-01 — Workstream B: visual quality prototype VQP-001 (draft)
+
+### Added
+- `tools/character/`: reproducible headless-Blender pipeline. An original cricketer from CC0 MakeHuman data (1.86 m athletic male, 66-bone rig, loose whites, cap, ball in the fingers) and a fast-bowling action authored from published phase timings with foot-planting IK, baked to keyframes and exported as GLB.
+- `vqp.html`: review page with playback speeds, frame-step, five cameras, skeleton/joints/centre-of-mass/foot-contact/release overlays, performance statistics and side-by-side comparison with the current rig.
+- Docs: VBR-002 (frame-inspected video register), BMR-001, VQA-001 (audit), ADR-003 (architecture), VIP-001 (plan), ASSET-PROVENANCE.
+
 ## 2026-12-01 — M3 first playable (fielding and running)
 
 ### Added
