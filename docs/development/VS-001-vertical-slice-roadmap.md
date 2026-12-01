@@ -20,7 +20,7 @@
 | Milestone | Deliverable | Status |
 |---|---|---|
 | **M1 — Game foundation** | Sim core (flight, bounce, bat contact, match engine, event log) with tests; engine decision (ADR-001); app shell (Vite + TS); 3D ground, pitch and cameras; fixed-step game loop with timestamped input | **In progress.** Sim core and match engine started (24 tests). ADR-001 awaits the Founder |
-| M2 — Playable nets | Bowl and bat in 3D with simple animated cricketers; one camera per role; bat/ball/stumps audio | — |
+| M2 — Playable nets | Bowl and bat in 3D with simple animated cricketers; one camera per role; bat/ball/stumps audio | In development: first playable (see `M2-notes.md`) |
 | M3 — Playing XI | Fielders and keeper: positioning, interception, catching, throwing; running (call, complete, cancel); run outs | — |
 | M4 — First match | Match setup → toss → two innings → result. Scoreboard (runs, wickets, overs, target); essential dismissals (bowled, caught, run out, stumped; LBW in precision-umpire mode); basic AI opposition; pause and results | — |
 | M5 — Cricket intelligence | Better AI batting, bowling and captaincy; visible player characteristics | — |

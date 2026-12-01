@@ -30,7 +30,7 @@ function flatRect(scene: THREE.Object3D, x0: number, x1: number, y0: number, y1:
   return m;
 }
 
-export interface Stage { scene: THREE.Scene; sun: THREE.DirectionalLight; stumpsAt: (x: number) => THREE.Group }
+export interface Stage { scene: THREE.Scene; sun: THREE.DirectionalLight; stumpsAt: (x: number) => THREE.Group; strikerWicket: THREE.Group }
 
 export function buildStage(): Stage {
   const scene = new THREE.Scene();
@@ -102,8 +102,8 @@ export function buildStage(): Stage {
     for (const y of [-0.057, 0.057]) { const b = new THREE.Mesh(bailGeo, stumpMat); toThree([x, y, G.stumpHeight + 0.012], b.position); g.add(b); }
     scene.add(g); return g;
   };
-  stumpsAt(G.bowlerStumpsX); stumpsAt(G.batterStumpsX);
-  return { scene, sun, stumpsAt };
+  stumpsAt(G.bowlerStumpsX); const strikerWicket = stumpsAt(G.batterStumpsX);
+  return { scene, sun, stumpsAt, strikerWicket };
 }
 
 export const sim = (p: Vec3) => toThree(p);

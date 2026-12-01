@@ -30,8 +30,8 @@ describe('adjudication', () => {
   it('maps to match outcomes: a boundary sets the allowance, bowled is a dismissal', () => {
     const tr = delivery('pace', 6, 0.05);
     const r = resolveBall(tr, shotFor(tr, 'loft'));
-    expect(toBallOutcome(r, 3).boundary).toBe(r.runs as 4 | 6);
-    expect(toBallOutcome(resolveBall(delivery('pace', 2.5, 0), null), 3).dismissal?.kind).toBe('bowled');
+    expect(toBallOutcome(r, 3).outcome.boundary).toBe(r.runs as 4 | 6);
+    expect(toBallOutcome(resolveBall(delivery("pace", 2.5, 0), null), 3).outcome.dismissal?.kind).toBe('bowled');
   });
   it('is deterministic', () => {
     const tr = delivery('outswinger', 7, 0.1), s = shotFor(tr, 'drive', 10, 15);

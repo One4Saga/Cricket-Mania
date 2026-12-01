@@ -7,3 +7,7 @@ export * from './bat';
 export * from './match';
 export * from './adjudicate';
 export * from './clock';
+export * from './rng';
+export * from './umpire';
+export * from './bowling';
+export * from './batterAI';

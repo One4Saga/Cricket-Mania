@@ -1,14 +1,15 @@
 /** Bootstrap: renderer, cameras, input, HUD and the fixed-step loop. Rendering only — no rules or physics here. */
 import * as THREE from 'three';
-import { GEOMETRY as G } from '../sim';
+import { GEOMETRY as G, type Vec3 } from '../sim';
 import { toThree } from './coords';
 import { buildStage } from './stage';
-import { NetsGame, type CameraId, type Settings } from './game';
+import { BattingMode, BowlingMode, type CameraId, type GameMode, type Mode, type Settings } from './game';
 import { startLoop } from './loop';
 import { setSound, unlockAudio } from './audio';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const canvas = $('view') as HTMLCanvasElement;
+const params = new URLSearchParams(location.search);
 
 // Renderer: WebGL2 baseline (ADR-001). Pixel ratio capped for integrated graphics; user-selectable scale.
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -24,34 +25,47 @@ function resize() {
 
 const stage = buildStage();
 const camera = new THREE.PerspectiveCamera(50, 16 / 9, 0.1, 600);
-const settings: Settings = { overs: 2, lineAssist: true, halfSpeed: false, camera: 'batting' };
-const game = new NetsGame(stage, settings);
+const mode: Mode = params.get('mode') === 'bowl' ? 'bowl' : 'bat';
+const settings: Settings = { overs: Number(params.get('overs') ?? 2) || 2, lineAssist: params.get('assist') !== '0', halfSpeed: false, camera: mode === 'bowl' ? 'bowling' : 'batting', mode };
+const game: GameMode = mode === 'bowl' ? new BowlingMode(stage, settings) : new BattingMode(stage, settings);
 
-// Experimental cameras (none is final; review 09). Positions in sim coordinates.
-const CAMS: Record<CameraId, { pos: [number, number, number]; look: [number, number, number] }> = {
+// Cameras (experimental; none is final — review 09). Positions in sim coordinates.
+const CAMS: Record<CameraId, { pos: Vec3; look: Vec3 }> = {
   batting: { pos: [G.batterStumpsX + 4.6, 0.95, 2.35], look: [0, 0.1, 0.9] },
   broadcast: { pos: [G.bowlerStumpsX - 24, 1.3, 7.5], look: [G.batterStumpsX, 0, 0.8] },
+  bowling: { pos: [G.bowlerStumpsX - 10, -0.6, 4.0], look: [G.batterStumpsX, 0, 0.4] },
+  side: { pos: [-1.2, 7.5, 1.5], look: [-1.2, 0, 1.1] },   // side-on at the bowler's crease (action review)
 };
+const AIMING: { pos: Vec3; look: Vec3 } = { pos: [G.batterStumpsX - 15, 0, 6.5], look: [G.batterStumpsX - 4.5, 0, 0] };   // pitch-map view
 const camLook = new THREE.Vector3(), camPos = new THREE.Vector3(), want = new THREE.Vector3(), wantLook = new THREE.Vector3();
 function placeCamera(now: number, snap = false) {
-  const c = CAMS[settings.camera];
+  let c = CAMS[settings.camera];
+  if (game instanceof BowlingMode && (game.phase === 'aim' || game.phase === 'innings-over') && settings.camera === 'bowling') c = AIMING;
   toThree(c.pos, want); toThree(c.look, wantLook);
-  if (game.hasContact(now)) {             // follow the shot from above the batter (presentation only)
-    const b = game.ballPosition();
-    toThree([G.batterStumpsX + 9, 0, 9], want); wantLook.copy(b);
+  if (game.hasContact(now)) {             // follow the shot from above the striker's end (presentation only)
+    toThree([G.batterStumpsX + 9, 0, 9], want); wantLook.copy(game.ballPosition());
   }
   if (snap) { camPos.copy(want); camLook.copy(wantLook); }
-  else { camPos.lerp(want, 0.06); camLook.lerp(wantLook, 0.12); }
+  else { camPos.lerp(want, 0.05); camLook.lerp(wantLook, 0.1); }
   camera.position.copy(camPos); camera.lookAt(camLook);
 }
 
 // HUD
 function drawHud() {
   const h = game.hud;
-  $('score').textContent = h.score; $('overs').textContent = h.overs;
+  $('team').textContent = h.team; $('score').textContent = h.score; $('overs').textContent = h.overs;
   $('last').textContent = h.lastBall; $('detail').textContent = h.detail;
   $('prompt').textContent = h.summary ?? h.prompt;
-  $('aim').textContent = `${game.aimDeg > 0 ? game.aimDeg + '° off side' : game.aimDeg < 0 ? -game.aimDeg + '° leg side' : 'straight'}`;
+  $('bowlerName').textContent = h.bowler;
+  $('freehit').hidden = !h.freeHit;
+  const dl = $('deliveries');
+  const html = h.deliveries.map(d => `<span class="dl${d.selected ? ' sel' : ''}"><kbd>${d.key}</kbd> ${d.label}</span>`).join('');
+  if (dl.innerHTML !== html) dl.innerHTML = html;
+  const meter = $('meter');
+  meter.hidden = h.meter === null;
+  if (h.meter !== null) ($('meterFill') as HTMLElement).style.width = `${Math.min(100, (h.meter / 1.4) * 100)}%`;
+  if (game instanceof BattingMode) $('aim').textContent = `${game.aimDeg > 0 ? game.aimDeg + '° off side' : game.aimDeg < 0 ? -game.aimDeg + '° leg side' : 'straight'}`;
+  else $('aim').textContent = `${game.target.length < 0 ? 'full toss' : game.target.length.toFixed(1) + ' m'} · ${Math.round(Math.abs(game.target.line) * 100)} cm ${game.target.line >= 0 ? 'off' : 'leg'}`;
 }
 
 // Performance overlay (DTM-1 observations only; not N150 compliance)
@@ -70,7 +84,7 @@ const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
 canvas.addEventListener('pointermove', e => {
   const r = canvas.getBoundingClientRect();
   ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
-  ray.setFromCamera(ndc, camera); game.setLineFromRay(ray.ray);
+  ray.setFromCamera(ndc, camera); game.pointerRay(ray.ray);
 });
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 canvas.addEventListener('pointerdown', e => {
@@ -79,29 +93,44 @@ canvas.addEventListener('pointerdown', e => {
 });
 window.addEventListener('keydown', e => {
   if ((e.target as HTMLElement).tagName === 'INPUT' || (e.target as HTMLElement).tagName === 'SELECT') return;
+  if (e.repeat) return;
   unlockAudio();
-  const side = settings.camera === 'batting' ? 1 : -1;     // screen-left = off side when facing the bowler
-  if (e.code === 'Space') { e.preventDefault(); if (!$('start').hidden) return begin(); game.nextBall(e.timeStamp); }
-  if (e.code === 'KeyA' || e.code === 'ArrowLeft') game.nudgeAim(side as 1 | -1);
-  if (e.code === 'KeyD' || e.code === 'ArrowRight') game.nudgeAim(-side as 1 | -1);
+  const side = settings.camera === 'broadcast' ? -1 : 1;     // screen-left = off side when facing the bowler
+  if (e.code === 'Space') { e.preventDefault(); if (!$('start').hidden) return begin(); game.primary(e.timeStamp); }
+  const left = (game instanceof BowlingMode ? (settings.camera === 'batting' ? -1 : 1) : side) as 1 | -1;
+  if (e.code === 'KeyA' || e.code === 'ArrowLeft') game.nudgeAim(left);
+  if (e.code === 'KeyD' || e.code === 'ArrowRight') game.nudgeAim((-left) as 1 | -1);
   if (e.code === 'KeyF') game.shot('defend', e.timeStamp);
+  if (e.code === 'KeyB') game.cycleBowler();
+  if (game instanceof BowlingMode && /^Digit[1-4]$/.test(e.code)) game.selectDelivery(Number(e.code.slice(5)) - 1);
 });
 
 // Settings
+($('cam') as HTMLSelectElement).value = settings.camera;
 $('cam').addEventListener('change', e => { settings.camera = (e.target as HTMLSelectElement).value as CameraId; placeCamera(performance.now(), true); });
 $('assist').addEventListener('change', e => { settings.lineAssist = (e.target as HTMLInputElement).checked; });
 $('slow').addEventListener('change', e => { settings.halfSpeed = (e.target as HTMLInputElement).checked; });
 $('sound').addEventListener('change', e => setSound((e.target as HTMLInputElement).checked));
 $('res').addEventListener('change', e => { resScale = Number((e.target as HTMLSelectElement).value); resize(); });
+document.body.dataset.mode = mode;
+($(mode === 'bowl' ? 'modeBowl' : 'modeBat') as HTMLInputElement).checked = true;
+($('oversSel') as HTMLSelectElement).value = String(settings.overs);
 function begin() {
-  settings.overs = Number(($('oversSel') as HTMLSelectElement).value);
-  settings.lineAssist = ($('assistStart') as HTMLInputElement).checked; ($('assist') as HTMLInputElement).checked = settings.lineAssist;
-  $('start').hidden = true; unlockAudio(); game.restart();
+  const chosen: Mode = ($('modeBowl') as HTMLInputElement).checked ? 'bowl' : 'bat';
+  const overs = Number(($('oversSel') as HTMLSelectElement).value);
+  const assist = ($('assistStart') as HTMLInputElement).checked;
+  if (chosen !== mode) {                                  // a mode owns its scene actors: reload into the other mode
+    const q = new URLSearchParams(location.search); q.set('mode', chosen); q.set('overs', String(overs)); q.set('assist', assist ? '1' : '0'); q.set('go', '1');
+    location.search = q.toString(); return;
+  }
+  settings.overs = overs; settings.lineAssist = assist; ($('assist') as HTMLInputElement).checked = assist;
+  $('start').hidden = true; unlockAudio(); game.restart(); placeCamera(performance.now(), true);
 }
 $('go').addEventListener('click', begin);
+if (params.has('go')) begin();
 
 window.addEventListener('resize', resize);
-// Tab interruption: freeze the delivery timeline while hidden (CTL-012).
+// Tab interruption: freeze the delivery timeline while hidden (CTL-012/014).
 document.addEventListener('visibilitychange', () => { const t = performance.now(); if (document.hidden) game.pause(t); else game.resume(t); });
 resize(); placeCamera(performance.now(), true);
 startLoop({
@@ -110,4 +139,4 @@ startLoop({
 });
 
 // Automated-check hook, only with ?debug in the URL (read-only use by tests; never needed to play)
-if (new URLSearchParams(location.search).has('debug')) (window as unknown as { __cm: unknown }).__cm = { game, settings, renderer };
+if (params.has('debug')) (window as unknown as { __cm: unknown }).__cm = { game, settings, renderer };
