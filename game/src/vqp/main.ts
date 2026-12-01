@@ -177,10 +177,25 @@ addEventListener('keydown', e => {
   const n = Number(e.key); if (n >= 1 && n <= 5) setCam(camButtons[n - 1]!.dataset.cam!);
 });
 
+/** Load a single-file glTF JSON (buffer embedded as base64) without fetching a data: URI, which strict content
+ *  security policies can block: decode it here and hand GLTFLoader an in-memory GLB. */
+async function loadEmbeddedGltf(url: string) {
+  const json = await (await fetch(url)).json() as { buffers: { uri?: string; byteLength: number }[] };
+  const uri = json.buffers[0]!.uri!; delete json.buffers[0]!.uri;
+  const bin = Uint8Array.from(atob(uri.slice(uri.indexOf(',') + 1)), c => c.charCodeAt(0));
+  const enc = new TextEncoder().encode(JSON.stringify(json));
+  const jsonLen = (enc.length + 3) & ~3, binLen = (bin.length + 3) & ~3, total = 12 + 8 + jsonLen + 8 + binLen;
+  const glb = new Uint8Array(total), dv = new DataView(glb.buffer);
+  dv.setUint32(0, 0x46546c67, true); dv.setUint32(4, 2, true); dv.setUint32(8, total, true);
+  dv.setUint32(12, jsonLen, true); dv.setUint32(16, 0x4e4f534a, true); glb.fill(0x20, 20, 20 + jsonLen); glb.set(enc, 20);
+  const b0 = 20 + jsonLen; dv.setUint32(b0, binLen, true); dv.setUint32(b0 + 4, 0x004e4942, true); glb.set(bin, b0 + 8);
+  return new GLTFLoader().parseAsync(glb.buffer, '');
+}
+
 // load
 const base = new URL('./vqp/', location.href).href;
 Promise.all([
-  new GLTFLoader().loadAsync(base + 'cricketer_anim.glb'),
+  loadEmbeddedGltf(base + 'cricketer_anim.gltf.json'),
   fetch(base + 'cricketer_anim_markers.json').then(r => r.json() as Promise<Markers>),
 ]).then(([gl, mk]) => {
   markers = mk; model = gl.scene; scene.add(model);
