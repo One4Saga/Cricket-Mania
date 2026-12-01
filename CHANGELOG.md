@@ -2,6 +2,12 @@
 
 All notable changes to Cricket Mania are recorded here. Dates are UTC+2 (Gaborone).
 
+## 2026-12-01 — Visual research pass 2 and VQP-001 revision 3
+- VBR-002: six more frame-inspected references (R5 real slow-motion, R6 Cricket 26, R7 Ashes Cricket 2017, R8 WCC3, R9 ICC 2010, R10 late-2000s comparison, unattributed segments flagged), plus a real → game → Cricket Mania → difference → change chain for fast bowling.
+- BMR-001: elbow section corrected (anatomical angle vs extension vs MCC Law 21.2 vs ICC tolerance); the artificially constant elbow is withdrawn.
+- VQP-001 rev 3: ~5° natural elbow extension; trunk flexion after release 50° → 68°; hand sweeps to knee height; back leg trails then steps through.
+- Sources SRC-059–064 registered (SRC-059 is the next free ID across all branches).
+
 ## 2026-12-01 — VQP-001 revision 2: bowling arm as an anatomical chain
 - Fast-bowling arm rebuilt from shoulder girdle, elbow flexion schedule (no extension after shoulder level, Law 21.2), wrist cock and snap, post-release pronation and finger roll; gather unfold lengthened to ~0.16 s.
 - Centre-of-mass overlay relabelled as a segment-based estimate.

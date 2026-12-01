@@ -6,8 +6,8 @@ Method (not hand-keyed joint angles): an action is described biomechanically —
   * foot contacts (where and when each foot is planted; planted feet do not move, so they cannot slide),
   * a pelvis path (position, height, yaw), spine flexion/side-bend/rotation distributed over five vertebrae,
   * a bowling-arm chain rather than a rigid radius: shoulder-girdle elevation/protraction (clavicle), a swing-plane
-    angle for the upper arm, an elbow-flexion schedule (no elbow extension after the arm passes shoulder level —
-    Law 21.2), wrist cocking before release and a flexion snap through it, forearm pronation and finger roll after it,
+    angle for the upper arm, an elbow-flexion schedule with a small natural extension through the delivery window
+    (SRC-059/060), wrist cocking before release and a flexion snap through it, forearm pronation and finger roll after it,
 and inverse kinematics solves the limbs. Everything is then baked to plain FK keyframes and the helpers removed.
 
 Fast-bowling timings (right-arm, medians): back-foot contact -> front-foot contact 0.177 s, front-foot contact ->
@@ -111,15 +111,16 @@ PELVIS = [  # (t, x, y, z, yaw_pelvis, yaw_shoulders, flex, side_bend, lean)
     (FFC, 0.08, 0.55, PELVIS_H - 0.10, -35, -75, -4, 6, 0),           # front-foot contact: hips lead the shoulders
     (-0.05, 0.10, 0.30, PELVIS_H - 0.09, -12, -30, 4, 16, 0),
     (BR, 0.11, 0.16, PELVIS_H - 0.08, 5, 15, 10, 22, 0),               # release: chest-on, flexing and bending away
-    (0.12, 0.14, -0.20, PELVIS_H - 0.18, 25, 45, 48, 20, 0),
-    (FTGC, 0.30, -1.10, PELVIS_H - 0.20, 30, 50, 55, 10, 0),           # follow-through: deep trunk flexion
-    (0.55, 0.65, -2.70, PELVIS_H - 0.10, 25, 35, 30, 4, 0),
+    (0.12, 0.14, -0.20, PELVIS_H - 0.20, 25, 45, 66, 18, 0),
+    (0.19, 0.20, -0.62, PELVIS_H - 0.24, 28, 48, 78, 14, 0),           # trunk near horizontal over the braced front leg
+    (FTGC, 0.30, -1.10, PELVIS_H - 0.22, 30, 50, 70, 10, 0),           # follow-through (VBR-002 R5, R6)
+    (0.55, 0.65, -2.70, PELVIS_H - 0.10, 25, 35, 34, 4, 0),
     (0.86, 1.08, -3.80, PELVIS_H - 0.06, 22, 28, 18, 0, 0),
     (1.40, 1.70, -4.95, PELVIS_H - 0.02, 25, 25, 8, 0, 0),
 ]
 # bowling-arm angle phi in the shoulder plane: 0 = hanging down, 90 = pointing forward, 180 = straight up, 270 = back.
-BOWL_PHI = [(-1.20, None), (-0.55, None), (-0.40, 340), (BFC, 315), (FFC, 250), (-0.05, 214), (BR, 186), (0.08, 128),
-            (0.18, 60), (FTGC, 20), (0.5, 10), (1.4, 5)]
+BOWL_PHI = [(-1.20, None), (-0.55, None), (-0.40, 340), (BFC, 315), (FFC, 250), (-0.05, 214), (BR, 186), (0.08, 122),
+            (0.15, 48), (FTGC, 15), (0.5, 10), (1.4, 5)]
 FRONT_ARM = [  # (t, local offset of the left hand from the left shoulder, in the shoulder frame: +x out, -y forward, +z up)
     (-1.20, Vector((0.10, -0.25, -0.40))), (-0.90, Vector((0.10, 0.10, -0.45))), (-0.62, Vector((0.05, -0.30, -0.25))),
     (-0.42, Vector((-0.10, -0.25, 0.10))), (BFC, Vector((0.05, -0.45, 0.45))), (FFC, Vector((0.12, -0.55, 0.25))),
@@ -129,11 +130,13 @@ CARRY = [(-1.20, Vector((-0.02, -0.28, -0.22))), (-0.90, Vector((-0.02, -0.30, -
          (-0.48, Vector((0.14, -0.22, 0.12)))]   # ball carried near the chest, brought to the chin at the gather
 
 # --- bowling-arm chain schedules (PROVISIONAL authoring values; BMR-001 §3) ---------------------------------------
-# Elbow flexion (deg). The arm passes shoulder level (phi = 270, behind) between BFC and FFC; from there to release the
-# flexion is held or increased, never reduced, so the elbow does not straighten (Law 21.2). It is carried slightly
-# bent (not locked straight) and flexes substantially after release as the arm decelerates across the body.
-ELBOW = [(-0.48, 70.0), (-0.40, 45.0), (BFC, 18.0), (-0.20, 13.0), (FFC, 13.0), (BR, 13.0), (0.06, 22.0), (0.16, 48.0),
-         (FTGC, 62.0), (0.55, 50.0), (1.40, 32.0)]
+# Elbow flexion (deg). Not held artificially constant: laboratory studies find most bowlers extend the elbow by a few
+# degrees between upper arm horizontal and release (SRC-059: group means ~5-7 deg), and ICC review applies a measured
+# 15 deg extension tolerance over that window (SRC-060) - something that cannot be judged by eye (SRC-062). This
+# action extends ~6 deg (19 -> 13) through that window, a representative value, then flexes as the arm decelerates.
+# It is an authoring value for one action family, not a universal constant or a legality measurement.
+ELBOW = [(-0.48, 70.0), (-0.40, 45.0), (BFC, 22.0), (-0.20, 19.0), (FFC, 18.0), (-0.05, 15.5), (BR, 13.0), (0.06, 22.0),
+         (0.16, 48.0), (FTGC, 62.0), (0.55, 50.0), (1.40, 32.0)]
 # Wrist: + = extension (hand lagging behind the forearm in the swing direction). Cocked late in the upswing, snapped
 # into flexion through release.
 WRIST = [(-0.48, 10.0), (FFC, 22.0), (-0.04, 30.0), (BR, 5.0), (0.05, -30.0), (0.15, -20.0), (FTGC, -8.0), (1.40, 0.0)]
@@ -162,6 +165,12 @@ def foot_state(side, t):
     if prev is nxt: return Vector((prev[3], prev[4], ANKLE_H)), prev[5], True
     u = (t - prev[2]) / (nxt[1] - prev[2]); s = smooth(u)
     lift = 0.22 if not (side == 'L' and prev[1] < -0.6 and nxt[1] > -0.2) else 0.42   # knee drive in the bound
+    if side == 'R' and prev[1] == BFC:
+        # back leg after release: it trails high behind while the trunk flexes over the front leg, then sweeps
+        # through (VBR-002 R5 10.75–11.25 s; R6 70.13–70.40 s). Horizontal progress lags, lift peaks early.
+        s = smooth(u) ** 1.8; lift = 0.36
+        return (Vector((lerp(prev[3], nxt[3], s), lerp(prev[4], nxt[4], s), ANKLE_H + lift * math.sin(math.pi * u ** 0.7))),
+                lerp(prev[5], nxt[5], s), False)
     p = Vector((lerp(prev[3], nxt[3], s), lerp(prev[4], nxt[4], s), ANKLE_H + lift * math.sin(math.pi * u)))
     return p, lerp(prev[5], nxt[5], s), False
 
