@@ -5,7 +5,7 @@
  * Local frame: the figure faces local +z, up +y; its RIGHT side is local -x (Three.js is right-handed; see coords.ts).
  */
 import * as THREE from 'three';
-import { BAT, batFrame, type Vec3 } from '../sim';
+import { contactXFor, BAT, batFrame, type Vec3 } from '../sim';
 import { toThree } from './coords';
 
 const geo = {
@@ -207,21 +207,25 @@ export class BatterRig {
     poseRun(r, phase, speed);
   }
   /** @param th bat swing angle (deg) @param stride 0..1 front-foot stride @param follow 0..1 follow-through lean */
-  update(yLine: number, th: number, aimDeg: number, handsZ: number, stride: number, follow: number) {
+  /** @param foot footwork (M5); the body steps to the simulated contact position (sim batterMotion) */
+  update(yLine: number, th: number, aimDeg: number, handsZ: number, stride: number, follow: number, foot: 'front' | 'back' = 'front') {
     const r = this.rig;
     for (const s of ['L', 'R'] as const) r.shoulder[s].visible = false;
     this.armL.visible = this.armR.visible = true;
     if (this.carried) this.carried.visible = false;
     rest(r);
     // RH batter: side-on, chest to the off side (+y), feet either side of the line, front (left) foot toward the bowler
-    placeRig(r, [BAT.handsX + 0.32 + 0.05 * (1 - stride), yLine - 0.36, 0], [0.1, 1, 0]);
+    // front foot: the front (left) leg strides down the pitch; back foot: the whole body moves back toward the stumps
+    const back = foot === 'back' ? stride : 0, fwd = foot === 'front' ? stride : 0;
+    placeRig(r, [BAT.handsX + 0.32 + 0.05 * (1 - fwd) + (contactXFor('back') - BAT.handsX) * back, yLine - 0.36, 0], [0.1, 1, 0]);
+    stride = fwd;
     r.pelvis.position.y = (0.9 - 0.08 * stride) * r.k;
     r.spine.rotation.x = 0.32 + 0.12 * stride - 0.15 * follow; r.spine.rotation.z = -0.1 * stride;
     r.hip.L.rotation.z = -0.25 - 0.55 * stride; r.knee.L.rotation.x = -(-0.3 - 0.3 * stride);   // left leg strides down the pitch (-x)
     r.hip.R.rotation.z = 0.12; r.knee.R.rotation.x = -(-0.35 + 0.2 * stride);
     r.hip.L.rotation.x = -(0.15); r.hip.R.rotation.x = -(0.1);
     // hands from the authoritative bat frame
-    const f = batFrame(th, aimDeg, yLine, handsZ);
+    const f = batFrame(th, aimDeg, yLine, handsZ, contactXFor(foot));
     toThree(f.H, this.b);
     for (const [side, arm] of [['L', this.armL], ['R', this.armR]] as const) {
       r.root.updateMatrixWorld(true);

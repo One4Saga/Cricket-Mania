@@ -18,7 +18,15 @@ export const BAT = {
   sweet: 0.68,                   // PROVISIONAL
   aimGain: 0.55,                 // PROVISIONAL (rebound roughly doubles the face angle; EXP-004A check)
   handsZmin: 0.75, handsZmax: 1.45,
+  /** Hands position along the pitch at contact, by footwork (M5). Front foot: forward of the popping crease (17.68),
+   *  meeting the ball nearer the bounce. Back foot: back toward the stumps (18.9), a later look at the ball.
+   *  PROVISIONAL geometry for a 1.8–1.9 m batter; replace with CMKB-03 values when sourced. */
+  contactX: { front: 17.35, back: 18.25 },
 } as const;
+
+/** Footwork: where the batter meets the ball. Absent means front foot (the pre-M5 behaviour, so old records replay). */
+export type Foot = 'front' | 'back';
+export const contactXFor = (foot: Foot | undefined): number => BAT.contactX[foot ?? 'front'];
 
 export type ShotId = 'drive' | 'loft' | 'defend';
 export interface ShotFamily { label: string; th0: number; th1: number; T: number; loftDeg: number; softHands?: { mEffMax: number; e: number } }
@@ -28,7 +36,7 @@ export const SHOTS: Record<ShotId, ShotFamily> = {
   defend: { label: 'Defend', th0: -35, th1: 8, T: 0.32, loftDeg: -6, softHands: { mEffMax: 0.9, e: 0.25 } },
 };
 
-export interface ShotInput { shot: ShotId; aimDeg: number; yLine: number; ts: number; handsZ: number }
+export interface ShotInput { shot: ShotId; aimDeg: number; yLine: number; ts: number; handsZ: number; foot?: Foot }
 export interface BatFrame { H: Vec3; b: Vec3; n0: Vec3; w: Vec3 }
 
 const RAD = Math.PI / 180;
@@ -41,10 +49,10 @@ export function swingAngle(shot: ShotId, ts: number | null, t: number): number {
 }
 
 /** Bat frame for an angle: hands H, blade direction b (hands->toe), face normal n0, width direction w. */
-export function batFrame(thDeg: number, aimDeg: number, yLine: number, handsZ: number): BatFrame {
+export function batFrame(thDeg: number, aimDeg: number, yLine: number, handsZ: number, handsX: number = BAT.handsX): BatFrame {
   const th = thDeg * RAD, a = aimDeg * BAT.aimGain * RAD;
   const u: Vec3 = [-Math.cos(a), Math.sin(a), 0];
-  const H: Vec3 = [BAT.handsX, yLine, handsZ];
+  const H: Vec3 = [handsX, yLine, handsZ];
   const b: Vec3 = [Math.sin(th) * u[0], Math.sin(th) * u[1], -Math.cos(th)];
   const n0: Vec3 = [Math.cos(th) * u[0], Math.cos(th) * u[1], Math.sin(th)];
   return { H, b, n0, w: norm(cross(b, n0)) };
@@ -52,8 +60,9 @@ export function batFrame(thDeg: number, aimDeg: number, yLine: number, handsZ: n
 export const bladePoint = (f: BatFrame, s: number): Vec3 => addScaled(f.H, f.b, s);
 
 /** Vertical hands assist (EXP-004A simplification, documented): blade near vertical at contact. */
-export function handsHeightFor(samples: readonly Sample[]): number {
-  const q = samples.find(s => s.p[0] >= BAT.handsX) ?? samples[samples.length - 1]!;
+export function handsHeightFor(samples: readonly Sample[], foot?: Foot): number {
+  const x = contactXFor(foot);
+  const q = samples.find(s => s.p[0] >= x) ?? samples[samples.length - 1]!;
   return Math.max(BAT.handsZmin, Math.min(BAT.handsZmax, q.p[2] + BAT.sweet));
 }
 
@@ -73,7 +82,7 @@ export function findContact(samples: readonly Sample[], input: ShotInput, tEnd =
       if (t < input.ts) continue;
       if (t > tEnd) return null;
       const c = lerp(A.p, B.p, k / SIM.substeps);
-      const f = batFrame(swingAngle(input.shot, input.ts, t), input.aimDeg, input.yLine, input.handsZ);
+      const f = batFrame(swingAngle(input.shot, input.ts, t), input.aimDeg, input.yLine, input.handsZ, contactXFor(input.foot));
       const rel = sub(c, f.H);
       const along = dot(rel, f.b), h = dot(rel, f.n0), w = dot(rel, f.w);
       const inBlade = along >= BAT.handle && along <= BAT.toe + R * 0.5 && Math.abs(w) <= BAT.halfWidth + R * 0.7;
@@ -91,8 +100,9 @@ export interface Impact { v: Vec3; edge: number; e: number; mEff: number; batSpe
 /** Impulse at the contact point. Effective mass = I_hand / s^2 (SRC-012); restitution peaks at the sweet spot. */
 export function impact(contact: Contact, input: ShotInput): Impact | null {
   const shot = SHOTS[input.shot], dt = 0.002, R = BALL.radius, M = BALL.mass;
-  const f2 = batFrame(swingAngle(input.shot, input.ts, contact.t + dt), input.aimDeg, input.yLine, input.handsZ);
-  const f1 = batFrame(swingAngle(input.shot, input.ts, contact.t - dt), input.aimDeg, input.yLine, input.handsZ);
+  const hx = contactXFor(input.foot);
+  const f2 = batFrame(swingAngle(input.shot, input.ts, contact.t + dt), input.aimDeg, input.yLine, input.handsZ, hx);
+  const f1 = batFrame(swingAngle(input.shot, input.ts, contact.t - dt), input.aimDeg, input.yLine, input.handsZ, hx);
   const vBat = scale(sub(bladePoint(f2, contact.s), bladePoint(f1, contact.s)), 1 / (2 * dt));
   let n = norm(addScaled(contact.f.n0, [0, 0, 1], Math.tan(shot.loftDeg * RAD)));
   const edgeStart = BAT.halfWidth - 0.012;
@@ -120,4 +130,23 @@ export function idealSwingStart(samples: readonly Sample[], input: Omit<ShotInpu
     if (!best || q < best.q) best = { ts, q };
   }
   return best ? best.ts : null;
+}
+
+/**
+ * Animation interface (M5): what the batter's body must show for a shot, derived from the same input the contact
+ * test uses. Animations (placeholder rig now, VQP clips later) follow this; it never feeds back into outcomes.
+ *  - foot: which way the batter moves; stepFrom/stepTo: stance hands x -> contact hands x (m along the pitch)
+ *  - stride: 0..1 progress of the step at time t (the step lands ~40 ms before the swing reaches the ball line)
+ *  - bat: the authoritative bat frame at t (hands must stay on it)
+ */
+export const STANCE_HANDS_X = 18.0;   // PROVISIONAL: hands in the stance, just inside the popping crease
+export interface BatterMotion { foot: Foot; stepFrom: number; stepTo: number; stride: number; follow: number; bat: BatFrame }
+export function batterMotion(input: ShotInput, t: number): BatterMotion {
+  const foot = input.foot ?? 'front', sh = SHOTS[input.shot];
+  const stepT = foot === 'front' ? 0.16 : 0.12;                       // PROVISIONAL step durations
+  const landAt = input.ts + sh.T * 0.5 - 0.04;
+  const stride = Math.max(0, Math.min(1, (t - (landAt - stepT)) / stepT));
+  const follow = Math.max(0, Math.min(1, (t - input.ts - sh.T) / 0.3));
+  return { foot, stepFrom: STANCE_HANDS_X, stepTo: contactXFor(foot), stride, follow,
+    bat: batFrame(swingAngle(input.shot, input.ts, t), input.aimDeg, input.yLine, input.handsZ, contactXFor(foot)) };
 }

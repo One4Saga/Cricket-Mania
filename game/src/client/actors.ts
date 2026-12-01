@@ -44,8 +44,8 @@ export class BatView {
     this.blade.castShadow = true;
     this.group.add(this.blade, this.handle); scene.add(this.group);
   }
-  update(thDeg: number, aimDeg: number, yLine: number, handsZ: number) {
-    const f = batFrame(thDeg, aimDeg, yLine, handsZ);
+  update(thDeg: number, aimDeg: number, yLine: number, handsZ: number, handsX?: number) {
+    const f = batFrame(thDeg, aimDeg, yLine, handsZ, handsX);
     toThree(f.w, this.x); toThree(f.b, this.y); toThree(f.n0, this.z);
     if (this.x.dot(this.y.clone().cross(this.z)) < 0) this.x.negate();   // sim frame is mirror-handed (coords.ts)
     this.m.makeBasis(this.x, this.y, this.z);

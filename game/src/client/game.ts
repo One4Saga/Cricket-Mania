@@ -5,7 +5,7 @@
  * Animation follows the simulation clock (release at t = 0; the play's own fixed-step timeline after the bat).
  */
 import * as THREE from 'three';
-import {
+import { batterMotion, contactXFor, type Foot,
   BAT, DELIVERIES, DeliveryClock, FIELD_PRESETS, GEOMETRY as G, PROFILES, PlaySim, RUNNERS, SHOTS, TRAITS, applyBall, bowl,
   callDelivery, DEFAULT_VENUE, eligibleBowlers, executeDelivery, handsHeightFor, idealSwingStart, layoutField, mulberry32,
   outcomeFromPlay, oversString, passTime, playBall, positionAt, remember, resolveBall, solveAim, swingAngle, terminalTime,
@@ -23,7 +23,7 @@ import type { Stage } from './stage';
 
 export type CameraId = 'batting' | 'broadcast' | 'bowling' | 'side';
 export type Mode = 'bat' | 'bowl';
-export interface Settings { lineAssist: boolean; halfSpeed: boolean; camera: CameraId; autoRun: boolean }
+export interface Settings { lineAssist: boolean; halfSpeed: boolean; camera: CameraId; autoRun: boolean; footAssist: boolean }
 /** What a mode needs to play one innings of a shared match. */
 export interface ModeCtx { match: MatchState; seed: number; bowlingKit: Kit; battingKit: Kit }
 
@@ -356,7 +356,9 @@ abstract class BaseMode {
 
 /** You bat; the computer bowls and fields. */
 export class BattingMode extends BaseMode {
-  private swing: { shot: ShotId; ts: number; aimDeg: number; yLine: number } | null = null;
+  private swing: { shot: ShotId; ts: number; aimDeg: number; yLine: number; foot: Foot } | null = null;
+  /** Footwork chosen this ball (W forward, S back); null = not chosen (assist decides, or front foot without assist). */
+  private footChoice: Foot | null = null;
   private handsZ: number = BAT.handsZ; yLine = 0.05;
 
   constructor(stage: Stage, settings: Settings, ctx: ModeCtx) {
@@ -381,21 +383,32 @@ export class BattingMode extends BaseMode {
     this.handsZ = handsHeightFor(this.traj.samples);
     const deadline = this.traj.events.atStumps?.t ?? this.traj.samples[this.traj.samples.length - 1]!.t;
     this.clock = new DeliveryClock(now, this.style.runup, { speed: this.settings.halfSpeed ? 0.5 : 1, lineAssist: this.settings.lineAssist }, deadline);
-    this.swing = null; this.res = null; this.committed = false; this.phase = 'runup';
+    this.swing = null; this.footChoice = null; this.res = null; this.committed = false; this.phase = 'runup';
     this.call = callDelivery(this.traj, false, false);
     this.hud.lastBall = ''; this.hud.detail = ''; this.refreshHud();
   }
 
   private get assist() { return this.clock?.settings.lineAssist ?? this.settings.lineAssist; }
-  private trueLine(): number { return this.traj!.samples.find(s => s.p[0] >= BAT.handsX)?.p[1] ?? 0; }
+  private trueLine(foot: Foot = this.foot()): number { return this.traj!.samples.find(s => s.p[0] >= contactXFor(foot))?.p[1] ?? 0; }
+  /** The footwork used: the player's choice, else the assist's (back to the short ball), else front foot. */
+  private foot(): Foot {
+    if (this.footChoice) return this.footChoice;
+    if (!this.settings.footAssist || !this.traj) return 'front';
+    const b = this.traj.events.bounce, L = b ? G.batterStumpsX - b.p[0] : -1;
+    return L > (DELIVERIES[this.deliveryId]!.spinRev > 0 ? 4.6 : 6.4) ? 'back' : 'front';
+  }
+  /** W / S: choose footwork for this ball (before the swing). */
+  setFoot(foot: Foot) { if (this.traj && !this.swing && !this.committed) { this.footChoice = foot; this.handsZ = handsHeightFor(this.traj.samples, foot); } }
 
   /** Shot input with its event timestamp; accepted against the delivery timeline (CTL-012). */
   shot(shot: ShotId, eventTime: number) {
     if (!this.traj || !this.clock || this.swing || this.committed) return;
     const ts = this.clock.acceptSwing(eventTime);
     if (ts === null) return;
-    if (this.assist) this.yLine = this.trueLine();
-    this.swing = { shot, ts, aimDeg: this.aimDeg, yLine: this.yLine };
+    const foot = this.foot();
+    this.handsZ = handsHeightFor(this.traj.samples, foot);
+    if (this.assist) this.yLine = this.trueLine(foot);
+    this.swing = { shot, ts, aimDeg: this.aimDeg, yLine: this.yLine, foot };
     this.res = resolveBall(this.traj, { ...this.swing, handsZ: this.handsZ });
     this.call = callDelivery(this.traj, false, !!this.res.after);
   }
@@ -407,7 +420,7 @@ export class BattingMode extends BaseMode {
   }
   pointerRay(ray: THREE.Ray) {
     if (this.swing || this.assist) return;
-    const plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), -BAT.handsX);
+    const plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), -contactXFor(this.foot()));
     const hit = ray.intersectPlane(plane, this.tmp);
     if (hit) this.yLine = Math.max(-0.8, Math.min(0.8, -hit.x));
   }
@@ -429,7 +442,8 @@ export class BattingMode extends BaseMode {
     if (note) detail.push(note);
     const ps = this.playSummary(); if (ps) detail.push(ps);
     if (sw) {
-      const ideal = idealSwingStart(this.traj!.samples, { shot: sw.shot, aimDeg: sw.aimDeg, yLine: sw.yLine, handsZ: this.handsZ }, terminalTime(this.traj!));
+      const ideal = idealSwingStart(this.traj!.samples, { shot: sw.shot, aimDeg: sw.aimDeg, yLine: sw.yLine, handsZ: this.handsZ, foot: sw.foot }, terminalTime(this.traj!));
+      detail.push(sw.foot === 'back' ? 'back foot' : 'front foot');
       if (ideal !== null) { const e = Math.round((sw.ts - ideal) * 1000); detail.push(e === 0 ? 'timing perfect' : `${Math.abs(e)} ms ${e < 0 ? 'early' : 'late'}`); }
       if (res.impact) detail.push(`${Math.round(Math.hypot(...res.impact.v) * 3.6)} km/h off the bat`);
     }
@@ -454,16 +468,16 @@ export class BattingMode extends BaseMode {
       : (t < -0.4 ? -20 : -20 + (SHOTS.drive.th0 + 20) * Math.min(1, (t + 0.4) / 0.4));
     const yLine = this.assist && this.traj && !this.swing ? this.trueLine() : (this.swing?.yLine ?? this.yLine);
     const aim = this.swing?.aimDeg ?? this.aimDeg;
-    this.bat.update(th, aim, yLine, this.handsZ);
-    const stride = this.swing ? Math.min(1, Math.max(0, (t - this.swing.ts + 0.12) / 0.16)) : 0;
-    const follow = this.swing ? Math.min(1, Math.max(0, (t - this.swing.ts - SHOTS[this.swing.shot].T) / 0.3)) : 0;
-    this.batter.update(yLine, th, aim, this.handsZ, stride, follow);
+    const foot = this.swing?.foot ?? this.foot();
+    const mo = this.swing ? batterMotion({ ...this.swing, handsZ: this.handsZ }, t) : null;
+    this.bat.update(th, aim, yLine, this.handsZ, contactXFor(foot));
+    this.batter.update(yLine, th, aim, this.handsZ, mo?.stride ?? 0, mo?.follow ?? 0, foot);
   }
 
   debugIdeal(shot: ShotId): number | null {
     if (!this.traj) return null;
-    const yLine = this.assist ? this.trueLine() : this.yLine;
-    return idealSwingStart(this.traj.samples, { shot, aimDeg: this.aimDeg, yLine, handsZ: this.handsZ }, terminalTime(this.traj));
+    const foot = this.foot(), yLine = this.assist ? this.trueLine(foot) : this.yLine;
+    return idealSwingStart(this.traj.samples, { shot, aimDeg: this.aimDeg, yLine, handsZ: handsHeightFor(this.traj.samples, foot), foot }, terminalTime(this.traj));
   }
   get play() { return this.playSim; }
 }
@@ -547,7 +561,7 @@ export class BowlingMode extends BaseMode {
       { runsNeeded: this.match.target === null ? null : this.match.target - inn.runs, ballsLeft: total - inn.legalBalls, wicketsDown: inn.wickets,
         oversTotal: this.overs, ballsBowled: inn.legalBalls, field: this.field.map(f => f.home) }, this.aiRng);
     const dc = this.decision;
-    this.res = resolveBall(this.traj, dc.shot ? { shot: dc.shot, ts: dc.ts, aimDeg: dc.aimDeg, yLine: dc.yLine, handsZ: dc.handsZ } : null);
+    this.res = resolveBall(this.traj, dc.shot ? { shot: dc.shot, ts: dc.ts, aimDeg: dc.aimDeg, yLine: dc.yLine, handsZ: dc.handsZ, foot: dc.foot } : null);
     this.call = callDelivery(this.traj, this.exec.overstepped, !!this.res.after);
     this.refreshHud();
   }
@@ -562,7 +576,7 @@ export class BowlingMode extends BaseMode {
   protected finishBall() {
     const res = this.res!, dc = this.decision!, ex = this.exec!, d = DELIVERIES[this.deliveryId]!;
     const trace = { mode: 'bowl', delivery: this.deliveryId, bowler: this.bowlerId, aim: this.aim, pitch: 'baseline', execution: { ...ex },
-      ai: { shot: dc.shot, ts: dc.ts, aimDeg: dc.aimDeg, yLine: dc.yLine, handsZ: dc.handsZ, read: dc.read, reason: dc.reason },
+      ai: { shot: dc.shot, ts: dc.ts, aimDeg: dc.aimDeg, yLine: dc.yLine, handsZ: dc.handsZ, foot: dc.foot, read: dc.read, reason: dc.reason },
       contactT: res.contact?.t ?? null, stumpsT: this.traj!.events.atStumps?.t ?? null };
     const { note } = this.commit(trace);
     this.memory = remember(this.memory, this.deliveryId);
@@ -605,10 +619,9 @@ export class BowlingMode extends BaseMode {
     if (dc?.shot) th = swingAngle(dc.shot, dc.ts, t);
     else if (dc && t > 0.2) th = -150;
     const aim = dc?.aimDeg ?? 0;
-    this.bat.update(th, aim, yLine, handsZ);
-    const stride = dc?.shot ? Math.min(1, Math.max(0, (t - dc.ts + 0.12) / 0.16)) : 0;
-    const follow = dc?.shot ? Math.min(1, Math.max(0, (t - dc.ts - SHOTS[dc.shot].T) / 0.3)) : 0;
-    this.batter.update(yLine, th, aim, handsZ, stride, follow);
+    const mo = dc?.shot ? batterMotion({ shot: dc.shot, ts: dc.ts, aimDeg: dc.aimDeg, yLine, handsZ, foot: dc.foot }, t) : null;
+    this.bat.update(th, aim, yLine, handsZ, contactXFor(dc?.foot));
+    this.batter.update(yLine, th, aim, handsZ, mo?.stride ?? 0, mo?.follow ?? 0, dc?.foot ?? 'front');
   }
 
   private drawBands(spin: boolean) {
