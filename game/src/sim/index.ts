@@ -11,3 +11,5 @@ export * from './rng';
 export * from './umpire';
 export * from './bowling';
 export * from './batterAI';
+export * from './field';
+export * from './play';

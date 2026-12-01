@@ -26,7 +26,7 @@ function resize() {
 const stage = buildStage();
 const camera = new THREE.PerspectiveCamera(50, 16 / 9, 0.1, 600);
 const mode: Mode = params.get('mode') === 'bowl' ? 'bowl' : 'bat';
-const settings: Settings = { overs: Number(params.get('overs') ?? 2) || 2, lineAssist: params.get('assist') !== '0', halfSpeed: false, camera: mode === 'bowl' ? 'bowling' : 'batting', mode };
+const settings: Settings = { overs: Number(params.get('overs') ?? 2) || 2, lineAssist: params.get('assist') !== '0', halfSpeed: false, camera: mode === 'bowl' ? 'bowling' : 'batting', mode, autoRun: params.get('autorun') !== '0' };
 const game: GameMode = mode === 'bowl' ? new BowlingMode(stage, settings) : new BattingMode(stage, settings);
 
 // Cameras (experimental; none is final — review 09). Positions in sim coordinates.
@@ -54,7 +54,8 @@ function placeCamera(now: number, snap = false) {
 function drawHud() {
   const h = game.hud;
   $('team').textContent = h.team; $('score').textContent = h.score; $('overs').textContent = h.overs;
-  $('last').textContent = h.lastBall; $('detail').textContent = h.detail;
+  $('last').textContent = h.live && (h.phase === 'live') ? h.live : h.lastBall; $('detail').textContent = h.phase === 'live' ? '' : h.detail;
+  $('fieldName').textContent = h.field;
   $('prompt').textContent = h.summary ?? h.prompt;
   $('bowlerName').textContent = h.bowler;
   $('freehit').hidden = !h.freeHit;
@@ -68,14 +69,20 @@ function drawHud() {
   else $('aim').textContent = `${game.target.length < 0 ? 'full toss' : game.target.length.toFixed(1) + ' m'} · ${Math.round(Math.abs(game.target.line) * 100)} cm ${game.target.line >= 0 ? 'off' : 'leg'}`;
 }
 
-// Performance overlay (DTM-1 observations only; not N150 compliance)
-const frames: number[] = []; let lastFrame = performance.now();
-function perf(now: number) {
-  frames.push(now - lastFrame); lastFrame = now; if (frames.length > 240) frames.shift();
+// Performance overlay (DTM-1 observations only; not N150 compliance). Monitored from M1 (review M3 §6):
+// frame time, draw calls, triangles, simulation cost (play + judgement), animation/posing cost, JS heap (Chromium only).
+const frames: number[] = [], simCost: number[] = [], animCost: number[] = []; let lastFrame = performance.now();
+const mean = (a: number[]) => a.reduce((x, y) => x + y, 0) / Math.max(1, a.length);
+export const perfStats = { fps: 0, avg: 0, p95: 0, draws: 0, tris: 0, sim: 0, anim: 0, heapMB: 0 };
+function perf(now: number, animMs: number) {
+  frames.push(now - lastFrame); lastFrame = now; simCost.push(game.simMs); animCost.push(animMs);
+  for (const a of [frames, simCost, animCost]) if (a.length > 240) a.shift();
   if (frames.length % 30 === 0) {
-    const sorted = [...frames].sort((a, b) => a - b), avg = frames.reduce((a, b) => a + b, 0) / frames.length;
+    const sorted = [...frames].sort((a, b) => a - b), avg = mean(frames);
     const p95 = sorted[Math.floor(sorted.length * 0.95)] ?? 0, info = renderer.info.render;
-    $('perf').textContent = `${(1000 / avg).toFixed(0)} fps · ${avg.toFixed(1)} ms avg · p95 ${p95.toFixed(1)} ms · ${info.calls} draws · ${(info.triangles / 1000).toFixed(0)}k tris`;
+    const mem = (performance as unknown as { memory?: { usedJSHeapSize: number } }).memory;
+    Object.assign(perfStats, { fps: 1000 / avg, avg, p95, draws: info.calls, tris: info.triangles, sim: mean(simCost), anim: mean(animCost), heapMB: mem ? mem.usedJSHeapSize / 1048576 : 0 });
+    $('perf').textContent = `${(1000 / avg).toFixed(0)} fps · ${avg.toFixed(1)} ms (p95 ${p95.toFixed(1)}) · ${info.calls} draws · ${(info.triangles / 1000).toFixed(0)}k tris · sim ${perfStats.sim.toFixed(2)} ms · anim ${perfStats.anim.toFixed(2)} ms${mem ? ` · heap ${perfStats.heapMB.toFixed(0)} MB` : ''}`;
   }
 }
 
@@ -102,6 +109,9 @@ window.addEventListener('keydown', e => {
   if (e.code === 'KeyD' || e.code === 'ArrowRight') game.nudgeAim((-left) as 1 | -1);
   if (e.code === 'KeyF') game.shot('defend', e.timeStamp);
   if (e.code === 'KeyB') game.cycleBowler();
+  if (e.code === 'KeyG') game.cycleField();
+  if (e.code === 'KeyR') game.runCall('run', e.timeStamp);
+  if (e.code === 'KeyX') game.runCall('stop', e.timeStamp);
   if (game instanceof BowlingMode && /^Digit[1-4]$/.test(e.code)) game.selectDelivery(Number(e.code.slice(5)) - 1);
 });
 
@@ -110,6 +120,8 @@ window.addEventListener('keydown', e => {
 $('cam').addEventListener('change', e => { settings.camera = (e.target as HTMLSelectElement).value as CameraId; placeCamera(performance.now(), true); });
 $('assist').addEventListener('change', e => { settings.lineAssist = (e.target as HTMLInputElement).checked; });
 $('slow').addEventListener('change', e => { settings.halfSpeed = (e.target as HTMLInputElement).checked; });
+($('autorun') as HTMLInputElement).checked = settings.autoRun;
+$('autorun').addEventListener('change', e => { settings.autoRun = (e.target as HTMLInputElement).checked; });
 $('sound').addEventListener('change', e => setSound((e.target as HTMLInputElement).checked));
 $('res').addEventListener('change', e => { resScale = Number((e.target as HTMLSelectElement).value); resize(); });
 document.body.dataset.mode = mode;
@@ -135,8 +147,8 @@ document.addEventListener('visibilitychange', () => { const t = performance.now(
 resize(); placeCamera(performance.now(), true);
 startLoop({
   update: () => { game.update(performance.now()); },
-  render: (_alpha, now) => { game.render(now); placeCamera(now); renderer.render(stage.scene, camera); drawHud(); perf(now); },
+  render: (_alpha, now) => { const a0 = performance.now(); game.render(now); const anim = performance.now() - a0; placeCamera(now); renderer.render(stage.scene, camera); drawHud(); perf(now, anim); },
 });
 
 // Automated-check hook, only with ?debug in the URL (read-only use by tests; never needed to play)
-if (params.has('debug')) (window as unknown as { __cm: unknown }).__cm = { game, settings, renderer };
+if (params.has('debug')) (window as unknown as { __cm: unknown }).__cm = { game, settings, renderer, perfStats };

@@ -190,9 +190,28 @@ export class BatterRig {
     for (const a of [this.armL, this.armR]) { a.castShadow = true; scene.add(a); }
     scene.add(this.rig.root);
   }
+  private carried: THREE.Mesh | null = null;
+  /** Running between the wickets: the rig's own arms, the bat carried in the right hand (BatView hidden). */
+  run(x: number, y: number, dir: 1 | -1, phase: number, speed: number) {
+    const r = this.rig;
+    for (const s of ['L', 'R'] as const) r.shoulder[s].visible = true;
+    this.armL.visible = this.armR.visible = false;
+    if (!this.carried) {
+      this.carried = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.85, 0.04), mat('#d9c08a'));
+      const u = 1 / (0.05 * r.k);   // hand-local units (the hand sphere is scaled by 0.05k)
+      this.carried.position.set(0, -0.35 * u, 0.05 * u); this.carried.castShadow = true; r.hand.R.add(this.carried);
+      this.carried.scale.setScalar(1 / (0.05 * r.k));   // hand mesh is scaled; undo it
+    }
+    this.carried.visible = true;
+    placeRig(r, [x, y, 0], [dir, 0, 0]);
+    poseRun(r, phase, speed);
+  }
   /** @param th bat swing angle (deg) @param stride 0..1 front-foot stride @param follow 0..1 follow-through lean */
   update(yLine: number, th: number, aimDeg: number, handsZ: number, stride: number, follow: number) {
     const r = this.rig;
+    for (const s of ['L', 'R'] as const) r.shoulder[s].visible = false;
+    this.armL.visible = this.armR.visible = true;
+    if (this.carried) this.carried.visible = false;
     rest(r);
     // RH batter: side-on, chest to the off side (+y), feet either side of the line, front (left) foot toward the bowler
     placeRig(r, [BAT.handsX + 0.32 + 0.05 * (1 - stride), yLine - 0.36, 0], [0.1, 1, 0]);
@@ -212,5 +231,61 @@ export class BatterRig {
       arm.scale.set(0.045 * r.k, L / 3, 0.045 * r.k);
       arm.quaternion.setFromUnitVectors(this.up, d.normalize());
     }
+  }
+}
+
+/** Sprint / jog cycle. `phase` advances with distance covered (so feet match ground speed); `speed` m/s. */
+export function poseRun(r: Rig, phase: number, speed: number) {
+  rest(r);
+  const k = Math.min(1, speed / 7), ph = phase * Math.PI * 2;
+  r.spine.rotation.x = 0.1 + 0.25 * k;
+  r.pelvis.position.y += 0.03 * Math.abs(Math.sin(ph)) * r.k;
+  r.hip.L.rotation.x = -(0.9 * k * Math.sin(ph)); r.hip.R.rotation.x = -(-0.9 * k * Math.sin(ph));
+  r.knee.L.rotation.x = -(-1.4 * k * Math.max(0, -Math.cos(ph))); r.knee.R.rotation.x = -(-1.4 * k * Math.max(0, Math.cos(ph)));
+  r.shoulder.L.rotation.x = -(-0.8 * k * Math.sin(ph)); r.shoulder.R.rotation.x = -(0.8 * k * Math.sin(ph));
+  r.elbow.L.rotation.x = -(1.4 * k); r.elbow.R.rotation.x = -(1.4 * k);
+}
+/** Overarm throw, u in 0..1 (wind-up -> release ~0.55 -> follow-through). Right-handed thrower. */
+export function poseThrow(r: Rig, u: number) {
+  rest(r);
+  const w = Math.min(1, u / 0.55), f = Math.max(0, (u - 0.55) / 0.45);
+  r.spine.rotation.y = 0.9 * (1 - w) - 0.5 * f; r.spine.rotation.x = 0.1 + 0.4 * f;
+  r.shoulder.R.rotation.x = -(-1.6 + 4.4 * w + 0.9 * f);   // back -> over the top -> down across
+  r.elbow.R.rotation.x = -(1.2 * (1 - w));
+  r.shoulder.L.rotation.x = -(1.4 * (1 - f)); r.hip.L.rotation.x = -(0.5 * w); r.knee.R.rotation.x = -(-0.4 * w);
+}
+/** Hands up to take a catch / throw at height h (m). */
+export function poseHands(r: Rig, h: number) {
+  rest(r);
+  const a = Math.max(0.6, Math.min(3.0, 0.6 + (h - 0.6) * 1.6));
+  r.shoulder.L.rotation.x = -(a); r.shoulder.R.rotation.x = -(a); r.elbow.L.rotation.x = -(0.3); r.elbow.R.rotation.x = -(0.3);
+  if (h < 0.6) { r.pelvis.position.y = 0.6 * r.k; r.spine.rotation.x = 0.8; r.hip.L.rotation.x = -(1.2); r.hip.R.rotation.x = -(0.5); r.knee.L.rotation.x = -(-1.6); r.knee.R.rotation.x = -(-1.0); }
+}
+
+/**
+ * Draws many rigs with one InstancedMesh per (geometry, material) — about seven draw calls for the whole field
+ * instead of ~14 per fielder (performance: review M3 §6). The rigs are posed as usual but never added to the scene.
+ */
+export class InstancedRigs {
+  readonly rigs: Rig[];
+  private groups: { im: THREE.InstancedMesh; parts: THREE.Mesh[] }[] = [];
+  constructor(scene: THREE.Scene, kits: Kit[]) {
+    this.rigs = kits.map(k => makeRig(k));
+    const byKey = new Map<string, THREE.Mesh[]>();
+    for (const r of this.rigs) r.root.traverse(o => {
+      if (!(o instanceof THREE.Mesh)) return;
+      const key = `${o.geometry.uuid}|${(o.material as THREE.Material).uuid}`;
+      (byKey.get(key) ?? byKey.set(key, []).get(key)!).push(o);
+    });
+    for (const parts of byKey.values()) {
+      const im = new THREE.InstancedMesh(parts[0]!.geometry, parts[0]!.material, parts.length);
+      im.castShadow = true; im.frustumCulled = false; scene.add(im);
+      this.groups.push({ im, parts });
+    }
+  }
+  /** Copy the posed rigs' world matrices into the instances (call after posing all rigs). */
+  sync() {
+    for (const r of this.rigs) r.root.updateMatrixWorld(true);
+    for (const g of this.groups) { g.parts.forEach((m, i) => g.im.setMatrixAt(i, m.matrixWorld)); g.im.instanceMatrix.needsUpdate = true; }
   }
 }
