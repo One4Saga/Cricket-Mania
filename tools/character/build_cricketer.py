@@ -296,7 +296,7 @@ if VARIANT == 'batter':
     # the bare foot under the shoe is removed (it showed through as toes)
     import bmesh as _bmf
     bmf = _bmf.new(); bmf.from_mesh(me)
-    _bmf.ops.delete(bmf, geom=[f for f in bmf.faces if f.material_index == 3 and all(vreg[v.index] == 3 for v in f.verts)], context='FACES')
+    _bmf.ops.delete(bmf, geom=[f for f in bmf.faces if f.material_index == 3 and all(vreg[v.index] == 3 for v in f.verts)], context='FACES_ONLY')   # keep vertices: vreg is indexed by vertex
     bmf.to_mesh(me); bmf.free(); me.update()
     for side in ('L', 'R'):
         ah, at = J[f'foot.{side}']; th, tt = J[f'toe1-1.{side}'] if f'toe1-1.{side}' in J else J[f'foot.{side}']
