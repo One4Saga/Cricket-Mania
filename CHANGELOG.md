@@ -2,6 +2,12 @@
 
 All notable changes to Cricket Mania are recorded here. Dates are UTC+2 (Gaborone).
 
+## 2026-12-01 — VQP-001 batter, review 20: pose accuracy, cloth and equipment
+- The bat keeps its authored path exactly (shift 0, previously up to 24 cm). The body reaches the bat instead: shoulder girdle first, then pelvis, with the correction measured each frame (≤ 2.3 cm after folding the large ones into the authored poses). The bat is interpolated as a rigid body, which fixes a hand-path overshoot. Pose metrics (elbows, head over the front foot, weight proxy) are now exported; see BMR-001.
+- Cloth rims: a stand-and-fall collar, turned sleeve hems and a shirt tail over the trousers (590 polygons, skinned). Less muscle definition shows through the shirt.
+- Shoes: rubber sole, heel and upper; the hidden bare feet are removed. Pads are thicker with deeper canes, and the straps hug the calf.
+- Batter is 33.2k triangles, down from 35.2k. The bowler's release marker is hidden in batter mode.
+
 ## 2026-12-01 — VQP-001: first equipped batter (stance and forward defence)
 - `build_cricketer.py --variant batter`: helmet with grille, gloves, quilted pads, and a bat matching the simulation's bat (0.96 m; 108 mm blade).
 - `animate_batting.py`: stance → trigger → backlift → forward defence. The bat is an authored rigid object; both hands are solved onto the handle (grip error ≤ 0.1 mm every frame, with the bat moved up to 0.24 m from its authored pose to stay within reach); wrists turned so the gloves wrap the handle.

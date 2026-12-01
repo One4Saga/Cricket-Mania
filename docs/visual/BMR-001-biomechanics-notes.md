@@ -120,3 +120,33 @@ Today the simulation picks a release point per delivery type, and the VQP animat
 - A `ReleaseConfig` per bowler: action family, stature and proportions, crease position, release height, lateral offset, arm angle, wrist and seam orientation, and speed range. Height and lateral offset are **derived from the character's measured release** (the bake's ball-centre marker, scaled by the bowler's stature), not chosen separately.
 - The simulation reads the release point and wrist/seam orientation from `ReleaseConfig`. The animation is selected and retimed (not deformed) so its release frame lands on that point. Small residuals are absorbed by IK on the bowling hand within a stated tolerance, e.g. ±3 cm.
 - Validation: a test that, for each bowler, the baked release marker and the sim release point agree within tolerance.
+
+## Equipped batter: pose accuracy, not only grip accuracy (review 20)
+
+Review 20: a 0.1 mm grip error is a *constraint* measure. Moving the bat up to 24 cm to make the hands fit says nothing good about the *pose*.
+
+**Changes in `animate_batting.py`:**
+- The bat follows its authored path exactly; it is the authoritative bat.
+- When a hand cannot reach its place on the handle with a natural elbow bend (at most 93% of arm length), the shoulder girdle protracts first (clavicle, up to 18°). After that the pelvis moves toward the bat, carrying the trunk, while the planted feet stay put through the leg IK.
+- The body correction is measured on every frame. Large corrections were folded back into the authored body poses:
+  - stance: pelvis 5 cm lower, 3 cm forward, trunk flex 8° → 12°;
+  - forward defence: pelvis 9 cm lower, 6 cm further forward, flex 16° → 22°.
+- The bat is now interpolated as a rigid body (hands point plus orientation slerp).
+  - Interpolating hands and toe separately had made the hands overshoot by 9 cm forward and 14 cm upward between the backlift and the defence.
+  - That overshoot was the source of the largest earlier shift (19 cm in the downswing).
+
+**Measured on every frame** (implementation measurements, `cricketer_anim_batter_markers.json`):
+
+| Measure | Before (first pass) | Now |
+|---|---|---|
+| Bat moved from its authored path | up to 0.24 m | 0 |
+| Body correction needed | — | ≤ 0.023 m |
+| Grip error (both hands) | ≤ 0.1 mm | ≤ 0.1 mm |
+| Top-hand elbow (180° = straight), stance / defence | — | about 115° / about 77° (bent: a high front elbow) |
+| Bottom-hand elbow, stance / defence | — | about 137° (at the 93% reach limit) |
+| Head relative to the front ankle along the pitch, defence | — | 0.15–0.17 m behind |
+
+**Still wrong** (pose, not constraint):
+- The bottom arm is at its reach limit in the stance and the defence. It should be looser: the grip and hand spacing, or the shoulder line, need revisiting.
+- In the defence the head should be over the front knee; here it is about 16 cm behind the front ankle.
+- Weight on the front foot in the defence is 0.73–0.74 by the pelvis proxy. This is a pelvis-position proxy, not a centre-of-mass calculation.

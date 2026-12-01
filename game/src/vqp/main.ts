@@ -104,7 +104,7 @@ function applyFrame() {
     m.scale.setScalar(on ? 1.15 : 1);
   });
   const rel = ($('release') as HTMLInputElement).checked;
-  releaseMark.visible = rel && Math.abs(f - markers.events.BR!) <= 2;
+  releaseMark.visible = MODEL !== 'batter' && rel && Math.abs(f - markers.events.BR!) <= 2;
   // the ball in the hand until release, then a simple straight-on flight for context (presentation only)
   const handBall = model.getObjectByName('Ball');
   if (handBall) handBall.visible = f < markers.events.BR!;

@@ -165,9 +165,9 @@ for poly in me.polygons:
 import bmesh
 bm = bmesh.new(); bm.from_mesh(me); bm.verts.ensure_lookup_table()
 cloth = [v for v in bm.verts if vreg[v.index] in (1, 2)]
-for _ in range(6):
+for it_ in range(16):                       # review 20: more smoothing on the shirt so the cloth hangs, not clings
     newpos = {}
-    for v in cloth:
+    for v in (cloth if it_ < 6 else [v for v in cloth if vreg[v.index] == 1]):
         nb = [e.other_vert(v).co for e in v.link_edges]
         if nb: newpos[v] = v.co.lerp(sum(nb, Vector()) / len(nb), 0.5)
     for v, c in newpos.items(): v.co = c
@@ -175,6 +175,79 @@ bm.normal_update()
 for v in cloth:
     v.co += v.normal * (0.022 if vreg[v.index] == 2 else 0.016)
 bm.to_mesh(me); bm.free(); me.update()
+
+# ---------------------------------------------------------------- cloth rims (review 20: "not a painted-on uniform")
+# Where the shirt ends (neck, sleeves, waist) the cloth gets a real edge: a stand-and-fall collar, turned sleeve hems and
+# an untucked shirt tail over the trousers. Generated from the shirt-region boundary of the body mesh and skinned with
+# the same weights, so it deforms with the body. Cheap: a few hundred triangles.
+def build_rims():
+    bm = bmesh.new(); bm.from_mesh(me); bm.edges.ensure_lookup_table(); bm.verts.ensure_lookup_table()
+    dl = bm.verts.layers.deform.verify()
+    edges = [e for e in bm.edges if len(e.link_faces) == 2 and
+             (e.link_faces[0].material_index == 1) != (e.link_faces[1].material_index == 1)]
+    adj = {}
+    for e in edges:
+        a, b = e.verts; adj.setdefault(a, []).append(b); adj.setdefault(b, []).append(a)
+    seen, loops = set(), []
+    for v0 in adj:
+        if v0 in seen: continue
+        comp, stack = [], [v0]
+        while stack:
+            v = stack.pop()
+            if v in seen: continue
+            seen.add(v); comp.append(v); stack.extend(adj[v])
+        if len(comp) >= 6: loops.append(comp)
+    out = bmesh.new(); odl = out.verts.layers.deform.verify()
+    shoulder_z = (J['upperarm01.L'][0].z + J['upperarm01.R'][0].z) / 2
+    def order(comp):
+        c = sum((v.co for v in comp), Vector()) / len(comp)
+        ax = Vector((0, 0, 1)) if max(abs(v.co.z - c.z) for v in comp) < 0.6 * max((v.co - c).length for v in comp) else Vector((1, 0, 0))
+        # order around the loop's own axis (approximate by angle in the plane of best spread)
+        u = (comp[0].co - c); u -= ax * u.dot(ax); u.normalize(); w = ax.cross(u)
+        return c, sorted(comp, key=lambda v: math.atan2((v.co - c).dot(w), (v.co - c).dot(u)))
+    def ring(vs, offs, which, flat=False):
+        # The region boundary zig-zags across mesh edges; smooth it (circular moving average) so the rim is a clean
+        # line. A collar is also flattened to one height around the neck.
+        P = [v.co.copy() for v in vs]
+        for _ in range(6):
+            P = [(P[i - 2] + P[i - 1] * 2 + P[i] * 2 + P[(i + 1) % len(P)] * 2 + P[(i + 2) % len(P)]) / 8 for i in range(len(P))]
+        if flat:
+            h = sum(p_.dot(axis_) for p_ in P) / len(P); P = [p_ + axis_ * (h - p_.dot(axis_)) for p_ in P]
+        rows = []
+        for (d_out, d_axis) in offs:
+            row = []
+            for v, base in zip(vs, P):
+                n = base - c_; n -= axis_ * n.dot(axis_); n = n.normalized() if n.length > 1e-6 else Vector((0, 0, 1))
+                nv = out.verts.new(base + n * d_out + axis_ * d_axis)
+                for gi, w in v[dl].items(): nv[odl][gi] = w
+                row.append(nv)
+            rows.append(row)
+        for r0, r1 in zip(rows, rows[1:]):
+            for j in range(len(vs)):
+                k = (j + 1) % len(vs)
+                try: out.faces.new((r0[j], r0[k], r1[k], r1[j]))
+                except ValueError: pass
+    kinds = []
+    for comp in loops:
+        c_, vs = order(comp)
+        if c_.z > shoulder_z - 0.04 and abs(c_.x) < 0.10:            # neckline -> stand-and-fall collar
+            axis_ = Vector((0, 0, 1)); kinds.append('collar')
+            ring(vs, [(0.000, -0.006), (0.004, 0.026), (0.010, 0.032), (0.026, 0.008), (0.030, -0.010)], 'collar', flat=True)
+        elif abs(c_.x) > 0.14:                                        # sleeve end -> turned hem
+            side = 'L' if c_.x > 0 else 'R'; h, _ = J[f'upperarm01.{side}']; e_, _ = J[f'lowerarm01.{side}']
+            axis_ = (e_ - h).normalized(); kinds.append('sleeve')
+            ring(vs, [(0.001, -0.012), (0.009, -0.006), (0.010, 0.004), (0.003, 0.006)], 'sleeve')
+        elif c_.z < shoulder_z - 0.25:                                # waist -> shirt tail over the trousers
+            axis_ = Vector((0, 0, 1)); kinds.append('waist')
+            ring(vs, [(0.000, 0.03), (0.010, 0.0), (0.014, -0.045), (0.006, -0.050)], 'waist')
+    m2 = bpy.data.meshes.new('ShirtRims'); out.to_mesh(m2); out.free(); bm.free()
+    o = bpy.data.objects.new('ShirtRims', m2); bpy.context.scene.collection.objects.link(o)
+    for gname in [g.name for g in body.vertex_groups]: o.vertex_groups.new(name=gname)
+    m2.materials.append(SHIRT)
+    for pg in m2.polygons: pg.use_smooth = True
+    o.parent = arm; md = o.modifiers.new('Armature', 'ARMATURE'); md.object = arm
+    print('RIMS', kinds, len(m2.polygons))
+build_rims()
 
 # ---------------------------------------------------------------- equipment (rigid, parented to bones)
 def attach(o, bone):
@@ -217,6 +290,35 @@ if VARIANT in ('bowler', 'fielder'):
 
 # ---------------------------------------------------------------- batter equipment (VQP-001 batter, original designs)
 if VARIANT == 'batter':
+    # Cricket shoes (review 20): rubber sole with a heel and a white upper over the foot, rigid on the foot bone.
+    SOLE = mat('ShoeSole', (0.16, 0.16, 0.17), 0.7)
+    UPPER = mat('ShoeUpper', (0.95, 0.95, 0.94), 0.45)
+    # the bare foot under the shoe is removed (it showed through as toes)
+    import bmesh as _bmf
+    bmf = _bmf.new(); bmf.from_mesh(me)
+    _bmf.ops.delete(bmf, geom=[f for f in bmf.faces if f.material_index == 3 and all(vreg[v.index] == 3 for v in f.verts)], context='FACES')
+    bmf.to_mesh(me); bmf.free(); me.update()
+    for side in ('L', 'R'):
+        ah, at = J[f'foot.{side}']; th, tt = J[f'toe1-1.{side}'] if f'toe1-1.{side}' in J else J[f'foot.{side}']
+        fwd = Vector((at.x - ah.x, at.y - ah.y, 0)).normalized()
+        heel = Vector((ah.x, ah.y, 0)) - fwd * 0.075; tip = Vector((at.x, at.y, 0)) + fwd * 0.085
+        L = (tip - heel).length; mid = (heel + tip) / 2
+        yaw = math.atan2(fwd.x, -fwd.y)                                   # rest foot points -Y
+        bpy.ops.mesh.primitive_cube_add(size=1); so = bpy.context.active_object; so.name = f'ShoeSole.{side}'
+        so.scale = (0.098, L, 0.026); so.location = mid + Vector((0, 0, 0.013)); so.rotation_euler = (0, 0, -yaw)
+        bv = so.modifiers.new('Bevel', 'BEVEL'); bv.width = 0.011; bv.segments = 3
+        so.data.materials.append(SOLE)
+        bpy.ops.mesh.primitive_cube_add(size=1); hl = bpy.context.active_object; hl.name = f'ShoeHeel.{side}'
+        hl.scale = (0.09, 0.08, 0.014); hl.location = heel + fwd * 0.045 + Vector((0, 0, 0.033)); hl.rotation_euler = (0, 0, -yaw)
+        hl.data.materials.append(SOLE)
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=12, radius=1); up = bpy.context.active_object; up.name = f'ShoeUpper.{side}'
+        for v in up.data.vertices:
+            if v.co.z < -0.1: v.co.z = -0.1
+        up.scale = (0.060, L * 0.53, 0.080); up.location = mid + Vector((0, -0.004, 0.030)); up.rotation_euler = (0, 0, -yaw)
+        up.data.materials.append(UPPER)
+        for o_ in (so, hl, up):
+            for pg in o_.data.polygons: pg.use_smooth = o_ is up
+            bpy.context.view_layer.update(); attach(o_, f'foot.{side}')
     import bmesh as _bm
     SHELL = mat('HelmetShell', (0.10, 0.17, 0.34), 0.35)
     GRILLE = mat('Grille', (0.62, 0.64, 0.66), 0.3)
@@ -252,7 +354,7 @@ if VARIANT == 'batter':
             u = i / rows; r = r0 + (r1 - r0) * u; row = []
             for j in range(cols + 1):
                 ang = math.radians(-span + 2 * span * j / cols)
-                bump = 0.009 * abs(math.sin(ang * ribs * math.pi / math.radians(2 * span) * 2))
+                bump = 0.015 * abs(math.sin(ang * ribs * math.pi / math.radians(2 * span) * 2))
                 rr = r + bump
                 p = a + axis * (u * L) + fwd * (math.cos(ang) * rr) + side_v * (math.sin(ang) * rr)
                 row.append(bm.verts.new(p))
@@ -261,22 +363,22 @@ if VARIANT == 'batter':
             for j in range(cols): bm.faces.new((grid[i][j], grid[i][j + 1], grid[i + 1][j + 1], grid[i + 1][j]))
         m = bpy.data.meshes.new(name); bm.to_mesh(m); bm.free()
         o = bpy.data.objects.new(name, m); bpy.context.scene.collection.objects.link(o)
-        sol = o.modifiers.new('Solidify', 'SOLIDIFY'); sol.thickness = 0.018; sol.offset = 1
+        sol = o.modifiers.new('Solidify', 'SOLIDIFY'); sol.thickness = 0.03; sol.offset = 1
         o.data.materials.append(PAD)
         for pg in o.data.polygons: pg.use_smooth = True
         return o
     for side in ('L', 'R'):
         knee, _ = J[f'lowerleg01.{side}']; ankle, _ = J[f'foot.{side}']; hip, _ = J[f'upperleg02.{side}']
-        shin = pad_mesh(f'PadShin.{side}', ankle + Vector((0, -0.01, 0.06)), knee + Vector((0, 0, 0.02)), 0.072, 0.088)
+        shin = pad_mesh(f'PadShin.{side}', ankle + Vector((0, -0.01, 0.06)), knee + Vector((0, 0, 0.02)), 0.084, 0.098)
         attach(shin, f'lowerleg01.{side}')
-        roll = pad_mesh(f'PadKnee.{side}', knee + Vector((0, 0, 0.02)), knee + Vector((0, 0, 0.13)), 0.095, 0.092, span=100, ribs=4)
+        roll = pad_mesh(f'PadKnee.{side}', knee + Vector((0, 0, 0.02)), knee + Vector((0, 0, 0.13)), 0.104, 0.100, span=100, ribs=4)
         attach(roll, f'lowerleg01.{side}')
-        flap = pad_mesh(f'PadThigh.{side}', knee + Vector((0, 0, 0.13)), knee + (hip - knee).normalized() * 0.26, 0.090, 0.085, span=70, ribs=3)
+        flap = pad_mesh(f'PadThigh.{side}', knee + Vector((0, 0, 0.13)), knee + (hip - knee).normalized() * 0.26, 0.098, 0.092, span=70, ribs=3)
         attach(flap, f'upperleg02.{side}')
         for zf in (0.25, 0.55, 0.82):                                   # straps around the calf
             p = ankle + (knee - ankle) * zf
-            bpy.ops.mesh.primitive_torus_add(major_radius=0.074, minor_radius=0.006, major_segments=24, minor_segments=6)
-            st = bpy.context.active_object; st.name = f'PadStrap.{side}'; st.location = p + Vector((0, 0.012, 0)); st.data.materials.append(STRAP)
+            bpy.ops.mesh.primitive_torus_add(major_radius=0.087, minor_radius=0.007, major_segments=24, minor_segments=6)
+            st = bpy.context.active_object; st.name = f'PadStrap.{side}'; st.location = p + Vector((0, -0.030, 0))    # hugs the back of the calf; st.data.materials.append(STRAP)
             bpy.context.view_layer.update(); attach(st, f'lowerleg01.{side}')
 
     # Helmet: a shell over the skull with ear guards, a short peak and a steel grille in front of the face.
