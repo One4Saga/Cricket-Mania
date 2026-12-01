@@ -1,0 +1,123 @@
+/**
+ * Bat model — one chain, one penalty (review 10 CTL-002):
+ *   input (line, aim, shot, swing start) -> bat movement -> swept contact geometry -> impulse -> ball state.
+ * No outcome tables, no hidden randomness, no extra quality multiplier. The renderer must draw the bat from
+ * batFrame() — the same geometry the contact test uses (CTL-003).
+ * Ported from EXP-004A (baseline c326e4b) after review; values remain PROVISIONAL unless sourced.
+ */
+import { BALL, SIM } from './params';
+import { type Sample } from './ball';
+import { type Vec3, add, addScaled, cross, dot, lerp, norm, scale, sub, len } from './vec';
+
+export const BAT = {
+  handsX: 17.35, handsZ: 0.95,   // PROVISIONAL front-foot contact point
+  handle: 0.30, toe: 0.86,       // PROVISIONAL blade span from the hands (Law 5 limits, CMKB-06)
+  halfWidth: 0.054,              // LAW 5: 108 mm maximum blade width
+  halfThick: 0.030,              // PROVISIONAL
+  inertiaHand: 0.35,             // kg m^2 about the handle end; measured 0.321-0.381 SOURCED(SRC-012)
+  sweet: 0.68,                   // PROVISIONAL
+  aimGain: 0.55,                 // PROVISIONAL (rebound roughly doubles the face angle; EXP-004A check)
+  handsZmin: 0.75, handsZmax: 1.45,
+} as const;
+
+export type ShotId = 'drive' | 'loft' | 'defend';
+export interface ShotFamily { label: string; th0: number; th1: number; T: number; loftDeg: number; softHands?: { mEffMax: number; e: number } }
+export const SHOTS: Record<ShotId, ShotFamily> = {
+  drive:  { label: 'Drive', th0: -100, th1: 75, T: 0.20, loftDeg: 0 },
+  loft:   { label: 'Lofted drive', th0: -110, th1: 85, T: 0.19, loftDeg: 24 },
+  defend: { label: 'Defend', th0: -35, th1: 8, T: 0.32, loftDeg: -6, softHands: { mEffMax: 0.9, e: 0.25 } },
+};
+
+export interface ShotInput { shot: ShotId; aimDeg: number; yLine: number; ts: number; handsZ: number }
+export interface BatFrame { H: Vec3; b: Vec3; n0: Vec3; w: Vec3 }
+
+const RAD = Math.PI / 180;
+
+export function swingAngle(shot: ShotId, ts: number | null, t: number): number {
+  const s = SHOTS[shot];
+  if (ts === null || t <= ts) return s.th0;
+  const u = Math.min(1, (t - ts) / s.T);
+  return s.th0 + (s.th1 - s.th0) * u * u * (3 - 2 * u);
+}
+
+/** Bat frame for an angle: hands H, blade direction b (hands->toe), face normal n0, width direction w. */
+export function batFrame(thDeg: number, aimDeg: number, yLine: number, handsZ: number): BatFrame {
+  const th = thDeg * RAD, a = aimDeg * BAT.aimGain * RAD;
+  const u: Vec3 = [-Math.cos(a), Math.sin(a), 0];
+  const H: Vec3 = [BAT.handsX, yLine, handsZ];
+  const b: Vec3 = [Math.sin(th) * u[0], Math.sin(th) * u[1], -Math.cos(th)];
+  const n0: Vec3 = [Math.cos(th) * u[0], Math.cos(th) * u[1], Math.sin(th)];
+  return { H, b, n0, w: norm(cross(b, n0)) };
+}
+export const bladePoint = (f: BatFrame, s: number): Vec3 => addScaled(f.H, f.b, s);
+
+/** Vertical hands assist (EXP-004A simplification, documented): blade near vertical at contact. */
+export function handsHeightFor(samples: readonly Sample[]): number {
+  const q = samples.find(s => s.p[0] >= BAT.handsX) ?? samples[samples.length - 1]!;
+  return Math.max(BAT.handsZmin, Math.min(BAT.handsZmax, q.p[2] + BAT.sweet));
+}
+
+export interface Contact { t: number; c: Vec3; f: BatFrame; s: number; w: number; vBall: Vec3 }
+
+/** Swept test: SIM.substeps per step plus a face-plane crossing guard against tunnelling (PHY-007). */
+/** `tEnd` bounds the search at the first terminal event (e.g. the ball breaking the wicket): no contact after it (PHY-011). */
+export function findContact(samples: readonly Sample[], input: ShotInput, tEnd = Infinity): Contact | null {
+  const shot = SHOTS[input.shot], R = BALL.radius;
+  let prevH: number | null = null;
+  for (let i = 1; i < samples.length; i++) {
+    const A = samples[i - 1]!, B = samples[i]!;
+    if (B.t < input.ts) continue;
+    if (A.t > input.ts + shot.T || A.t > tEnd) break;
+    for (let k = 1; k <= SIM.substeps; k++) {
+      const t = A.t + (B.t - A.t) * k / SIM.substeps;
+      if (t < input.ts) continue;
+      if (t > tEnd) return null;
+      const c = lerp(A.p, B.p, k / SIM.substeps);
+      const f = batFrame(swingAngle(input.shot, input.ts, t), input.aimDeg, input.yLine, input.handsZ);
+      const rel = sub(c, f.H);
+      const along = dot(rel, f.b), h = dot(rel, f.n0), w = dot(rel, f.w);
+      const inBlade = along >= BAT.handle && along <= BAT.toe + R * 0.5 && Math.abs(w) <= BAT.halfWidth + R * 0.7;
+      const touching = Math.abs(h) <= R + BAT.halfThick;
+      const crossed = prevH !== null && Math.sign(prevH) !== Math.sign(h);
+      prevH = h;
+      if (inBlade && (touching || crossed)) return { t, c, f, s: along, w, vBall: scale(sub(B.p, A.p), 1 / (B.t - A.t)) };
+    }
+  }
+  return null;
+}
+
+export interface Impact { v: Vec3; edge: number; e: number; mEff: number; batSpeed: number }
+
+/** Impulse at the contact point. Effective mass = I_hand / s^2 (SRC-012); restitution peaks at the sweet spot. */
+export function impact(contact: Contact, input: ShotInput): Impact | null {
+  const shot = SHOTS[input.shot], dt = 0.002, R = BALL.radius, M = BALL.mass;
+  const f2 = batFrame(swingAngle(input.shot, input.ts, contact.t + dt), input.aimDeg, input.yLine, input.handsZ);
+  const f1 = batFrame(swingAngle(input.shot, input.ts, contact.t - dt), input.aimDeg, input.yLine, input.handsZ);
+  const vBat = scale(sub(bladePoint(f2, contact.s), bladePoint(f1, contact.s)), 1 / (2 * dt));
+  let n = norm(addScaled(contact.f.n0, [0, 0, 1], Math.tan(shot.loftDeg * RAD)));
+  const edgeStart = BAT.halfWidth - 0.012;
+  const edge = Math.max(0, Math.min(1, (Math.abs(contact.w) - edgeStart) / (R * 0.7 + 0.012)));
+  if (edge > 0) n = norm(addScaled(scale(n, 1 - 0.8 * edge), contact.f.w, Math.sign(contact.w) * 1.2 * edge));
+  const vr = dot(sub(contact.vBall, vBat), n);
+  if (vr >= 0) return null;
+  let mEff = Math.min(1.4, BAT.inertiaHand / (contact.s * contact.s));
+  let e = (0.32 + 0.23 * Math.exp(-(((contact.s - BAT.sweet) / 0.12) ** 2))) * (1 - 0.5 * edge);   // PROVISIONAL
+  if (shot.softHands) { mEff = Math.min(mEff, shot.softHands.mEffMax); e = Math.min(e, shot.softHands.e); }
+  const J = -(1 + e) * vr / (1 / M + 1 / mEff);
+  const v1 = addScaled(contact.vBall, n, J / M);
+  const vn = dot(v1, n);
+  const vt = sub(v1, scale(n, vn));
+  return { v: add(scale(n, vn), scale(vt, 0.85)), edge, e, mEff, batSpeed: len(vBat) };
+}
+
+/** Feedback only — never affects outcomes: the swing start that meets the ball nearest the sweet spot. */
+export function idealSwingStart(samples: readonly Sample[], input: Omit<ShotInput, 'ts'>, tEnd = Infinity): number | null {
+  let best: { ts: number; q: number } | null = null;
+  for (let ts = -0.1; ts < 1.6; ts += 0.002) {
+    const c = findContact(samples, { ...input, ts }, tEnd);
+    if (!c) continue;
+    const q = Math.abs(c.s - BAT.sweet) + 2 * Math.max(0, Math.abs(c.w) - (BAT.halfWidth - 0.012));
+    if (!best || q < best.q) best = { ts, q };
+  }
+  return best ? best.ts : null;
+}

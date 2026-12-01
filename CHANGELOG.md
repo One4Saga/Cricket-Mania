@@ -2,6 +2,42 @@
 
 All notable changes to Cricket Mania are recorded here. Dates are UTC+2 (Gaborone).
 
+## 2026-12-01 — M1 review 13 residuals
+
+### Fixed
+- Runtime validation of configs and outcomes; players carry unique ids (MCH-006).
+- A run out after the winning run is disregarded (Law 16.6.1) (MCH-007, part).
+- `MatchRecord` + version-checked `reconstruct` (MCH-008); optional frozen physical `trace` per event (MCH-009).
+- Delivery clock keeps a pause history; pause-boundary input tests (CTL-014). 74 tests.
+
+## 2026-12-01 — M1 review 12 corrections
+
+### Fixed
+- Match engine: free-hit carry-over on wides and no-balls; a permitted-dismissal matrix from Laws 21.17 and 22.9 and FPC 21.18.2; dismissed-batter identity fixed at delivery; full validation before mutation (rejected input leaves state unchanged); frozen event snapshots with rules and sim versions; `reconstruct()`.
+- Contact search bounded by the ball reaching the stumps (PHY-011).
+- Client: delivery clock with settings locked per ball; input accepted against the delivery timeline; pause while the tab is hidden; scorecard uses player names.
+
+### Added
+- `src/sim/clock.ts`; fast-check property tests; 66 tests total. Resolution record `docs/research/reviews/M1-review-12-resolution.md`.
+
+### Documented
+- PHY-012 (boundary approximation) and PHY-013 (stump contact ≠ legally broken wicket) as M1 placeholders.
+
+## 2026-12-01 — M1 playable build (Three.js, APR-015)
+
+### Added
+- `game/src/client`: a Three.js presentation layer — an original procedural oval (field, rope, 30-yard markers, pitch, creases, stumps, stands, sightscreens), placeholder cricketers, the bat drawn from the authoritative frame, batting and broadcast cameras plus a shot-follow camera, HTML HUD, a timestamped input path, a fixed-step loop, synthesised audio, a perf overlay and a resolution scale.
+- `game/src/sim/adjudicate.ts`: delivery + shot → bowled / played on / four / six / runs (simplified zones until M3) → match outcome.
+- An architecture separation test (the sim core may not use DOM, rendering, wall-clock or `Math.random`).
+- 30 unit tests; Vite build; `game/README.md`. ADR-001 approved (APR-015).
+
+## 2026-12-01 — M1 game foundation started (CM-000O)
+
+### Added
+- `game/`: TypeScript + Vitest project. Engine-agnostic sim core (`src/sim`): fixed-step RK2 ball flight, friction-bounded bounce, vector Magnus, delivery types including inswinger and leg-break, numerical aim solver, swept bat contact and impulse, and a match engine (overs, strike, extras, free hit, bowler quota and consecutive-over rule, dismissals, innings, target, result) with an append-only event log.
+- 24 unit tests (`npm run check`: typecheck + tests).
+- `docs/development/VS-001-vertical-slice-roadmap.md`; ADR-001 rendering engine (**Proposed**: Three.js, Founder decision); ADR-002 simulation core (**Decided**, reversible).
+
 ## 2026-11-30 — Repository established (G0 · WP-01)
 
 ### Added
