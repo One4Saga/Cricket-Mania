@@ -2,6 +2,13 @@
 
 All notable changes to Cricket Mania are recorded here. Dates are UTC+2 (Gaborone).
 
+## 2026-12-01 — PT-01 playtest sheet; baselines frozen (review 11)
+
+### Added
+- `docs/research/playtests/PT-01-founder-playtest.md`: the 7-stage order, the combined 22-item scorecard, satisfaction moments and evidence levels.
+- Baselines frozen as branches: `baseline/exp-003a` (3066f21), `baseline/exp-003a1` (48ae1be), `baseline/exp-004a` (c326e4b).
+- EXP-004A README: the contact types the model can and cannot yet produce; outcomes labelled as configuration observations. Review 11 recorded.
+
 ## 2026-12-01 — EXP-004A batting harness (review 10)
 
 ### Added

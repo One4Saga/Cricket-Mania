@@ -108,6 +108,8 @@ Paste the Export box. Try the cameras too (no camera is approved yet).
 - No footwork; the hand height is assisted; no pull, cut or sweep; no pads or LBW; no fielders or catches (simplified scoring only).
 - Stick figures.
 - All bat, outfield and impact coefficients are provisional.
+- **Contact types the model can currently produce:** sweet-spot, toe-end and handle-end contacts (by position along the blade); **inside and outside edges** (by lateral position); complete misses; soft-hands defensive contacts. It **cannot yet** produce top or bottom edges or leading edges as distinct physics, because the blade is a vertical face swung in one plane. Those need horizontal-bat shots and a face-twist degree of freedom (EXP-004B/C). All of these must emerge from geometry, never from timing categories (review 11 §3).
+- Shot outcomes reported in the checks (≈100 km/h middled, early → aerial, 6 cm → edge, loft → four, block → dead) are **observations of this test configuration**, not cricket rules (review 11 §3).
 - Same-process repeatability only — not cross-device or multiplayer determinism (EXP-006).
 - Client timestamps are trusted here; that is acceptable for a local prototype, never for ranked play (CTL-007).
 
