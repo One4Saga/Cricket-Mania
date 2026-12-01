@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>EXP-003A Bowling Nets — Cricket Mania research harness</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --bg:#0f1512; --panel:#18211c; --ink:#e8efe9; --mute:#9fb3a6; --acc:#e9c46a; --ok:#7bd389; --bad:#ef7b6b; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:14px/1.45 system-ui, -apple-system, Segoe UI, sans-serif; }
+  header { padding:10px 16px; display:flex; gap:16px; align-items:center; flex-wrap:wrap; border-bottom:1px solid #26332b; }
+  header h1 { font-size:16px; margin:0; font-weight:600; }
+  header .tag { color:var(--mute); font-size:12px; }
+  .tabs button { background:transparent; color:var(--mute); border:1px solid #33443a; padding:6px 12px; border-radius:6px; cursor:pointer; }
+  .tabs button.on { color:var(--ink); border-color:var(--acc); }
+  main { display:grid; grid-template-columns: minmax(0,1fr) 320px; gap:12px; padding:12px 16px; }
+  canvas { width:100%; background:#000; border-radius:8px; display:block; }
+  aside { background:var(--panel); border-radius:8px; padding:12px; }
+  aside h2 { font-size:13px; margin:0 0 8px; color:var(--acc); font-weight:600; text-transform:uppercase; letter-spacing:.04em; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; margin:8px 0; }
+  .btn { background:#26332b; color:var(--ink); border:1px solid #3a4d41; padding:7px 10px; border-radius:6px; cursor:pointer; font:inherit; }
+  .btn:hover { border-color:var(--acc); }
+  .btn.sel { border-color:var(--acc); background:#33402f; }
+  .muted { color:var(--mute); font-size:12px; }
+  table { border-collapse:collapse; width:100%; font-size:12px; }
+  td, th { border-bottom:1px solid #2b3a31; padding:3px 4px; text-align:right; }
+  td:first-child, th:first-child { text-align:left; }
+  .ok { color:var(--ok); } .bad { color:var(--bad); }
+  textarea { width:100%; height:90px; background:#0b100d; color:var(--mute); border:1px solid #2b3a31; border-radius:6px; font:11px ui-monospace, monospace; }
+  label { color:var(--mute); font-size:12px; display:flex; gap:6px; align-items:center; }
+  #msg { min-height:40px; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>EXP-003A · Bowling Nets</h1>
+  <span class="tag">Disposable G0 research harness · not the game · no engine selected · physics: CMKB-08 option B (RK2, 240 Hz fixed step)</span>
+  <div class="tabs"><button id="tabFace" class="on">Face deliveries</button> <button id="tabBowl">Bowl</button></div>
+</header>
+<main>
+  <div>
+    <canvas id="view" width="960" height="560"></canvas>
+    <p class="muted" id="hint"></p>
+  </div>
+  <aside>
+    <div id="facePanel">
+      <h2>Facing trials</h2>
+      <p class="muted">Watch the delivery from the batter's eyes, then name it. Measures whether trajectory, bounce and timing alone make deliveries distinguishable (EXP-003 question).</p>
+      <div class="row"><button class="btn" id="next">Next ball (Space)</button></div>
+      <div id="answers" class="row"></div>
+      <div id="msg" class="muted"></div>
+      <div class="row">
+        <label><input type="checkbox" id="slow"> Half speed</label>
+        <label><input type="checkbox" id="shadow" checked> Ball shadow</label>
+        <label><input type="checkbox" id="cue"> Bowler hand cue</label>
+      </div>
+      <h2>Confusion (rows = actual)</h2>
+      <div id="conf"></div>
+    </div>
+    <div id="bowlPanel" hidden>
+      <h2>Bowling</h2>
+      <p class="muted">1–4: choose delivery · click the pitch map to set your target · Space starts the run-up, Space again releases (timing sets execution accuracy).</p>
+      <div id="dsel" class="row"></div>
+      <div id="bmsg" class="muted"></div>
+      <h2>This session</h2>
+      <div id="bstats" class="muted"></div>
+    </div>
+    <h2 style="margin-top:12px">Export</h2>
+    <p class="muted">Copy the results to the experiment report.</p>
+    <textarea id="export" readonly></textarea>
+    <div class="row">
+      <label>Seed <input id="seed" type="number" value="2026" style="width:80px"></label>
+      <button class="btn" id="reseed">Restart session</button>
+    </div>
+  </aside>
+</main>
+<script src="physics.js"></script>
+<script>
+'use strict';
+const P = globalThis.CMPhysics, G = P.GEOM;
+const cv = document.getElementById('view'), cx = cv.getContext('2d');
+const KEYS = Object.keys(P.DELIVERIES);
+let mode = 'face', rand = P.rng(2026);
+const log = { face: [], bowl: [] };
+
+/* ---------- facing: batter's-eye camera ---------- */
+const CAM = { x: G.batterCreaseX + 0.45, y: -0.15, z: 1.55, f: 900 };
+function proj(p) {
+  const d = CAM.x - p[0];
+  if (d < 0.35) return null;
+  return [cv.width / 2 - CAM.f * (p[1] - CAM.y) / d, cv.height * 0.40 - CAM.f * (p[2] - CAM.z) / d, CAM.f / d];
+}
+function poly(pts, fill) {
+  const q = pts.map(proj); if (q.some(v => !v)) return;
+  cx.beginPath(); q.forEach((v, i) => i ? cx.lineTo(v[0], v[1]) : cx.moveTo(v[0], v[1])); cx.closePath();
+  cx.fillStyle = fill; cx.fill();
+}
+function line3(a, b, col, w) {
+  const p = proj(a), q = proj(b); if (!p || !q) return;
+  cx.strokeStyle = col; cx.lineWidth = w || 2; cx.beginPath(); cx.moveTo(p[0], p[1]); cx.lineTo(q[0], q[1]); cx.stroke();
+}
+function drawStumps(x) {
+  for (const y of [-0.1143, 0, 0.1143]) line3([x, y, 0], [x, y, 0.711], '#f2efe6', 3);
+}
+function drawScene() {
+  const g = cx.createLinearGradient(0, 0, 0, cv.height);
+  g.addColorStop(0, '#9cc3d9'); g.addColorStop(0.36, '#d8e6ea'); g.addColorStop(0.37, '#3f7d3a'); g.addColorStop(1, '#2f5f2c');
+  cx.fillStyle = g; cx.fillRect(0, 0, cv.width, cv.height);
+  const nearX = CAM.x - 0.5;   // clip the strip just in front of the camera
+  poly([[-3, -G.halfWidth, 0], [-3, G.halfWidth, 0], [nearX, G.halfWidth, 0], [nearX, -G.halfWidth, 0]], '#c9b27c');
+  line3([0, -1.83, 0.001], [0, 1.83, 0.001], '#fafafa', 2);
+  line3([G.bowlerStumpsX, -1.32, 0.001], [G.bowlerStumpsX, 1.32, 0.001], '#fafafa', 1.5);
+  drawStumps(G.bowlerStumpsX);
+}
+function drawBowler(t, runUp, cue) {
+  // simple stick figure; arm angle animates toward release at t=0; run-in before (t<0)
+  const x = Math.min(-0.25, -0.25 + Math.min(0, t) * 6), y = 0.28;
+  const arm = Math.max(-1, Math.min(1, (t + 0.25) / 0.25)) * Math.PI; // swings over the top
+  const hip = [x, y, 1.0], sh = [x, y, 1.6], head = [x, y, 1.85];
+  line3([x, y + 0.15, 0], hip, '#1d2a44', 4); line3([x, y - 0.15, 0], hip, '#1d2a44', 4);
+  line3(hip, sh, '#f4f4f4', 6);
+  const hand = [x + 0.6 * Math.sin(arm) * 0.3, y, 1.6 + 0.6 * Math.cos(arm)];
+  line3(sh, hand, '#f4f4f4', 4);
+  const hp = proj(head); if (hp) { cx.fillStyle = '#e2c4a0'; cx.beginPath(); cx.arc(hp[0], hp[1], Math.max(2, 0.11 * hp[2]), 0, 7); cx.fill(); }
+  if (cue && runUp) {          // optional, honest cue: wrist/seam orientation glyph at load-up (RN-003 E4/E5)
+    const hpj = proj(hand); if (hpj && t > -0.45 && t < 0.02) {
+      cx.strokeStyle = '#ffd166'; cx.lineWidth = 2; cx.beginPath();
+      const ang = cue === 'outswinger' ? -0.5 : cue === 'offbreak' ? 1.2 : 0;
+      cx.moveTo(hpj[0] - 10 * Math.cos(ang), hpj[1] - 10 * Math.sin(ang)); cx.lineTo(hpj[0] + 10 * Math.cos(ang), hpj[1] + 10 * Math.sin(ang)); cx.stroke();
+      if (cue === 'slower') { cx.beginPath(); cx.arc(hpj[0], hpj[1], 6, 0, 7); cx.stroke(); }
+    }
+  }
+}
+function drawBall(p, shadow) {
+  if (shadow) { const s = proj([p[0], p[1], 0.001]); if (s) { cx.fillStyle = 'rgba(0,0,0,.35)'; cx.beginPath(); cx.ellipse(s[0], s[1], Math.max(2, P.R * s[2]), Math.max(1, P.R * s[2] * 0.35), 0, 0, 7); cx.fill(); } }
+  const q = proj(p); if (!q) return;
+  cx.fillStyle = '#b3141b'; cx.beginPath(); cx.arc(q[0], q[1], Math.max(2, P.R * q[2]), 0, 7); cx.fill();
+}
+
+let trial = null, raf = 0;
+function newTrial() {
+  const key = KEYS[Math.floor(rand() * KEYS.length)], d = P.DELIVERIES[key];
+  const tx = 11 + rand() * 6.0;                     // full to good-length band (ASSUMPTION)
+  const ty = (rand() - 0.5) * 0.5;                  // around off/middle (approx.)
+  const rel = P.solveRelease(d, tx, ty, 0);
+  const sim = P.simulate(rel, d);
+  trial = { key, target: [tx, ty], rel, sim, start: null, answered: false, runUp: 1.2 };
+  document.getElementById('msg').textContent = 'Watch the ball…';
+  buildAnswers(true);
+  cancelAnimationFrame(raf); raf = requestAnimationFrame(frameFace);
+}
+function frameFace(now) {
+  if (!trial) return;
+  if (trial.start === null) trial.start = now;
+  const speed = document.getElementById('slow').checked ? 0.5 : 1;
+  const t = ((now - trial.start) / 1000) * speed - trial.runUp;   // t<0 run-up, t=0 release
+  drawScene();
+  drawBowler(t, true, document.getElementById('cue').checked ? trial.key : null);
+  if (t >= 0) {
+    const last = trial.sim.samples[trial.sim.samples.length - 1].t;
+    const p = P.stateAt(trial.sim.samples, Math.min(t, last));
+    if (p[0] < CAM.x - 0.4) drawBall(p, document.getElementById('shadow').checked);
+    if (p[0] >= CAM.x - 0.4 || t > last) { document.getElementById('msg').textContent = 'Which delivery was it?'; return; }
+  }
+  raf = requestAnimationFrame(frameFace);
+}
+function buildAnswers(enabled) {
+  const box = document.getElementById('answers'); box.innerHTML = '';
+  KEYS.forEach((k, i) => {
+    const b = document.createElement('button'); b.className = 'btn'; b.textContent = `${i + 1}. ${P.DELIVERIES[k].label}`;
+    b.disabled = !enabled; b.onclick = () => answer(k); box.appendChild(b);
+  });
+}
+function answer(k) {
+  if (!trial || trial.answered) return;
+  trial.answered = true;
+  const ok = k === trial.key;
+  log.face.push({ actual: trial.key, said: k, ok, length_m: +trial.target[0].toFixed(2),
+    slow: document.getElementById('slow').checked, shadow: document.getElementById('shadow').checked, cue: document.getElementById('cue').checked,
+    turn_cm: trial.key === 'offbreak' ? +(100 * (trial.sim.atStumps.y - trial.sim.bounce.y)).toFixed(1) : null });
+  const b = trial.sim.bounce, s = trial.sim.atStumps;
+  document.getElementById('msg').innerHTML = `${ok ? '<span class="ok">Correct</span>' : '<span class="bad">It was: ' + P.DELIVERIES[trial.key].label + '</span>'} · pitched ${(G.batterStumpsX - b.x).toFixed(1)} m from the stumps · ${(b.vBefore * 3.6).toFixed(0)} → ${(b.vAfter * 3.6).toFixed(0)} km/h · ${s.hitsStumps ? 'would hit the stumps' : 'missing the stumps'}. Space for the next ball.`;
+  renderConfusion(); renderExport();
+}
+function renderConfusion() {
+  let h = '<table><tr><th></th>' + KEYS.map((k, i) => `<th>${i + 1}</th>`).join('') + '<th>acc</th></tr>';
+  for (const a of KEYS) {
+    const rows = log.face.filter(r => r.actual === a), n = rows.length, ok = rows.filter(r => r.ok).length;
+    h += `<tr><td>${P.DELIVERIES[a].label}</td>` + KEYS.map(s => `<td>${rows.filter(r => r.said === s).length}</td>`).join('') + `<td>${n ? Math.round(100 * ok / n) + '%' : '–'}</td></tr>`;
+  }
+  document.getElementById('conf').innerHTML = h + '</table>';
+}
+
+/* ---------- bowling: pitch map + run-up meter ---------- */
+let bsel = 'outswinger', target = [13.5, 0.05], meter = null, lastBowl = null;
+const MAP = { x0: 70, y0: 20, w: 820, h: 300 };   // top-down: x across screen = down the pitch
+function mapXY(x, y) { return [MAP.x0 + (x - G.bowlerStumpsX) / (G.batterStumpsX - G.bowlerStumpsX + 0.6) * MAP.w, MAP.y0 + MAP.h / 2 + y / 1.6 * (MAP.h / 2)]; }
+function unmap(px, py) { return [G.bowlerStumpsX + (px - MAP.x0) / MAP.w * (G.batterStumpsX - G.bowlerStumpsX + 0.6), (py - MAP.y0 - MAP.h / 2) / (MAP.h / 2) * 1.6]; }
+function drawBowl(now) {
+  cx.fillStyle = '#20402a'; cx.fillRect(0, 0, cv.width, cv.height);
+  const a = mapXY(G.bowlerStumpsX, -G.halfWidth), b = mapXY(G.batterStumpsX + 0.6, G.halfWidth);
+  cx.fillStyle = '#c9b27c'; cx.fillRect(a[0], a[1], b[0] - a[0], b[1] - a[1]);
+  // length bands from the batter's stumps (labels only; ASSUMPTION ranges for orientation)
+  for (const [m, lab] of [[2, 'yorker'], [5, 'full'], [8, 'good'], [11, 'short']]) {
+    const p = mapXY(G.batterStumpsX - m, -G.halfWidth);
+    cx.strokeStyle = 'rgba(0,0,0,.18)'; cx.beginPath(); cx.moveTo(p[0], a[1]); cx.lineTo(p[0], b[1]); cx.stroke();
+    cx.fillStyle = 'rgba(0,0,0,.45)'; cx.font = '11px system-ui'; cx.fillText(`${m} m · ${lab}`, p[0] + 3, b[1] + 14);
+  }
+  cx.fillStyle = '#fff';
+  for (const x of [G.bowlerStumpsX, G.batterStumpsX]) { const p = mapXY(x, -0.1143), q = mapXY(x, 0.1143); cx.fillRect(p[0] - 2, p[1], 4, q[1] - p[1]); }
+  for (const x of [0, G.batterCreaseX]) { const p = mapXY(x, -1.83), q = mapXY(x, 1.83); cx.fillRect(p[0] - 1, p[1], 2, q[1] - p[1]); }
+  cx.fillStyle = 'rgba(255,255,255,.75)'; cx.font = '12px system-ui';
+  cx.fillText('off side (RH batter) ↓', MAP.x0, MAP.y0 + MAP.h + 34); cx.fillText('bowler →', MAP.x0, MAP.y0 - 6);
+  // target
+  const tp = mapXY(target[0], target[1]);
+  cx.strokeStyle = '#ffd166'; cx.lineWidth = 2; cx.beginPath(); cx.arc(tp[0], tp[1], 9, 0, 7); cx.moveTo(tp[0] - 13, tp[1]); cx.lineTo(tp[0] + 13, tp[1]); cx.moveTo(tp[0], tp[1] - 13); cx.lineTo(tp[0], tp[1] + 13); cx.stroke();
+  // last delivery trace (top view) + side view
+  if (lastBowl) {
+    const s = lastBowl.sim.samples.filter(q => q.p[0] <= G.batterStumpsX + 0.6);
+    cx.strokeStyle = '#b3141b'; cx.lineWidth = 2; cx.beginPath();
+    s.forEach((q, i) => { const m = mapXY(q.p[0], q.p[1]); i ? cx.lineTo(m[0], m[1]) : cx.moveTo(m[0], m[1]); }); cx.stroke();
+    const bp = mapXY(lastBowl.sim.bounce.x, lastBowl.sim.bounce.y);
+    cx.fillStyle = '#b3141b'; cx.beginPath(); cx.arc(bp[0], bp[1], 6, 0, 7); cx.fill();
+    const sy = MAP.y0 + MAP.h + 60, sh = 150;
+    cx.fillStyle = '#183322'; cx.fillRect(MAP.x0, sy, MAP.w, sh);
+    cx.strokeStyle = '#88a'; cx.beginPath(); cx.moveTo(MAP.x0, sy + sh - 10); cx.lineTo(MAP.x0 + MAP.w, sy + sh - 10); cx.stroke();
+    const st = mapXY(G.batterStumpsX, 0)[0];
+    cx.fillStyle = '#fff'; cx.fillRect(st - 2, sy + sh - 10 - 0.711 * 60, 4, 0.711 * 60);
+    cx.strokeStyle = '#ff8f8f'; cx.beginPath();
+    s.forEach((q, i) => { const X = mapXY(q.p[0], 0)[0], Y = sy + sh - 10 - q.p[2] * 60; i ? cx.lineTo(X, Y) : cx.moveTo(X, Y); }); cx.stroke();
+    cx.fillStyle = 'rgba(255,255,255,.7)'; cx.fillText('side view (height ×60 px/m)', MAP.x0 + 4, sy + 14);
+  }
+  // meter
+  if (meter) {
+    const v = meterValue(now), mx = MAP.x0 + MAP.w - 260, my = MAP.y0 + MAP.h + 24;
+    cx.fillStyle = '#0b100d'; cx.fillRect(mx, my, 240, 16);
+    cx.fillStyle = '#7bd389'; cx.fillRect(mx + 120 - 14, my, 28, 16);
+    cx.fillStyle = '#ffd166'; cx.fillRect(mx + 120 + v * 118 - 2, my - 3, 4, 22);
+    cx.fillStyle = '#fff'; cx.fillText('release timing — press Space in the green', mx, my - 6);
+    raf = requestAnimationFrame(drawBowl);
+  }
+}
+function meterValue(now) { const t = (now - meter.start) / 1000; return Math.sin(t * 2 * Math.PI / 1.1); }
+function bowlRelease(ev) {
+  const v = meterValue(ev.timeStamp || performance.now());    // timestamped input, not frame-bound (REQ-081)
+  meter = null;
+  const d = P.DELIVERIES[bsel];
+  const ideal = P.solveRelease(d, target[0], target[1], 0);
+  // execution error from the human's timing only (no hidden randomness): ASSUMPTION scale, tune in playtest
+  const rel = { elev: ideal.elev + v * 0.9, azim: ideal.azim + v * 0.6, y0: 0 };
+  const dd = Object.assign({}, d, { cs: d.cs * (Math.abs(v) > 0.5 ? 0.6 : 1) });  // poor release: less stable seam
+  const sim = P.simulate(rel, dd);
+  lastBowl = { sim };
+  const miss = Math.hypot(sim.bounce.x - target[0], sim.bounce.y - target[1]);
+  log.bowl.push({ delivery: bsel, target: target.map(n => +n.toFixed(2)), landed: [+sim.bounce.x.toFixed(2), +sim.bounce.y.toFixed(2)], miss_cm: +(miss * 100).toFixed(1), timing_err: +v.toFixed(2), hits_stumps: sim.atStumps ? sim.atStumps.hitsStumps : false });
+  const sw = bsel === 'outswinger' || bsel === 'offbreak' ? ` · lateral movement to stumps ${(100 * (sim.atStumps.y - target[1])).toFixed(0)} cm` : '';
+  document.getElementById('bmsg').innerHTML = `${P.DELIVERIES[bsel].label}: landed ${(miss * 100).toFixed(0)} cm from target (timing ${v >= 0 ? '+' : ''}${v.toFixed(2)})${sw} · ${sim.atStumps && sim.atStumps.hitsStumps ? '<span class="ok">hitting the stumps</span>' : 'missing'}.`;
+  const n = log.bowl.length, mean = log.bowl.reduce((a, r) => a + r.miss_cm, 0) / n;
+  document.getElementById('bstats').textContent = `${n} balls · mean miss ${mean.toFixed(0)} cm · ${log.bowl.filter(r => r.hits_stumps).length} hitting the stumps`;
+  renderExport(); drawBowl(performance.now());
+}
+function buildDsel() {
+  const box = document.getElementById('dsel'); box.innerHTML = '';
+  KEYS.forEach((k, i) => { const b = document.createElement('button'); b.className = 'btn' + (k === bsel ? ' sel' : ''); b.textContent = `${i + 1}. ${P.DELIVERIES[k].label}`; b.onclick = () => { bsel = k; buildDsel(); }; box.appendChild(b); });
+}
+cv.addEventListener('click', e => {
+  if (mode !== 'bowl') return;
+  const r = cv.getBoundingClientRect(), px = (e.clientX - r.left) * cv.width / r.width, py = (e.clientY - r.top) * cv.height / r.height;
+  const t = unmap(px, py); if (t[0] > 2 && t[0] < G.batterStumpsX && Math.abs(t[1]) < 1.4) { target = t; drawBowl(performance.now()); }
+});
+
+/* ---------- shared ---------- */
+function renderExport() {
+  document.getElementById('export').value = JSON.stringify({ experiment: 'EXP-003A', seed: +document.getElementById('seed').value, ua: navigator.userAgent, facing: log.face, bowling: log.bowl });
+}
+function setMode(m) {
+  mode = m; cancelAnimationFrame(raf); meter = null;
+  document.getElementById('tabFace').classList.toggle('on', m === 'face');
+  document.getElementById('tabBowl').classList.toggle('on', m === 'bowl');
+  document.getElementById('facePanel').hidden = m !== 'face';
+  document.getElementById('bowlPanel').hidden = m !== 'bowl';
+  document.getElementById('hint').textContent = m === 'face'
+    ? 'Keys: Space = next ball · 1–4 = answer. Toggle half speed, shadow and hand cue to see which information makes deliveries readable.'
+    : 'Keys: 1–4 = delivery · click = target · Space = run-up, Space = release.';
+  if (m === 'face') { drawScene(); buildAnswers(false); } else { buildDsel(); drawBowl(performance.now()); }
+}
+document.getElementById('tabFace').onclick = () => setMode('face');
+document.getElementById('tabBowl').onclick = () => setMode('bowl');
+document.getElementById('next').onclick = newTrial;
+document.getElementById('reseed').onclick = () => { rand = P.rng(+document.getElementById('seed').value); log.face = []; log.bowl = []; lastBowl = null; renderConfusion(); renderExport(); setMode(mode); };
+window.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  if (e.code === 'Space') {
+    e.preventDefault();
+    if (mode === 'face') { if (!trial || trial.answered) newTrial(); }
+    else if (!meter) { meter = { start: e.timeStamp || performance.now() }; raf = requestAnimationFrame(drawBowl); }
+    else bowlRelease(e);
+  }
+  const n = parseInt(e.key, 10);
+  if (n >= 1 && n <= KEYS.length) { if (mode === 'face') answer(KEYS[n - 1]); else { bsel = KEYS[n - 1]; buildDsel(); } }
+});
+renderConfusion(); setMode('face');
+</script>
+</body>
+</html>

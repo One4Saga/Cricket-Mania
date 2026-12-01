@@ -2,6 +2,11 @@
 
 All notable changes to Cricket Mania are recorded here. Dates are UTC+2 (Gaborone).
 
+## 2026-12-01 — EXP-003A bowling nets (first playable harness)
+
+### Added
+- `experiments/gameplay/EXP-003A-bowling-nets/`: a disposable browser harness (APR-013). Facing trials with a confusion matrix (straight pace, outswinger, off-break, slower ball) and a bowling mode (pitch-map target, release-timing execution, trajectory feedback). Physics per CMKB-08 option B; frame-rate-independent rendering; timestamped input; seeded and deterministic. Headless check included. Awaiting the Founder playtest.
+
 ## 2026-11-30 — Repository established (G0 · WP-01)
 
 ### Added

@@ -1,0 +1,13 @@
+straight   | aim 12.0m | land x=12.00 y=0.0cm | swing@bounce 0.0cm | at stumps y=0.0cm z=62cm | t=0.582s | v 124->109 km/h | HITS
+straight   | aim 14.5m | land x=14.50 y=0.0cm | swing@bounce 0.0cm | at stumps y=0.0cm z=42cm | t=0.566s | v 122->108 km/h | HITS
+straight   | aim 16.5m | land x=16.50 y=0.0cm | swing@bounce 0.0cm | at stumps y=0.0cm z=26cm | t=0.556s | v 121->108 km/h | HITS
+outswinger | aim 12.0m | land x=12.00 y=-0.3cm | swing@bounce 34.8cm | at stumps y=31.4cm z=62cm | t=0.597s | v 121->106 km/h | misses
+outswinger | aim 14.5m | land x=14.50 y=-0.3cm | swing@bounce 50.3cm | at stumps y=19.8cm z=42cm | t=0.583s | v 119->105 km/h | misses
+outswinger | aim 16.5m | land x=16.50 y=-0.1cm | swing@bounce 64.8cm | at stumps y=10.8cm z=26cm | t=0.571s | v 117->104 km/h | HITS
+offbreak   | aim 12.0m | land x=12.00 y=-0.0cm | swing@bounce 7.9cm | at stumps y=-28.1cm z=30cm | t=1.084s | v 70->57 km/h | misses
+offbreak   | aim 14.5m | land x=14.50 y=-0.0cm | swing@bounce 10.8cm | at stumps y=-19.0cm z=46cm | t=1.062s | v 68->56 km/h | misses
+offbreak   | aim 16.5m | land x=16.50 y=0.1cm | swing@bounce 13.5cm | at stumps y=-11.2cm z=40cm | t=1.048s | v 68->54 km/h | HITS
+slower     | aim 12.0m | land x=12.00 y=0.0cm | swing@bounce 0.0cm | at stumps y=0.0cm z=57cm | t=0.757s | v 97->83 km/h | HITS
+slower     | aim 14.5m | land x=14.50 y=0.0cm | swing@bounce 0.0cm | at stumps y=0.0cm z=45cm | t=0.735s | v 95->82 km/h | HITS
+slower     | aim 16.5m | land x=16.50 y=0.0cm | swing@bounce 0.0cm | at stumps y=0.0cm z=30cm | t=0.725s | v 94->81 km/h | HITS
+determinism (same process, same inputs): identical
