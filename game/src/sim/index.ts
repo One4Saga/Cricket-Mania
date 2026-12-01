@@ -13,3 +13,5 @@ export * from './bowling';
 export * from './batterAI';
 export * from './field';
 export * from './play';
+export * from './teams';
+export * from './scorecard';

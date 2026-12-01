@@ -2,6 +2,11 @@
 
 All notable changes to Cricket Mania are recorded here. Dates are UTC+2 (Gaborone).
 
+## 2026-12-01 — M4 first playable: a complete match
+- Main menu, six fictional teams, overs 1–20, seeded toss with bat/bowl choice, line-ups, both innings with roles reversed, innings break with target, chase HUD, result (win/loss/tie), full scorecard derived from the event log, rematch.
+- Settings (camera, resolution, shadows, performance readout, sound, assists) persisted per browser; predictable pause (P/Esc, button, tab hidden) that freezes the delivery clock and blocks input.
+- `sim/teams.ts`, `sim/scorecard.ts`, `client/session.ts`; 7 new tests (113 total).
+
 ## 2026-12-01 — M3 first playable (fielding and running)
 
 ### Added

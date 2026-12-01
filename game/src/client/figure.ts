@@ -181,7 +181,7 @@ export class BatterRig {
   readonly rig: Rig;
   private armL: THREE.Mesh; private armR: THREE.Mesh;
   private a = new THREE.Vector3(); private b = new THREE.Vector3(); private up = new THREE.Vector3(0, 1, 0);
-  constructor(scene: THREE.Scene, kit: Kit) {
+  constructor(scene: THREE.Object3D, kit: Kit) {
     this.rig = makeRig({ ...kit, pads: true });
     // hide the rig's own arms; draw straight arms shoulder->hands (simple IK) so the hands sit on the bat handle
     for (const s of ['L', 'R'] as const) this.rig.shoulder[s].visible = false;
@@ -269,7 +269,7 @@ export function poseHands(r: Rig, h: number) {
 export class InstancedRigs {
   readonly rigs: Rig[];
   private groups: { im: THREE.InstancedMesh; parts: THREE.Mesh[] }[] = [];
-  constructor(scene: THREE.Scene, kits: Kit[]) {
+  constructor(scene: THREE.Object3D, kits: Kit[]) {
     this.rigs = kits.map(k => makeRig(k));
     const byKey = new Map<string, THREE.Mesh[]>();
     for (const r of this.rigs) r.root.traverse(o => {
