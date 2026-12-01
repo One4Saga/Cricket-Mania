@@ -11,7 +11,8 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "build:artifact": "vite build --config vite.artifact.config.ts"
+    "build:artifact": "vite build --config vite.artifact.config.ts",
+    "diag": "vitest run --config diag/vitest.diag.config.ts"
   },
   "license": "UNLICENSED",
   "devDependencies": {

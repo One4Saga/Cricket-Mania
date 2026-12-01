@@ -10,7 +10,7 @@
 import { BALL, GEOMETRY as G, PITCHES } from './params';
 import { type Sample, type Trajectory, simulateDelivery } from './ball';
 import { DELIVERIES, aeroFor } from './delivery';
-import { BAT, SHOTS, type Foot, type ShotId, contactXFor, handsHeightFor, idealSwingStart } from './bat';
+import { BAT, SHOTS, STEER_T, findContact, type Foot, type ShotId, type ShotInput, contactXFor, handsHeightFor, idealSwingStart } from './bat';
 import { type Rng, gauss } from './rng';
 import { type Vec3 } from './vec';
 
@@ -148,6 +148,12 @@ function quadFit(ts: number[], ys: number[]) {
 
 export interface AIDecision {
   shot: ShotId | null; ts: number; aimDeg: number; yLine: number; handsZ: number; foot: Foot;
+  /** The contact time the batter's own prediction expects (sets when the last useful look can be). */
+  plannedContact?: number;
+  /** BAT-006: when the shot and footwork were decided (the step cannot start earlier). */
+  decidedAt?: number;
+  /** BAT-007: the late correction of line and hands height, effective only after it was seen. */
+  steer?: { t: number; yLine: number; handsZ: number };
   /** The swing start the batter's own prediction called for (before motor noise); used for late adjustment. */
   planned?: number;
   /** The earliest swing start the first read allowed (decision + reaction); refine() never goes earlier (BAT-005). */
@@ -211,12 +217,14 @@ export function decide(obs: Observation, profile: BatterProfile, situation: Situ
   const atFoot = pred.find(q => q.p[0] >= contactXFor(foot)) ?? atBat;
   const yLine = atFoot.p[1] + gauss(rng) * 0.03 * (1.4 - profile.skill);
   const handsZ = handsHeightFor(pred, foot);
-  const ideal = idealSwingStart(pred, { shot, aimDeg: aim, yLine, handsZ, foot });
+  const decidedAt = obs.tObs;
+  const ideal = idealSwingStart(pred, { shot, aimDeg: aim, yLine, handsZ, foot, decidedAt });
   if (ideal === null) return none('could not get a bat on it — leaves', read);
   const earliest = obs.tObs + profile.reaction;
   let ts = ideal + gauss(rng) * profile.timingSigma;
   if (ts < earliest) { ts = earliest; reason += ' (hurried)'; }
-  return { shot, ts, aimDeg: aim, yLine, handsZ, foot, reason: `${reason}${foot === 'back' ? ' (back foot)' : ''}`, read, planned: ideal, earliest };
+  const pc = findContact(pred, { shot, aimDeg: aim, yLine, handsZ, foot, decidedAt, ts: ideal });
+  return { shot, ts, aimDeg: aim, yLine, handsZ, foot, decidedAt, plannedContact: pc ? pc.t : ideal + 0.5 * SHOTS[shot].T, reason: `${reason}${foot === 'back' ? ' (back foot)' : ''}`, read, planned: ideal, earliest };
 }
 
 /** Late adjustment: the shot and its timing are committed; the bat line and hands height still follow the ball
@@ -228,16 +236,28 @@ export function refine(plan: AIDecision, late: Observation, profile: BatterProfi
   const atBat = pred.find(q => q.p[0] >= contactXFor(plan.foot));
   if (!atBat) return plan;
   const yLine = atBat.p[1] + gauss(rng) * 0.02 * (1.4 - profile.skill), handsZ = handsHeightFor(pred, plan.foot);
+  // BAT-007: the correction starts after this look and is complete one visuomotor delay after it; the bat's path
+  // before the look is unchanged.
+  const steer = { t: late.tObs + AI.visuomotor - STEER_T, yLine, handsZ };
   // Swing-speed modulation: what was seen late can shift the timing a little (up to ~30 ms for the best players).
   // Timing can only be changed while the swing has not started, and never to before the batter could have acted on
   // this later look (or on the first read). Once the swing is under way only the bat's line and height are steered.
   let ts = plan.ts;
   const minTs = Math.max(plan.earliest ?? -Infinity, late.tObs + AI.visuomotor);
   if (plan.planned !== undefined && late.tObs < plan.ts && minTs <= plan.ts) {
-    const again = idealSwingStart(pred, { shot: plan.shot, aimDeg: plan.aimDeg, yLine, handsZ, foot: plan.foot });
+    const again = idealSwingStart(pred, { shot: plan.shot, aimDeg: plan.aimDeg, yLine: plan.yLine, handsZ: plan.handsZ, foot: plan.foot, decidedAt: plan.decidedAt, steer });
     if (again !== null) { const lim = 0.035 * profile.skill; ts = Math.max(minTs, ts + Math.max(-lim, Math.min(lim, again - plan.planned))); }
   }
-  return { ...plan, ts, yLine, handsZ };
+  return { ...plan, ts, steer };
+}
+
+/** The authoritative shot record for a decision (null = no stroke offered). */
+export function shotInputOf(d: AIDecision): ShotInput | null {
+  if (!d.shot) return null;
+  const s: ShotInput = { shot: d.shot, ts: d.ts, aimDeg: d.aimDeg, yLine: d.yLine, handsZ: d.handsZ, foot: d.foot };
+  if (d.decidedAt !== undefined) s.decidedAt = d.decidedAt;
+  if (d.steer) s.steer = d.steer;
+  return s;
 }
 
 /** One full ball for the computer batter. `traj` reaches the AI only through observe(). */
@@ -246,8 +266,9 @@ export function playBall(traj: Trajectory, deliveryId: string, profile: BatterPr
   const premeditate = rng() < 0.15 * (situation.runsNeeded !== null && situation.ballsLeft > 0 && situation.runsNeeded / situation.ballsLeft > 1.6 ? 3 : 1);
   const plan = decide(observe(traj, premeditate ? AI.decisionTime * 0.6 : AI.decisionTime, profile, cue, rng), profile, situation, rng);
   if (!plan.shot) return plan;
-  // The bat keeps being steered during the downswing until ~visuomotor delay before the expected contact.
-  const lastLook = Math.max(plan.ts - AI.lateLag, plan.ts + 0.8 * SHOTS[plan.shot].T - AI.visuomotor);
+  // The last look that can still steer the bat is one visuomotor delay before the contact the batter expects.
+  const expected = plan.plannedContact ?? plan.ts + 0.5 * SHOTS[plan.shot].T;
+  const lastLook = Math.max(plan.ts - AI.lateLag, expected - AI.visuomotor);
   return refine(plan, observe(traj, lastLook, profile, cue, rng), profile, rng);
 }
 

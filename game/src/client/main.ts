@@ -314,8 +314,8 @@ window.addEventListener('keydown', e => {
   if (e.code === 'KeyA' || e.code === 'ArrowLeft') g.nudgeAim(left);
   if (e.code === 'KeyD' || e.code === 'ArrowRight') g.nudgeAim((-left) as 1 | -1);
   if (e.code === 'KeyF') g.shot('defend', e.timeStamp);
-  if (g instanceof BattingMode && (e.code === 'KeyW' || e.code === 'ArrowUp')) g.setFoot('front');
-  if (g instanceof BattingMode && (e.code === 'KeyS' || e.code === 'ArrowDown')) g.setFoot('back');
+  if (g instanceof BattingMode && (e.code === 'KeyW' || e.code === 'ArrowUp')) g.setFoot('front', e.timeStamp);
+  if (g instanceof BattingMode && (e.code === 'KeyS' || e.code === 'ArrowDown')) g.setFoot('back', e.timeStamp);
   if (e.code === 'KeyB') g.cycleBowler();
   if (e.code === 'KeyG') g.cycleField();
   if (e.code === 'KeyR') g.runCall('run', e.timeStamp);

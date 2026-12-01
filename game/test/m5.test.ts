@@ -138,3 +138,69 @@ describe('Power hitting: sixes come from bat speed, not a bonus', () => {
     expect(six).toBeGreaterThan(0);
   });
 });
+
+import { AI, decide, observe, refine, shotInputOf } from '../src/sim/batterAI';
+import { FOOTWORK, SHOTS, footworkTimeline, strideAt } from '../src/sim/bat';
+describe('BAT-006: footwork follows its decision — no movement before it', () => {
+  it('the step never starts before decision + initiation; a late decision plants late, it does not move the past', () => {
+    const t = deliver('pace', 3, 0.05);
+    const base = { shot: 'drive' as const, aimDeg: 0, yLine: lineAt(t, 'front'), handsZ: handsHeightFor(t.samples, 'front'), foot: 'front' as const };
+    const ts = idealSwingStart(t.samples, base, terminalTime(t))!;
+    const early = footworkTimeline({ ...base, ts, decidedAt: 0.1 });
+    expect(early.late).toBe(false);
+    for (const dAt of [ts - 0.05, ts, ts + 0.03]) {
+      const inp = { ...base, ts, decidedAt: dAt }, tl = footworkTimeline(inp);
+      expect(tl.stepStart).toBeGreaterThanOrEqual(dAt + FOOTWORK.initiate - 1e-9);
+      expect(tl.plant).toBeGreaterThan(early.plant);
+      for (let tt = ts - 0.3; tt < dAt + FOOTWORK.initiate; tt += 0.005) expect(strideAt(inp, tt)).toBe(0);
+      // the bat before the step starts is the stance bat, whatever is decided later
+      const tq = dAt + FOOTWORK.initiate - 0.01;
+      expect(frameAt(inp, tq).H[0]).toBeCloseTo(frameAt({ ...inp, decidedAt: 99 }, tq).H[0], 12);
+    }
+  });
+  it('the computer batter records when it decided, and its step starts after that', () => {
+    let n = 0;
+    for (let seed = 1; seed <= 60; seed++) {
+      const rng = mulberry32(seed), t = deliver(seed % 2 ? 'pace' : 'offbreak', 2 + (seed % 7), 0.05);
+      const d = playBall(t, seed % 2 ? 'pace' : 'offbreak', PROFILES.club, { recent: [] }, sit, rng);
+      const si = shotInputOf(d); if (!si) continue; n++;
+      expect(si.decidedAt).toBeDefined();
+      expect(footworkTimeline(si).stepStart).toBeGreaterThanOrEqual(si.decidedAt! + FOOTWORK.initiate - 1e-9);
+    }
+    expect(n).toBeGreaterThan(20);
+  }, 30000);
+});
+
+describe('BAT-007: late line/height corrections act only on future bat movement', () => {
+  it('frames up to the moment the correction was seen are identical to the uncorrected plan', () => {
+    let steered = 0;
+    for (let seed = 1; seed <= 60; seed++) {
+      const rng = mulberry32(seed), t = deliver('outswinger', 3 + (seed % 5), 0.1);
+      const plan = decide(observe(t, AI.decisionTime, PROFILES.pro, null, rng), PROFILES.pro, sit, rng);
+      if (!plan.shot) continue;
+      const late = refine(plan, observe(t, plan.ts - AI.lateLag, PROFILES.pro, null, rng), PROFILES.pro, rng);
+      const a = shotInputOf({ ...late, steer: undefined })!, b = shotInputOf(late)!;
+      if (!b.steer) continue; steered++;
+      expect(late.yLine).toBe(plan.yLine); expect(late.handsZ).toBe(plan.handsZ);   // the plan itself is not rewritten
+      for (let tt = b.ts - 0.2; tt <= b.steer.t; tt += 0.004) expect(frameAt(b, tt).H).toEqual(frameAt(a, tt).H);
+      const after = b.steer.t + 0.2;
+      if (Math.abs(b.steer.yLine - b.yLine) > 1e-6) expect(frameAt(b, after).H[1]).toBeCloseTo(b.steer.yLine, 9);
+    }
+    expect(steered).toBeGreaterThan(20);
+  }, 30000);
+});
+
+describe('BAT-009: the face you see is the face that hits the ball', () => {
+  it('perfectly timed shots meet the ball at their planned face angle, and launch follows the face', () => {
+    for (const shot of ['drive', 'loft', 'defend'] as const) for (const L of [3, 6]) {
+      const t = deliver('pace', L, 0.05), input = { shot, aimDeg: 0, yLine: lineAt(t, 'front'), handsZ: handsHeightFor(t.samples, 'front'), foot: 'front' as const };
+      const ts = idealSwingStart(t.samples, input, terminalTime(t))!; const r = resolveBall(t, { ...input, ts });
+      const n = r.contact!.f.n0, face = Math.atan2(n[2], Math.hypot(n[0], n[1])) * 180 / Math.PI;
+      expect(Math.abs(face - SHOTS[shot].loftDeg)).toBeLessThan(6);   // ideal trades sweet spot vs arc point: loft measured 19-21° of 24°
+      const v = r.impact!.v, launch = Math.atan2(v[2], Math.hypot(v[0], v[1])) * 180 / Math.PI;
+      if (shot === 'loft') expect(launch).toBeGreaterThan(15);
+      if (shot === 'drive') expect(Math.abs(launch)).toBeLessThan(12);
+      if (shot === 'defend') expect(launch).toBeLessThan(0);
+    }
+  });
+});

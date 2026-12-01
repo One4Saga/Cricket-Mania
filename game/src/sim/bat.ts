@@ -29,6 +29,7 @@ export type Foot = 'front' | 'back';
 export const contactXFor = (foot: Foot | undefined): number => BAT.contactX[foot ?? 'front'];
 
 export type ShotId = 'drive' | 'loft' | 'defend';
+/** loftDeg: blade angle past vertical at the planned contact (sets where in the arc the ball is met; see handsXAt). */
 export interface ShotFamily { label: string; th0: number; th1: number; T: number; loftDeg: number; softHands?: { mEffMax: number; e: number } }
 export const SHOTS: Record<ShotId, ShotFamily> = {
   drive:  { label: 'Drive', th0: -100, th1: 75, T: 0.20, loftDeg: 0 },
@@ -38,7 +39,13 @@ export const SHOTS: Record<ShotId, ShotFamily> = {
   defend: { label: 'Defend', th0: -35, th1: 8, T: 0.32, loftDeg: -6, softHands: { mEffMax: 0.9, e: 0.25 } },
 };
 
-export interface ShotInput { shot: ShotId; aimDeg: number; yLine: number; ts: number; handsZ: number; foot?: Foot }
+export interface ShotInput {
+  shot: ShotId; aimDeg: number; yLine: number; ts: number; handsZ: number; foot?: Foot;
+  /** BAT-006: sim time the footwork was decided; the step cannot begin before decidedAt + FOOTWORK.initiate. */
+  decidedAt?: number;
+  /** BAT-007: a late correction of the bat's line and hands height, seen at `t`; it moves the bat only after t. */
+  steer?: { t: number; yLine: number; handsZ: number };
+}
 export interface BatFrame { H: Vec3; b: Vec3; n0: Vec3; w: Vec3 }
 
 const RAD = Math.PI / 180;
@@ -70,12 +77,33 @@ export function handsHeightFor(samples: readonly Sample[], foot?: Foot): number 
 
 /** Footwork timing (BAT-003: PROVISIONAL implementation assumptions, not validated biomechanics). */
 export const STANCE_HANDS_X = 18.0;   // PROVISIONAL: hands in the stance, just inside the popping crease
-export const FOOTWORK = { stepT: { front: 0.16, back: 0.12 }, landBeforeMid: 0.04 } as const;
+export const FOOTWORK = { stepT: { front: 0.16, back: 0.12 }, landBeforeMid: 0.04, initiate: 0.08 } as const;   // initiate: PROVISIONAL decision -> first movement
+/** Late bat-steering takes this long to blend in (PROVISIONAL). */
+export const STEER_T = 0.06;
+
+/**
+ * Footwork chronology (BAT-006). The step is planned to plant `landBeforeMid` before mid-swing, but it cannot begin
+ * before the decision plus the initiation delay; a late decision plants late instead of moving in the past.
+ *  decision -> step start -> plant;  swing start (ts) -> planned contact (mid-swing).
+ */
+export function footworkTimeline(input: ShotInput) {
+  const foot = input.foot ?? 'front', stepT = FOOTWORK.stepT[foot], mid = input.ts + SHOTS[input.shot].T * 0.5;
+  const planned = mid - FOOTWORK.landBeforeMid - stepT;
+  const stepStart = input.decidedAt === undefined ? planned : Math.max(planned, input.decidedAt + FOOTWORK.initiate);
+  return { decision: input.decidedAt ?? null, stepStart, plant: stepStart + stepT, swingStart: input.ts, midSwing: mid, late: stepStart > planned };
+}
 /** Step progress 0..1 at time t for a shot with explicit footwork. */
 export function strideAt(input: ShotInput, t: number): number {
-  const foot = input.foot ?? 'front', stepT = FOOTWORK.stepT[foot];
-  const landAt = input.ts + SHOTS[input.shot].T * 0.5 - FOOTWORK.landBeforeMid;
-  return Math.max(0, Math.min(1, (t - (landAt - stepT)) / stepT));
+  const tl = footworkTimeline(input);
+  return Math.max(0, Math.min(1, (t - tl.stepStart) / (tl.plant - tl.stepStart)));
+}
+const smooth = (u: number) => { const c = Math.max(0, Math.min(1, u)); return c * c * (3 - 2 * c); };
+/** Bat line and hands height at time t: the plan, then (BAT-007) any late correction blended in only after it was seen. */
+export function lineAt(input: ShotInput, t: number): number {
+  return input.steer ? input.yLine + (input.steer.yLine - input.yLine) * smooth((t - input.steer.t) / STEER_T) : input.yLine;
+}
+function rawHandsZAt(input: ShotInput, t: number): number {
+  return input.steer ? input.handsZ + (input.steer.handsZ - input.handsZ) * smooth((t - input.steer.t) / STEER_T) : input.handsZ;
 }
 /**
  * Authoritative hands position along the pitch at time t (BAT-002): with explicit footwork the hands travel with
@@ -83,12 +111,19 @@ export function strideAt(input: ShotInput, t: number): number {
  * Records without footwork keep the pre-M5 static geometry exactly (BAT-004).
  */
 export function handsXAt(input: ShotInput, t: number): number {
-  if (input.foot === undefined) return BAT.handsX;
+  // BAT-009: a shot's loft is where in the arc the blade meets the ball, not a hidden tilt of the collision normal.
+  // The swing pivots at the hands, so meeting the ball after the bottom of the arc (hands behind the ball) leaves the
+  // face angled up (lofted drive); before it (hands ahead) the face is angled down (defence: handle ahead of blade).
+  const phase = BAT.sweet * Math.sin(SHOTS[input.shot].loftDeg * RAD);
+  if (input.foot === undefined) return BAT.handsX + phase;
   const u = strideAt(input, t), e = u * u * (3 - 2 * u);
-  return STANCE_HANDS_X + (contactXFor(input.foot) - STANCE_HANDS_X) * e;
+  return STANCE_HANDS_X + (contactXFor(input.foot) - STANCE_HANDS_X) * e + phase;
 }
 export const frameAt = (input: ShotInput, t: number): BatFrame =>
-  batFrame(swingAngle(input.shot, input.ts, t), input.aimDeg, input.yLine, input.handsZ, handsXAt(input, t));
+  batFrame(swingAngle(input.shot, input.ts, t), input.aimDeg, lineAt(input, t), handsZAt(input, t), handsXAt(input, t));
+/** handsZ is the height at which a vertical blade's sweet spot meets the ball; a shot met at loftDeg past vertical
+ *  carries the hands lower by sweet·(1 − cos loft) so the sweet spot is at the same point at that angle (BAT-009). */
+export const handsZAt = (input: ShotInput, t: number): number => rawHandsZAt(input, t) - BAT.sweet * (1 - Math.cos(SHOTS[input.shot].loftDeg * RAD));
 
 export interface Contact { t: number; c: Vec3; f: BatFrame; s: number; w: number; vBall: Vec3 }
 
@@ -126,7 +161,7 @@ export function impact(contact: Contact, input: ShotInput): Impact | null {
   const shot = SHOTS[input.shot], dt = 0.002, R = BALL.radius, M = BALL.mass;
   const f2 = frameAt(input, contact.t + dt), f1 = frameAt(input, contact.t - dt);   // bat velocity includes the step
   const vBat = scale(sub(bladePoint(f2, contact.s), bladePoint(f1, contact.s)), 1 / (2 * dt));
-  let n = norm(addScaled(contact.f.n0, [0, 0, 1], Math.tan(shot.loftDeg * RAD)));
+  let n = contact.f.n0;   // the visible, authoritative bat face (BAT-009: no hidden loft tilt)
   const edgeStart = BAT.halfWidth - 0.012;
   const edge = Math.max(0, Math.min(1, (Math.abs(contact.w) - edgeStart) / (R * 0.7 + 0.012)));
   if (edge > 0) n = norm(addScaled(scale(n, 1 - 0.8 * edge), contact.f.w, Math.sign(contact.w) * 1.2 * edge));
@@ -148,7 +183,10 @@ export function idealSwingStart(samples: readonly Sample[], input: Omit<ShotInpu
   for (let ts = -0.1; ts < 1.6; ts += 0.002) {
     const c = findContact(samples, { ...input, ts }, tEnd);
     if (!c) continue;
-    const q = Math.abs(c.s - BAT.sweet) + 2 * Math.max(0, Math.abs(c.w) - (BAT.halfWidth - 0.012));
+    // ideal = sweet spot, middle of the blade, and met at the shot's planned point in the arc (BAT-009)
+    const faceDeg = Math.atan2(c.f.n0[2], Math.hypot(c.f.n0[0], c.f.n0[1])) / RAD;
+    const q = Math.abs(c.s - BAT.sweet) + 2 * Math.max(0, Math.abs(c.w) - (BAT.halfWidth - 0.012))
+      + 0.3 * Math.abs(faceDeg - SHOTS[input.shot].loftDeg) * RAD;
     if (!best || q < best.q) best = { ts, q };
   }
   return best ? best.ts : null;
