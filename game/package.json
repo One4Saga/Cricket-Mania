@@ -1,0 +1,17 @@
+{
+  "name": "cricket-mania",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "description": "Cricket Mania — browser-native cricket game (vertical slice in development)",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "check": "npm run typecheck && npm test"
+  },
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

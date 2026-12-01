@@ -2,6 +2,13 @@
 
 All notable changes to Cricket Mania are recorded here. Dates are UTC+2 (Gaborone).
 
+## 2026-12-01 — M1 game foundation started (CM-000O)
+
+### Added
+- `game/`: TypeScript + Vitest project. Engine-agnostic sim core (`src/sim`): fixed-step RK2 ball flight, friction-bounded bounce, vector Magnus, delivery types including inswinger and leg-break, numerical aim solver, swept bat contact and impulse, and a match engine (overs, strike, extras, free hit, bowler quota and consecutive-over rule, dismissals, innings, target, result) with an append-only event log.
+- 24 unit tests (`npm run check`: typecheck + tests).
+- `docs/development/VS-001-vertical-slice-roadmap.md`; ADR-001 rendering engine (**Proposed**: Three.js, Founder decision); ADR-002 simulation core (**Decided**, reversible).
+
 ## 2026-11-30 — Repository established (G0 · WP-01)
 
 ### Added
