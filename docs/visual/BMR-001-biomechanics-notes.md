@@ -112,3 +112,11 @@ There is no authored knee lift. **Open:** compare against more real footage, and
 | Design parameter | Our authoring choice | `PELVIS_SHARE`, `ELBOW`, gather height |
 
 **Law 21.2 and ICC regulations:** verification against the current primary texts (MCC Laws page and SRC-060 in full) is **still outstanding**. This session's fetch hit a tool usage limit. Until it is done, the numeric-tolerance status of Law 21.2 remains an ASSUMPTION.
+
+
+## Release synchronisation: one shared release configuration (design, review 18)
+
+Today the simulation picks a release point per delivery type, and the VQP animation has its own release position (ball centre 2.22 m in rev 4). They must not drift apart, or the animation will be forced into implausible poses. Proposed contract (PROPOSAL, to implement before game integration, V8):
+- A `ReleaseConfig` per bowler: action family, stature and proportions, crease position, release height, lateral offset, arm angle, wrist and seam orientation, and speed range. Height and lateral offset are **derived from the character's measured release** (the bake's ball-centre marker, scaled by the bowler's stature), not chosen separately.
+- The simulation reads the release point and wrist/seam orientation from `ReleaseConfig`. The animation is selected and retimed (not deformed) so its release frame lands on that point. Small residuals are absorbed by IK on the bowling hand within a stated tolerance, e.g. ±3 cm.
+- Validation: a test that, for each bowler, the baked release marker and the sim release point agree within tolerance.
