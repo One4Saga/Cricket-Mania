@@ -2,6 +2,17 @@
 
 All notable changes to Cricket Mania are recorded here. Dates are UTC+2 (Gaborone).
 
+## 2026-12-01 — Review 10 applied to WP-04/05 (PHY-001–010)
+
+### Fixed
+- EXP-001 ground contact now uses the ball's radius (position = centre; contact at z = R). Rerun: conclusions unchanged.
+
+### Changed
+- CMKB-08 v0.2: swing speed-independence qualified as conditional; continuous reverse-swing regime; coordinate convention and collision geometry separated from flight; numerical vs physical accuracy distinguished; impulse-contact turn qualified; logical wicket state; VS-P-006 aligned with D-022.
+
+### Added
+- Gaps G-08-07 (swept collisions), G-08-08 (vector Magnus), G-08-09 (performance evidence); review 10 and its resolution recorded.
+
 ## 2026-12-01 — Independent review request
 
 ### Added

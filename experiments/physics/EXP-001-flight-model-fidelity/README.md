@@ -35,23 +35,31 @@ For the release-to-bounce flight of a delivery:
   - Both integrators interpolate the ground crossing inside the last step.
 - **Reference:** Euler at 0.1 ms.
 
+## Coordinate convention (review 10, PHY-003)
+
+Position is the **ball centre**. Flat-ground contact occurs when z = R (36 mm). v0.1 used z = 0, which placed the bounce about R / tan(impact angle) — roughly 0.15 m at a 13° impact — too far down the pitch. Both the integrators and the closed form used the same convention, so the **comparative** conclusions were unaffected. Corrected and rerun on 2026-12-01; the table below is the rerun.
+
 ## Result (`result.txt`)
 
 | Measure | Value |
 |---|---|
-| Closed form vs numeric, error in **pitching length** | up to **71 cm** (fast, full deliveries with high C_D) |
-| Closed form, error in lateral position | up to 7 cm |
-| Closed form, error in time to bounce | up to 21 ms |
-| Speed lost between release and bounce (numeric) | up to **13.6 %** (slow lofted balls gain speed: −1.4 %) |
+| Closed form vs numeric, error in **pitching length** | up to **70 cm** (fast, full deliveries with high C_D) |
+| Closed form, error in lateral position | up to 7.3 cm |
+| Closed form, error in time to bounce | up to 20.7 ms |
+| Speed lost between release and bounce (numeric) | up to **13.5 %** (slow lofted balls gain speed: −1.3 %) |
 | Swing at 1500 m ÷ swing at sea level | 0.84–0.87, i.e. the air-density ratio, as SRC-011 predicts |
 | Euler at 2 / 5 / 8.3 / 16.7 ms | 3 / 8 / 14 / 27 cm max position error at the bounce |
-| **RK2 at 8.3 / 16.7 / 33.3 ms** | **0.15 / 0.09 / 0.86 cm** (the 16.7 ms value is within the reference's own error) |
-| Cost per delivery | closed form ≈ 0.4 µs; Euler at 1 ms ≈ 180 µs (interpreted Python) |
+| **RK2 at 8.3 / 16.7 / 33.3 ms** | **0.13 / 0.11 / 0.76 cm** (the 16.7 ms value is within the reference's own error) |
+| Cost per delivery | closed form ≈ 0.5 µs; Euler at 1 ms ≈ 180–320 µs (interpreted Python; varies by run) |
+
+## What this does and does not show (review 10, PHY-004 and PHY-009)
+
+**Numerical error → physical-model error → gameplay suitability** are three separate questions. This experiment measures only the **first**: how far the integrators converge on the *same* force model. "Sub-centimetre" means **numerical** agreement, not physical accuracy. The coefficients (C_D, C_L) are assumptions, and no real trajectory data was compared. The cost figures are interpreted Python on a cloud container. They are not browser, N150 or whole-frame evidence; those need separate measurements (physics, collisions, rendering, input latency, AI, replay, total frame time) on RH-1.
 
 ## Conclusions (provisional — C_D and C_L are assumptions)
 
 1. **Use the closed form only for prediction, not for the authoritative trajectory.** A 71 cm length error is a different delivery: it can turn a good length into a full toss. The closed form stays useful for AI aiming, aim assists and inverse solving (release → target length), because it is cheap and analytic.
-2. **A second-order fixed-step integrator at 60 Hz gives sub-centimetre accuracy at the bounce.** First-order Euler at the same step is not good enough (27 cm). This links the simulation-step decision (REQ deterministic fixed step) to the choice of integrator. Recommend RK2 or better at ≤ 1/60 s for G2 evaluation.
+2. **A second-order fixed-step integrator at 60 Hz converges to within about a millimetre of the reference** (numerical, not physical, accuracy). First-order Euler at the same step is not good enough (27 cm). This links the simulation-step decision (REQ deterministic fixed step) to the choice of integrator. Recommend RK2 or better at ≤ 1/60 s for G2 evaluation.
 3. **Flight cost is negligible.** A delivery is simulated about once every 30–40 s of play, and the whole flight takes about 80 integration steps. Even interpreted code needs well under 1 ms, so the server can afford to re-simulate every delivery (deterministic re-simulation, REQ server authority). Performance pressure lies elsewhere: rendering, animation and the fielding AI.
 4. **Altitude and temperature matter, humidity does not.** Swing and drag both scale with air density, so a 1500 m venue swings about 15 % less and the ball loses less speed. Two environment inputs (pressure from altitude, and temperature) capture this.
 

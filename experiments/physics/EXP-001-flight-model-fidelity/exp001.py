@@ -11,6 +11,7 @@ import math, time, itertools, sys
 M = 0.156            # kg, ball mass used by SRC-011 eq. 3.1
 D = 0.072            # m, nominal diameter (ASSUMPTION within Law 4 range, CMKB-06)
 A = math.pi * (D / 2) ** 2
+R_BALL = D / 2        # position = BALL CENTRE; flat-ground contact when z = R_BALL (PHY-003)
 G = 9.81
 
 def rho(alt_m=0.0, temp_c=25.0):
@@ -27,7 +28,7 @@ def numeric(v0, elev_deg, h0, cd, cs, cl_spin, r, dt=1e-3):
     x, y, z = 0.0, 0.0, h0
     k = 0.5 * r * A / M
     t = 0.0
-    while z > 0.0 and t < 3.0:
+    while z > R_BALL and t < 3.0:
         sp = math.sqrt(vx*vx + vy*vy + vz*vz)
         h = math.hypot(vx, vy) or 1e-9
         ax = -k*cd*sp*vx + k*cs*sp*sp*(-vy/h)
@@ -37,8 +38,8 @@ def numeric(v0, elev_deg, h0, cd, cs, cl_spin, r, dt=1e-3):
         vx += ax*dt; vy += ay*dt; vz += az*dt
         x += vx*dt; y += vy*dt; z += vz*dt
         t += dt
-    if z < 0.0:   # interpolate the ground crossing inside the last step
-        f = pz / (pz - z)
+    if z < R_BALL:   # interpolate the ground contact inside the last step
+        f = (pz - R_BALL) / (pz - z)
         x, y, t = px + f*(x-px), py + f*(y-py), t - dt + f*dt
     return x, y, t, math.sqrt(vx*vx+vy*vy+vz*vz)
 
@@ -49,7 +50,7 @@ def analytic(v0, elev_deg, h0, cd, cs, cl_spin, r):
     k = 0.5 * r * A / M
     vz0 = v0 * math.sin(e)
     gz = G + k*cl_spin*v0*v0
-    t = (vz0 + math.sqrt(vz0*vz0 + 2*gz*h0)) / gz            # time to z=0 ignoring drag on z
+    t = (vz0 + math.sqrt(vz0*vz0 + 2*gz*(h0-R_BALL))) / gz   # time to z=R ignoring drag on z
     vx0 = v0 * math.cos(e)
     # drag on x: dv/dt = -k cd v^2  ->  x(t) = ln(1 + k cd vx0 t)/(k cd)
     x = math.log(1 + k*cd*vx0*t) / (k*cd)
@@ -125,15 +126,15 @@ def numeric_rk2(v0, elev_deg, h0, cd, cs, cl_spin, r, dt):
         sp = math.sqrt(vx*vx+vy*vy+vz*vz); h = math.hypot(vx, vy) or 1e-9
         return (-k*cd*sp*vx + k*cs*sp*sp*(-vy/h), -k*cd*sp*vy + k*cs*sp*sp*(vx/h), -k*cd*sp*vz - G - k*cl_spin*sp*sp)
     vx, vy, vz = v0*math.cos(e), 0.0, v0*math.sin(e); x, y, z, t = 0.0, 0.0, h0, 0.0
-    while z > 0.0 and t < 3.0:
+    while z > R_BALL and t < 3.0:
         px, py, pz = x, y, z
         a1 = acc(vx, vy, vz)
         mx, my, mz = vx+a1[0]*dt/2, vy+a1[1]*dt/2, vz+a1[2]*dt/2
         a2 = acc(mx, my, mz)
         x += mx*dt; y += my*dt; z += mz*dt
         vx += a2[0]*dt; vy += a2[1]*dt; vz += a2[2]*dt; t += dt
-    if z < 0.0:
-        f = pz/(pz-z); x, y = px+f*(x-px), py+f*(y-py)
+    if z < R_BALL:
+        f = (pz-R_BALL)/(pz-z); x, y = px+f*(x-px), py+f*(y-py)
     return x, y
 
 if __name__ == "__main__" and "--rk2" in sys.argv:
