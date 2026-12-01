@@ -7,7 +7,7 @@ All notable changes to Cricket Mania are recorded here. Dates are UTC+2 (Gaboron
 - BAT-006: footwork is recorded with its decision time; the step cannot start before the decision plus 0.08 s (provisional).
 - BAT-007: late line and height corrections act only after they were seen. The last look moved from after contact to one visuomotor delay before the expected contact.
 - BAT-008/010: `npm run diag` produces outcome distributions (14,208 controlled balls, 900 computer-batter balls, venue and pitch variants), with a report in `docs/development/diagnostics/`.
-- SIM_VERSION is now CM-SIM-0.4; 0.3 records are not physics-replayable. RISK-013 added.
+- SIM_VERSION is now CM-SIM-0.4; 0.3 records are not physics-replayable. RISK-020 added.
 
 ## 2026-12-01 — M5 slice 2: review 18 (BAT-002…005, deflection, sixes)
 - Fielders carry directional momentum; the bowler starts the play still moving in the follow-through. Defended balls are now collected by the bowler, not first slip (root cause traced; regression test).
