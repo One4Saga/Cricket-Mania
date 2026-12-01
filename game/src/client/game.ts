@@ -7,10 +7,10 @@
 import * as THREE from 'three';
 import {
   BAT, DELIVERIES, DeliveryClock, FIELD_PRESETS, GEOMETRY as G, PROFILES, PlaySim, RUNNERS, SHOTS, TRAITS, applyBall, bowl,
-  callDelivery, DEFAULT_VENUE, eligibleBowlers, executeDelivery, handsHeightFor, idealSwingStart, layoutField, mulberry32, newMatch,
+  callDelivery, DEFAULT_VENUE, eligibleBowlers, executeDelivery, handsHeightFor, idealSwingStart, layoutField, mulberry32,
   outcomeFromPlay, oversString, passTime, playBall, positionAt, remember, resolveBall, solveAim, swingAngle, terminalTime,
   type AIDecision, type BatterMemory, type BatterProfile, type DeliveryCall, type Execution, type Fielder, type FielderTraits,
-  type MatchState, type PlayEvent, type ReleaseAim, type Resolution, type Rng, type RunnerTraits, type ShotId, type Trajectory, type Vec3,
+  type Kit, type MatchState, type PlayEvent, type ReleaseAim, type Resolution, type Rng, type RunnerTraits, type ShotId, type Trajectory, type Vec3,
 } from '../sim';
 import { toThree } from './coords';
 import { BatView } from './actors';
@@ -23,13 +23,15 @@ import type { Stage } from './stage';
 
 export type CameraId = 'batting' | 'broadcast' | 'bowling' | 'side';
 export type Mode = 'bat' | 'bowl';
-export interface Settings { overs: number; lineAssist: boolean; halfSpeed: boolean; camera: CameraId; mode: Mode; autoRun: boolean }
+export interface Settings { lineAssist: boolean; halfSpeed: boolean; camera: CameraId; autoRun: boolean }
+/** What a mode needs to play one innings of a shared match. */
+export interface ModeCtx { match: MatchState; seed: number; bowlingKit: Kit; battingKit: Kit }
 
 type Phase = 'ready' | 'aim' | 'runup' | 'live' | 'dead' | 'innings-over';
 export interface HudModel {
   score: string; overs: string; team: string; lastBall: string; detail: string; prompt: string; phase: Phase; summary: string | null;
   bowler: string; deliveries: { key: string; label: string; selected: boolean }[]; freeHit: boolean; meter: number | null;
-  field: string; live: string;
+  field: string; live: string; chase: string;
 }
 
 /** Bowling roster for both sides: player index -> style and repertoire (original, generic roles). */
@@ -43,8 +45,6 @@ export const ATTACK: Record<number, { style: BowlerStyle; repertoire: string[]; 
 const KEEPER = 4;   // the wicketkeeper's index in both XIs
 const releaseY = (arm: 'R' | 'L') => (arm === 'R' ? -0.22 : 0.22);   // over the wicket (+y = off side for a RH batter)
 const lengthName = (L: number, spin: boolean) => L < 0 ? 'full toss' : L < 1.0 ? 'yorker' : L < (spin ? 2.5 : 3.5) ? 'full' : L < (spin ? 5.5 : 7.5) ? 'good length' : 'short';
-const KITS = { kites: { shirt: '#f4f4ef', cap: '#1d4f7a' }, rams: { shirt: '#f4f4ef', cap: '#7a2a1d' } };
-const TEAMS = { kites: 'Harbour Kites', rams: 'Highveld Rams' };
 const PRESETS = Object.keys(FIELD_PRESETS);
 /** Fielding traits by player: keeper, bowlers, and a deterministic mix of athletes and regulars (public information). */
 const traitsOf = (p: number): FielderTraits => p === KEEPER ? TRAITS.keeper : p >= 6 ? TRAITS.bowlerT : p % 2 === 0 ? TRAITS.athlete : TRAITS.regular;
@@ -72,14 +72,21 @@ abstract class BaseMode {
   protected fieldPreset = 'standard'; protected field: Fielder[] = [];
   protected playSim: PlaySim | null = null; protected calls: { t: number; kind: 'run' | 'stop' }[] = [];
   private runPhase = new Map<string, number>(); private lastPos = new Map<string, Vec3>();
-  hud: HudModel = { score: '0/0', overs: '0.0', team: '', lastBall: '', detail: '', prompt: '', phase: 'ready', summary: null, bowler: '', deliveries: [], freeHit: false, meter: null, field: '', live: '' };
+  hud: HudModel = { score: '0/0', overs: '0.0', team: '', lastBall: '', detail: '', prompt: '', phase: 'ready', summary: null, bowler: '', deliveries: [], freeHit: false, meter: null, field: '', live: '', chase: '' };
   aimDeg = 0;
   /** Simulation cost of the last frame (ms): play and judgement only, for the performance overlay. */
   simMs = 0;
 
-  constructor(protected stage: Stage, public settings: Settings, seed: number, bowlingKit: { shirt: string; cap: string }, battingKit: { shirt: string; cap: string }) {
-    this.rng = mulberry32(seed);
-    const scene = stage.scene;
+  /** All of this mode's scene objects, so the innings can hand over to the next mode cleanly. */
+  readonly root = new THREE.Group();
+  /** The innings this mode plays (fixed: the match moves on to the next innings when this one completes). */
+  readonly innIdx: number;
+
+  constructor(protected stage: Stage, public settings: Settings, ctx: ModeCtx) {
+    this.match = ctx.match; this.innIdx = ctx.match.current;
+    this.rng = mulberry32(ctx.seed);
+    const scene = this.root; stage.scene.add(this.root);
+    const bowlingKit = ctx.bowlingKit, battingKit = ctx.battingKit;
     this.bowler = makeRig({ shirt: bowlingKit.shirt, cap: bowlingKit.cap }, 1.9);
     this.batter = new BatterRig(scene, { shirt: battingKit.shirt, cap: battingKit.cap });
     this.nonStriker = makeRig({ shirt: battingKit.shirt, cap: battingKit.cap, pads: true });
@@ -95,15 +102,19 @@ abstract class BaseMode {
     this.pitchMark.rotation.x = -Math.PI / 2; this.pitchMark.visible = false; scene.add(this.pitchMark);
   }
 
-  protected newMatchFor(bowlingSide: 'kites' | 'rams'): MatchState {
-    const mk = (key: 'kites' | 'rams') => ({ name: TEAMS[key], players: Array.from({ length: 11 }, (_, i) => ({ id: `${key}-${i + 1}`, name: `${key === 'kites' ? 'Kites' : 'Rams'} ${i + 1}${i === KEEPER ? ' (wk)' : ''}` })) });
-    const batting = bowlingSide === 'kites' ? 'rams' : 'kites';
-    return newMatch({ oversPerInnings: this.settings.overs, playersPerSide: 11, ballsPerOver: 6, freeHit: true,
-      maxOversPerBowler: Math.max(1, Math.ceil(this.settings.overs / 5)), teams: [mk(batting), mk(bowlingSide)] });
+  get inn() { return this.match.innings[this.innIdx]!; }
+  get overs() { return this.match.config.oversPerInnings; }
+  get paused() { return this.clock?.paused ?? false; }
+  /** Remove this mode's actors from the scene and free their GPU resources. */
+  dispose() {
+    this.stage.scene.remove(this.root);
+    this.root.traverse(o => {
+      const m = o as THREE.Mesh;
+      if (m.geometry) m.geometry.dispose();
+      const mat = m.material as THREE.Material | THREE.Material[] | undefined;
+      if (Array.isArray(mat)) mat.forEach(x => x.dispose()); else mat?.dispose();
+    });
   }
-
-  /** M3 modes play one innings; M4 adds the second innings and the full match flow. */
-  get inn() { return this.match.innings[0]!; }
   get style(): BowlerStyle {
     const a = ATTACK[this.bowlerId] ?? ATTACK[10]!, f = familyFor(this.deliveryId);
     return { ...a.style, family: a.style.family === 'pace' ? f : a.style.family };
@@ -126,10 +137,10 @@ abstract class BaseMode {
   }
   /** The computer captain's field: spin field for spinners; attack early, defend late. */
   protected aiField(): string {
-    const fam = ATTACK[this.bowlerId]?.style.family ?? 'pace', total = this.settings.overs * 6, b = this.inn.legalBalls;
+    const fam = ATTACK[this.bowlerId]?.style.family ?? 'pace', total = this.overs * 6, b = this.inn.legalBalls;
     if (fam === 'finger' || fam === 'wrist') return 'spin';
-    if (b < 6 && this.settings.overs >= 3) return 'attacking';
-    if (this.settings.overs >= 5 && total - b <= 12) return 'defensive';
+    if (b < 6 && this.overs >= 3) return 'attacking';
+    if (this.overs >= 5 && total - b <= 12) return 'defensive';
     return 'standard';
   }
 
@@ -237,25 +248,23 @@ abstract class BaseMode {
 
   protected endBallState() {
     this.flags = { pitch: false, contact: false, stumps: this.flags.stumps, signal: 0, events: 0 };
-    this.phase = this.inn.complete ? 'innings-over' : 'dead';
-    if (this.phase === 'innings-over') {
-      const inn = this.match.innings[0]!, names = this.match.config.teams[inn.battingTeam].players;
-      const bf = inn.batterRuns.map((r, id) => ({ id, r, b: inn.batterBalls[id]!, out: inn.out[id] }))
-        .filter(x => x.b > 0 || x.out || x.id === inn.striker || x.id === inn.nonStriker);
-      this.hud.summary = `Innings complete: ${inn.runs}/${inn.wickets} in ${oversString(inn.legalBalls)} overs. ` +
-        bf.map(x => `${names[x.id]!.name}: ${x.r}${x.out ? ` (${x.out})` : '*'} ${x.b}b`).join(' · ') + '. Press Space to play again.';
-    }
+    this.phase = this.inn.complete ? 'innings-over' : 'dead';   // the match session takes over at the end of the innings
     this.refreshHud();
   }
 
   protected refreshHud() {
     const inn = this.inn;
     this.hud.team = this.match.config.teams[inn.battingTeam].name;
-    this.hud.score = `${inn.runs}/${inn.wickets}`; this.hud.overs = `${oversString(inn.legalBalls)} / ${this.settings.overs}`;
+    this.hud.score = `${inn.runs}/${inn.wickets}`; this.hud.overs = `${oversString(inn.legalBalls)} / ${this.overs}`;
     this.hud.phase = this.phase; this.hud.freeHit = inn.freeHit;
     const a = ATTACK[this.bowlerId];
     this.hud.bowler = `${this.fieldingNames[this.bowlerId]!.name} · ${a?.label ?? ''}`;
     this.hud.field = FIELD_PRESETS[this.fieldPreset]?.label ?? '';
+    const tgt = this.match.target;
+    if (tgt !== null && this.innIdx === 1) {
+      const need = tgt - inn.runs, balls = this.overs * 6 - inn.legalBalls;
+      this.hud.chase = need > 0 ? `Need ${need} from ${balls} ball${balls === 1 ? '' : 's'} · target ${tgt}` : `Target ${tgt} reached`;
+    } else this.hud.chase = '';
   }
 
   protected resetBall() {
@@ -350,22 +359,15 @@ export class BattingMode extends BaseMode {
   private swing: { shot: ShotId; ts: number; aimDeg: number; yLine: number } | null = null;
   private handsZ: number = BAT.handsZ; yLine = 0.05;
 
-  constructor(stage: Stage, settings: Settings, seed = 2026) {
-    super(stage, settings, seed, KITS.rams, KITS.kites);
-    this.match = this.newMatchFor('rams');
+  constructor(stage: Stage, settings: Settings, ctx: ModeCtx) {
+    super(stage, settings, ctx);
     this.pickBowlerIfNeeded(); this.setField(this.aiField());
     this.refreshHud();
   }
   protected playCalls() { return this.settings.autoRun ? 'assist' as const : 'human' as const; }
 
-  restart() {
-    this.match = this.newMatchFor('rams'); this.phase = 'ready'; this.hud.summary = null; this.hud.lastBall = ''; this.hud.detail = '';
-    this.traj = null; this.clock = null; this.resetBall(); this.pickBowlerIfNeeded(); this.setField(this.aiField()); this.refreshHud();
-  }
-
   /** Space: the computer bowler chooses from its repertoire (seeded) and runs in. */
   primary(now: number) {
-    if (this.phase === 'innings-over') { this.restart(); return; }
     if (this.phase !== 'ready' && this.phase !== 'dead') return;
     this.resetBall();
     this.pickBowlerIfNeeded(); this.setField(this.aiField());
@@ -438,7 +440,7 @@ export class BattingMode extends BaseMode {
   protected override refreshHud() {
     super.refreshHud();
     this.hud.deliveries = []; this.hud.meter = null;
-    this.hud.prompt = this.phase === 'innings-over' ? 'Press Space to play again'
+    this.hud.prompt = this.phase === 'innings-over' ? ''
       : this.phase === 'live' && this.playSim && !this.playSim.done ? (this.settings.autoRun ? 'R run · X stop (otherwise your partner calls)' : 'R run / another · X stop')
       : this.phase === 'runup' || this.phase === 'live' ? '' : this.phase === 'ready' ? 'Press Space to face the first ball' : 'Press Space for the next ball';
   }
@@ -474,22 +476,15 @@ export class BowlingMode extends BaseMode {
   private targetRing: THREE.Mesh; private bands: THREE.Group; private bandSpin: boolean | null = null;
   private pressedAt: number | null = null; private fieldChosen = false;
 
-  constructor(stage: Stage, settings: Settings, seed = 2027) {
-    super(stage, settings, seed, KITS.kites, KITS.rams);
-    this.aiRng = mulberry32(seed ^ 0x5eed);
-    this.match = this.newMatchFor('kites');
+  constructor(stage: Stage, settings: Settings, ctx: ModeCtx) {
+    super(stage, settings, ctx);
+    this.aiRng = mulberry32(ctx.seed ^ 0x5eed);
     this.targetRing = new THREE.Mesh(new THREE.RingGeometry(0.17, 0.25, 32), new THREE.MeshBasicMaterial({ color: '#ffd166', transparent: true, opacity: 0.95 }));
-    this.targetRing.rotation.x = -Math.PI / 2; stage.scene.add(this.targetRing);
-    this.bands = new THREE.Group(); stage.scene.add(this.bands);
+    this.targetRing.rotation.x = -Math.PI / 2; this.root.add(this.targetRing);
+    this.bands = new THREE.Group(); this.root.add(this.bands);
     this.phase = 'aim'; this.pickBowlerIfNeeded(); this.deliveryId = this.repertoire[0]!; this.setField(this.aiField()); this.refreshHud();
   }
   protected playCalls() { return 'ai' as const; }
-
-  restart() {
-    this.match = this.newMatchFor('kites'); this.memory = { recent: [] }; this.traj = null; this.clock = null; this.resetBall();
-    this.phase = 'aim'; this.hud.summary = null; this.hud.lastBall = ''; this.hud.detail = ''; this.pickBowlerIfNeeded();
-    this.fieldChosen = false; this.setField(this.aiField()); this.refreshHud();
-  }
 
   get repertoire(): string[] { return ATTACK[this.bowlerId]?.repertoire ?? ['pace']; }
   selectDelivery(i: number) {
@@ -516,7 +511,7 @@ export class BowlingMode extends BaseMode {
 
   /** Space: start the run-up; Space/click again as the front foot lands; Space after the ball: next. */
   primary(now: number) {
-    if (this.phase === 'innings-over') { this.restart(); return; }
+    if (this.phase === 'innings-over') return;
     if (this.phase === 'dead') {
       this.phase = 'aim'; this.resetBall(); const before = this.bowlerId; this.pickBowlerIfNeeded();
       if (before !== this.bowlerId) this.onBowlerChanged();
@@ -547,10 +542,10 @@ export class BowlingMode extends BaseMode {
     const tx = G.batterStumpsX - Math.max(-1.5, Math.min(14, this.exec.target.length)), ty = Math.max(-1.2, Math.min(1.2, this.exec.target.line));
     this.aim = solveAim(d, tx, ty, releaseY(this.style.arm)).aim;
     this.traj = bowl(d, this.aim);
-    const inn = this.inn, total = this.settings.overs * 6;
+    const inn = this.inn, total = this.overs * 6;
     this.decision = playBall(this.traj, this.deliveryId, profileOf(inn.striker), this.memory,
       { runsNeeded: this.match.target === null ? null : this.match.target - inn.runs, ballsLeft: total - inn.legalBalls, wicketsDown: inn.wickets,
-        oversTotal: this.settings.overs, ballsBowled: inn.legalBalls, field: this.field.map(f => f.home) }, this.aiRng);
+        oversTotal: this.overs, ballsBowled: inn.legalBalls, field: this.field.map(f => f.home) }, this.aiRng);
     const dc = this.decision;
     this.res = resolveBall(this.traj, dc.shot ? { shot: dc.shot, ts: dc.ts, aimDeg: dc.aimDeg, yLine: dc.yLine, handsZ: dc.handsZ } : null);
     this.call = callDelivery(this.traj, this.exec.overstepped, !!this.res.after);
@@ -588,7 +583,7 @@ export class BowlingMode extends BaseMode {
     super.refreshHud();
     this.hud.deliveries = this.repertoire.map((id, i) => ({ key: String(i + 1), label: DELIVERIES[id]!.label, selected: i === this.selected }));
     const change = this.inn.currentBowler === null ? ' · B change bowler' : '';
-    this.hud.prompt = this.phase === 'innings-over' ? 'Press Space to play again'
+    this.hud.prompt = this.phase === 'innings-over' ? ''
       : this.phase === 'aim' ? `Aim with the mouse · 1–${this.repertoire.length} delivery · G field${change} · Space to run in`
       : this.phase === 'runup' ? (this.pressedAt === null ? 'Space or click as the front foot lands' : '') : this.phase === 'dead' ? 'Press Space for the next ball' : '';
   }

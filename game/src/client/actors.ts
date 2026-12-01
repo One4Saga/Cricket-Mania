@@ -37,7 +37,7 @@ export function place(f: Figure, p: Vec3, facing: Vec3) {
 export class BatView {
   readonly blade: THREE.Mesh; readonly handle: THREE.Mesh; readonly group = new THREE.Group();
   private m = new THREE.Matrix4(); private x = new THREE.Vector3(); private y = new THREE.Vector3(); private z = new THREE.Vector3();
-  constructor(scene: THREE.Scene) {
+  constructor(scene: THREE.Object3D) {
     const bladeLen = BAT.toe - BAT.handle;
     this.blade = new THREE.Mesh(new THREE.BoxGeometry(BAT.halfWidth * 2, bladeLen, 0.045), new THREE.MeshLambertMaterial({ color: '#e7d4a4' }));
     this.handle = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.017, BAT.handle, 8), new THREE.MeshLambertMaterial({ color: '#3a3a3a' }));
