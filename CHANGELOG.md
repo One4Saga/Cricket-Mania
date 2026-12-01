@@ -2,6 +2,12 @@
 
 All notable changes to Cricket Mania are recorded here. Dates are UTC+2 (Gaborone).
 
+## 2026-12-01 — EXP-003A.1 comparison variants (review 09)
+
+### Added
+- `experiments/gameplay/EXP-003A.1-variants/`: one variable per variant (A baseline · B/C restitution · D eye height · E1/E2/E3 camera positions · F pace backspin lift); a seed-controlled identical ball sequence; physics byte-identical to the baseline. Emergent finding: backspin lift makes the ball land flatter and arrive lower at the same pitching point. For use after the Founder's baseline playtest.
+- Review 09 recorded.
+
 ## 2026-12-01 — EXP-003A: baseline preserved; playtest protocol; bounce investigation (review 08)
 
 ### Added
