@@ -47,7 +47,9 @@ const feet = new THREE.Group(); scene.add(feet);
 const releaseMark = new THREE.Mesh(new THREE.SphereGeometry(0.05, 16, 12), new THREE.MeshBasicMaterial({ color: '#ef476f', transparent: true, opacity: 0.85 })); scene.add(releaseMark);
 const ballFlight = new THREE.Mesh(new THREE.SphereGeometry(0.036, 14, 10), new THREE.MeshLambertMaterial({ color: '#9b1420' })); ballFlight.castShadow = true; scene.add(ballFlight);
 
-// Approximate segment mass fractions (typical adult anthropometric values; PROVISIONAL, for visualisation only)
+// ESTIMATED centre of mass: weighted mean of bone-segment midpoints. The mass fractions are generic adult values
+// (no SRC registered yet; ASSUMPTION), the segment centres are midpoints rather than measured CoM locations, and the
+// hands, feet and equipment are omitted. It is a visual guide to balance, not a biomechanical measurement.
 const SEGMENTS: [string, string, number][] = [
   ['head', 'head', 0.081], ['spine01', 'neck01', 0.216], ['spine03', 'spine02', 0.139], ['root', 'spine05', 0.142],
   ['upperarm01.L', 'lowerarm01.L', 0.028], ['upperarm01.R', 'lowerarm01.R', 0.028], ['lowerarm01.L', 'wrist.L', 0.022], ['lowerarm01.R', 'wrist.R', 0.022],

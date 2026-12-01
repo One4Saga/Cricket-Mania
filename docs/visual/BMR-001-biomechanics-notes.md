@@ -13,3 +13,25 @@
 - **Trunk:** bends away from the bowling arm at release, which raises the bowling shoulder. Deep forward flexion through the follow-through.
 
 **Still to source:** values for hip–shoulder separation and trunk lateral flexion, spin and batting kinematics, fielding and keeping, and running between wickets.
+
+## Bowling arm as a chain, not a rigid radius (revision 2, after review 15)
+
+The first draft moved the hand around a near-straight circle. The action now composes the arm from the parts that produce it. Values are authoring choices (K4 PROPOSAL) unless a source is cited. The published phase timings are representative medians, not constants for every bowler: they parameterise one action family (side-on/semi-open right-arm fast) and are meant to vary per bowler.
+
+| Component | What the action now does | Evidence label |
+|---|---|---|
+| Shoulder girdle | Clavicle elevates as the arm goes overhead (up to ~20°). It retracts as the chest opens at FFC and protracts ~20° in the follow-through. | PROPOSAL; needs footage check |
+| Upper arm | Swing-plane angle, tilted with trunk side-bend | PROPOSAL |
+| Elbow | Carried slightly bent, not locked. It holds ~15° flexion from the moment the upper arm passes shoulder level until release, with no extension (Law 21.2 paraphrased: the elbow may not straighten in that window). It flexes to ~60° after release as the arm decelerates. | Law: VERIFIED by Law number. Angles: PROPOSAL |
+| Wrist | Cocked into extension late in the upswing (~30°), then snaps into flexion through release | PROPOSAL; to compare against slow-motion footage |
+| Forearm | Pronates (palm turns outward, then back) after release, up to ~75° | HYPOTHESIS. Applied at the wrist because the rig has no separate forearm-twist driver, so forearm skin does not twist yet |
+| Fingers | Grip held to release, roll off the ball (open), then relax | PROPOSAL |
+
+Measured on the bake: elbow flexion stays at 14.9° from shoulder level (frame ≈62) to release (frame 72), so there is 0° of extension. Release wrist height is 2.05 m for a 1.86 m character, raised by the girdle elevation.
+
+Still open:
+- humeral internal rotation driven explicitly (currently only what the IK pole yields);
+- forearm twist distribution across the forearm bones;
+- action families (side-on / front-on / mixed, medium pace, finger spin, wrist spin, left-arm), each as its own parameter set over the same chain.
+
+The centre-of-mass overlay is an estimate: a weighted mean of bone-segment midpoints using generic mass fractions. Hands, feet and equipment are omitted, so it is not a measured CoM.

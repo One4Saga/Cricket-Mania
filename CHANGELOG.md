@@ -2,6 +2,10 @@
 
 All notable changes to Cricket Mania are recorded here. Dates are UTC+2 (Gaborone).
 
+## 2026-12-01 — VQP-001 revision 2: bowling arm as an anatomical chain
+- Fast-bowling arm rebuilt from shoulder girdle, elbow flexion schedule (no extension after shoulder level, Law 21.2), wrist cock and snap, post-release pronation and finger roll; gather unfold lengthened to ~0.16 s.
+- Centre-of-mass overlay relabelled as a segment-based estimate.
+
 ## 2026-12-01 — Workstream B: visual quality prototype VQP-001 (draft)
 
 ### Added

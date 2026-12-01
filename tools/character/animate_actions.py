@@ -5,7 +5,9 @@ Cricket Mania — original action authoring (VQP-001), headless Blender.
 Method (not hand-keyed joint angles): an action is described biomechanically —
   * foot contacts (where and when each foot is planted; planted feet do not move, so they cannot slide),
   * a pelvis path (position, height, yaw), spine flexion/side-bend/rotation distributed over five vertebrae,
-  * hand paths (the bowling arm as a near-straight circle in the shoulder plane, passing vertical at release),
+  * a bowling-arm chain rather than a rigid radius: shoulder-girdle elevation/protraction (clavicle), a swing-plane
+    angle for the upper arm, an elbow-flexion schedule (no elbow extension after the arm passes shoulder level —
+    Law 21.2), wrist cocking before release and a flexion snap through it, forearm pronation and finger roll after it,
 and inverse kinematics solves the limbs. Everything is then baked to plain FK keyframes and the helpers removed.
 
 Fast-bowling timings (right-arm, medians): back-foot contact -> front-foot contact 0.177 s, front-foot contact ->
@@ -25,6 +27,11 @@ arm = bpy.data.objects['Cricketer']; pb = arm.pose.bones
 REST = {b.name: (b.head_local.copy(), b.tail_local.copy()) for b in arm.data.bones}
 SHOULDER_H = REST['upperarm01.R'][0].z; PELVIS_H = REST['root'][0].z; ANKLE_H = REST['foot.L'][0].z
 ARM_LEN = (REST['upperarm01.R'][0] - REST['wrist.R'][0]).length
+UPPER = (REST['upperarm01.R'][0] - REST['lowerarm01.R'][0]).length
+FORE = (REST['lowerarm01.R'][0] - REST['wrist.R'][0]).length
+def reach(elbow_flex_deg):
+    """Shoulder-to-wrist distance for a given elbow flexion (0 = fully straight)."""
+    e = math.radians(elbow_flex_deg); return math.sqrt(UPPER**2 + FORE**2 + 2 * UPPER * FORE * math.cos(e))
 
 def lerp(a, b, u): return a + (b - a) * u
 def smooth(u): u = max(0.0, min(1.0, u)); return u * u * (3 - 2 * u)
@@ -121,6 +128,31 @@ FRONT_ARM = [  # (t, local offset of the left hand from the left shoulder, in th
 CARRY = [(-1.20, Vector((-0.02, -0.28, -0.22))), (-0.90, Vector((-0.02, -0.30, -0.18))), (-0.62, Vector((0.10, -0.28, 0.0))),
          (-0.48, Vector((0.14, -0.22, 0.12)))]   # ball carried near the chest, brought to the chin at the gather
 
+# --- bowling-arm chain schedules (PROVISIONAL authoring values; BMR-001 §3) ---------------------------------------
+# Elbow flexion (deg). The arm passes shoulder level (phi = 270, behind) between BFC and FFC; from there to release the
+# flexion is held or increased, never reduced, so the elbow does not straighten (Law 21.2). It is carried slightly
+# bent (not locked straight) and flexes substantially after release as the arm decelerates across the body.
+ELBOW = [(-0.48, 70.0), (-0.40, 45.0), (BFC, 18.0), (-0.20, 13.0), (FFC, 13.0), (BR, 13.0), (0.06, 22.0), (0.16, 48.0),
+         (FTGC, 62.0), (0.55, 50.0), (1.40, 32.0)]
+# Wrist: + = extension (hand lagging behind the forearm in the swing direction). Cocked late in the upswing, snapped
+# into flexion through release.
+WRIST = [(-0.48, 10.0), (FFC, 22.0), (-0.04, 30.0), (BR, 5.0), (0.05, -30.0), (0.15, -20.0), (FTGC, -8.0), (1.40, 0.0)]
+# Forearm pronation after release (deg, palm turns outward then back as the arm comes down past the left hip).
+PRONATE = [(-0.02, 0.0), (0.10, 45.0), (FTGC, 75.0), (0.8, 50.0), (1.40, 25.0)]
+# Shoulder girdle: elevation follows the arm overhead; retraction as the chest opens at FFC, protraction in the follow-through.
+PROTRACT = [(-1.20, 0.0), (BFC, -6.0), (FFC, -12.0), (BR, 0.0), (0.10, 14.0), (FTGC, 20.0), (0.8, 8.0), (1.40, 3.0)]
+GRIP = [(-1.20, 0.75), (-0.02, 0.75), (0.05, 0.20), (0.25, 0.35), (1.40, 0.45)]   # finger curl: grip -> roll off -> relax
+
+def girdle_deltas(phi_deg, t):
+    """(elevation, protraction) degrees for the right clavicle, in the trunk frame."""
+    elev = 4.0 + 16.0 * max(0.0, -math.cos(math.radians(phi_deg))) if phi_deg is not None else 2.0
+    return elev, keyed(PROTRACT, t)
+
+def bone_delta(name, D):
+    """Set a pose bone's basis so its armature-space orientation is pre-multiplied by D (3x3), given basis = I now."""
+    b = pb[name]; M = b.matrix.to_3x3().normalized()
+    b.rotation_mode = 'QUATERNION'; b.rotation_quaternion = (M.inverted() @ D @ M).to_quaternion()
+
 def foot_state(side, t):
     cs = [c for c in CONTACTS if c[0] == side]
     for c in cs:
@@ -167,26 +199,52 @@ for f in frames:
         knee = (fp + p) / 2
         pole.location = knee + fwd * 1.2 + Vector((0, 0, 0.1))
         IK[('footrot', side)].rotation_euler = Euler((0, 0, math.radians(yaw)))
-    # arms: targets from the actual posed shoulders (two passes: spine first, then hands)
+    # shoulder girdle (in the trunk frame), then read the posed shoulders
+    phis = [(k, v) for k, v in BOWL_PHI if v is not None]
+    phi_now = keyed(phis, t) if t > -0.48 else None
+    for n in ('clavicle.R', 'wrist.R'):
+        pb[n].rotation_mode = 'QUATERNION'; pb[n].rotation_quaternion = (1, 0, 0, 0)
+    bpy.context.view_layer.update()
+    elev, prot = girdle_deltas(phi_now, t)
+    trunk = rotz(ys)
+    D = trunk @ (Matrix.Rotation(math.radians(prot), 3, 'Z') @ Matrix.Rotation(math.radians(elev), 3, 'Y')) @ trunk.inverted()
+    bone_delta('clavicle.R', D)
+    bpy.context.view_layer.update()
     sR, sL = shoulder_world('R'), shoulder_world('L')
     frame_sh = rotz(ys)
     # bowling arm
-    phis = [(k, v) for k, v in BOWL_PHI if v is not None]
     if t <= -0.48:
         off = keyed(CARRY, t); hand = sR + frame_sh @ Vector((off.x, off.y, off.z))
     else:
         phi = math.radians(keyed(phis, t))
-        L = ARM_LEN * 0.995
+        L = reach(keyed(ELBOW, t)) * 0.998
         # in the shoulder plane (local y forward is -Y, z up); tilt by the trunk side-bend so the arm passes near vertical
         local = Vector((0.0, -math.sin(phi) * L, -math.cos(phi) * L))
         local = Matrix.Rotation(math.radians(sb * 0.6), 3, 'Y') @ local
-        if t <= -0.40: local = local.lerp(Vector(keyed(CARRY, -0.48)), smooth((-0.40 - t) / 0.08)) if t < -0.40 else local
+        # unfold from the chest carry over ~0.16 s rather than snapping (gather: arms separate before the bound peaks)
+        if t < -0.32: local = local.lerp(Vector(keyed(CARRY, -0.48)), smooth((-0.32 - t) / 0.16))
         hand = sR + frame_sh @ local
     tR, pR = IK[('arm', 'R')]; tR.location = hand
     pR.location = sR + frame_sh @ Vector((-0.4, 0.6, -0.3))
     offL = keyed(FRONT_ARM, t); tL, pL = IK[('arm', 'L')]; tL.location = sL + frame_sh @ offL
     pL.location = sL + frame_sh @ Vector((0.5, 0.4, -0.4))
     look.location = Vector((0.0, -22.0, 1.7))
+    # distal chain: needs the solved arm, so evaluate the IK now with the wrist at identity
+    bpy.context.view_layer.update()
+    if t > -0.48:
+        Mw = arm.matrix_world.to_3x3()
+        elbow_p = arm.matrix_world @ pb['lowerarm01.R'].head; wrist_p = arm.matrix_world @ pb['wrist.R'].head
+        fore_axis = (wrist_p - elbow_p).normalized()
+        swing_n = (frame_sh @ Matrix.Rotation(math.radians(sb * 0.6), 3, 'Y') @ Vector((1, 0, 0))).normalized()
+        # +rotation about swing_n advances the hand along the swing (phi decreases), so extension (lag) is negative
+        Dw = Matrix.Rotation(math.radians(-keyed(WRIST, t)), 3, swing_n) @ \
+             Matrix.Rotation(math.radians(-keyed(PRONATE, t)), 3, fore_axis)
+        bone_delta('wrist.R', Mw.inverted() @ Dw @ Mw)
+    g = keyed(GRIP, t)
+    for fi in range(1, 6):
+        for k in range(1, 4):
+            b = pb[f'finger{fi}-{k}.R']; curl = (35 if fi > 1 else 20) * g * (1.0 if k > 1 else 0.7)
+            b.rotation_euler = Euler((math.radians(curl), 0, 0))
     for obj in [o for o in scene.objects if o.type == 'EMPTY']:
         obj.keyframe_insert('location', frame=f); obj.keyframe_insert('rotation_euler', frame=f)
     for name in ['root'] + [n for n, _ in SPINE]:
@@ -194,6 +252,7 @@ for f in frames:
         if name == 'root': pb[name].keyframe_insert('rotation_euler', frame=f)
     for b in pb:
         if b.name.startswith('finger'): b.keyframe_insert('rotation_euler', frame=f)
+    for n in ('clavicle.R', 'wrist.R'): pb[n].keyframe_insert('rotation_quaternion', frame=f)
 
 # bake IK/constraints to plain FK keys, then remove helpers
 scene.frame_start, scene.frame_end = frames[0], frames[-1]
@@ -210,7 +269,8 @@ measures = []
 for f in frames:
     scene.frame_set(f)
     measures.append({'f': f, 'wristR': list(world('wrist.R')), 'footL': list(world('foot.L')), 'footR': list(world('foot.R')),
-                     'kneeL': list(world('lowerleg01.L')), 'hipL': list(world('upperleg01.L')), 'pelvis': list(world('root')), 'shoulderR': list(world('upperarm01.R')), 'headB': list(world('head'))})
+                     'kneeL': list(world('lowerleg01.L')), 'hipL': list(world('upperleg01.L')), 'pelvis': list(world('root')), 'shoulderR': list(world('upperarm01.R')), 'headB': list(world('head')),
+                     'elbowR': list(world('lowerarm01.R')), 'handR': list(world('finger3-1.R')), 'thumbR': list(world('finger1-3.R'))})
 scene.frame_set(release_frame)
 markers['release_point'] = list(world('wrist.R'))
 markers['measures'] = measures
