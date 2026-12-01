@@ -214,6 +214,125 @@ if VARIANT in ('bowler', 'fielder'):
     peak.scale = (0.095, 0.085, 1); bpy.ops.object.transform_apply(scale=True)
     peak.location = skull + Vector((0, -0.075, -0.005)); peak.rotation_euler = (math.radians(-10), 0, 0)
     peak.data.materials.append(CAP); bpy.context.view_layer.update(); attach(peak, 'head')
+
+# ---------------------------------------------------------------- batter equipment (VQP-001 batter, original designs)
+if VARIANT == 'batter':
+    import bmesh as _bm
+    SHELL = mat('HelmetShell', (0.10, 0.17, 0.34), 0.35)
+    GRILLE = mat('Grille', (0.62, 0.64, 0.66), 0.3)
+    PAD = mat('Pads', (0.93, 0.93, 0.90), 0.75)
+    STRAP = mat('PadStraps', (0.80, 0.80, 0.78), 0.8)
+    GLOVE = mat('Gloves', (0.92, 0.92, 0.90), 0.7)
+    WILLOW = mat('Willow', (0.83, 0.70, 0.50), 0.55)
+    GRIP = mat('BatGrip', (0.15, 0.15, 0.17), 0.85)
+    me.materials.append(GLOVE); gi = len(me.materials) - 1
+    # Gloves: the hand skin becomes a padded glove (deforms with the fingers), plus a gauntlet cuff on the wrist.
+    bm = bmesh.new(); bm.from_mesh(me); bm.verts.ensure_lookup_table(); bm.faces.ensure_lookup_table()
+    hand = {v.index for v in bm.verts if dominant.get(v.index, '').startswith(('finger', 'wrist'))}
+    for f in bm.faces:
+        if sum(1 for v in f.verts if v.index in hand) >= len(f.verts) - 1: f.material_index = gi
+    for v in bm.verts:
+        if v.index in hand: v.co += v.normal * 0.010
+    bm.to_mesh(me); bm.free(); me.update()
+    for side in ('L', 'R'):
+        w0, _ = J[f'wrist.{side}']; e0, _ = J[f'lowerarm02.{side}']; ax = (w0 - e0).normalized()
+        bpy.ops.mesh.primitive_cylinder_add(vertices=16, radius=0.047, depth=0.085)
+        cuff = bpy.context.active_object; cuff.name = f'GloveCuff.{side}'
+        cuff.rotation_mode = 'QUATERNION'; cuff.rotation_quaternion = Vector((0, 0, 1)).rotation_difference(ax)
+        cuff.location = w0 - ax * 0.03; cuff.data.materials.append(GLOVE)
+        for pg in cuff.data.polygons: pg.use_smooth = True
+        bpy.context.view_layer.update(); attach(cuff, f'lowerarm02.{side}')
+
+    def pad_mesh(name, a, b, r0, r1, span=110, ribs=7):
+        """A quilted half-shell around the segment a->b (front = -Y), with vertical bolsters (canes)."""
+        axis = (b - a); L = axis.length; axis.normalize()
+        fwd = Vector((0, -1, 0)); fwd = (fwd - axis * fwd.dot(axis)).normalized(); side_v = axis.cross(fwd)
+        bm = _bm.new(); rows, cols = 14, 28; grid = []
+        for i in range(rows + 1):
+            u = i / rows; r = r0 + (r1 - r0) * u; row = []
+            for j in range(cols + 1):
+                ang = math.radians(-span + 2 * span * j / cols)
+                bump = 0.009 * abs(math.sin(ang * ribs * math.pi / math.radians(2 * span) * 2))
+                rr = r + bump
+                p = a + axis * (u * L) + fwd * (math.cos(ang) * rr) + side_v * (math.sin(ang) * rr)
+                row.append(bm.verts.new(p))
+            grid.append(row)
+        for i in range(rows):
+            for j in range(cols): bm.faces.new((grid[i][j], grid[i][j + 1], grid[i + 1][j + 1], grid[i + 1][j]))
+        m = bpy.data.meshes.new(name); bm.to_mesh(m); bm.free()
+        o = bpy.data.objects.new(name, m); bpy.context.scene.collection.objects.link(o)
+        sol = o.modifiers.new('Solidify', 'SOLIDIFY'); sol.thickness = 0.018; sol.offset = 1
+        o.data.materials.append(PAD)
+        for pg in o.data.polygons: pg.use_smooth = True
+        return o
+    for side in ('L', 'R'):
+        knee, _ = J[f'lowerleg01.{side}']; ankle, _ = J[f'foot.{side}']; hip, _ = J[f'upperleg02.{side}']
+        shin = pad_mesh(f'PadShin.{side}', ankle + Vector((0, -0.01, 0.06)), knee + Vector((0, 0, 0.02)), 0.072, 0.088)
+        attach(shin, f'lowerleg01.{side}')
+        roll = pad_mesh(f'PadKnee.{side}', knee + Vector((0, 0, 0.02)), knee + Vector((0, 0, 0.13)), 0.095, 0.092, span=100, ribs=4)
+        attach(roll, f'lowerleg01.{side}')
+        flap = pad_mesh(f'PadThigh.{side}', knee + Vector((0, 0, 0.13)), knee + (hip - knee).normalized() * 0.26, 0.090, 0.085, span=70, ribs=3)
+        attach(flap, f'upperleg02.{side}')
+        for zf in (0.25, 0.55, 0.82):                                   # straps around the calf
+            p = ankle + (knee - ankle) * zf
+            bpy.ops.mesh.primitive_torus_add(major_radius=0.074, minor_radius=0.006, major_segments=24, minor_segments=6)
+            st = bpy.context.active_object; st.name = f'PadStrap.{side}'; st.location = p + Vector((0, 0.012, 0)); st.data.materials.append(STRAP)
+            bpy.context.view_layer.update(); attach(st, f'lowerleg01.{side}')
+
+    # Helmet: a shell over the skull with ear guards, a short peak and a steel grille in front of the face.
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=16, radius=1)
+    sh = bpy.context.active_object; sh.name = 'HelmetShell'
+    for v in sh.data.vertices:
+        cut = -0.55 if v.co.y > -0.2 else -0.05                      # deeper at the back and sides, open at the face
+        if v.co.z < cut: v.co.z = cut
+    sh.scale = (0.112, 0.126, 0.118); bpy.ops.object.transform_apply(scale=True)
+    sh.location = skull + Vector((0, 0.008, 0.008)); sh.data.materials.append(SHELL)
+    m_ = sh.modifiers.new('Solidify', 'SOLIDIFY'); m_.thickness = 0.008
+    for pg in sh.data.polygons: pg.use_smooth = True
+    bpy.context.view_layer.update(); attach(sh, 'head')
+    bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=1, depth=0.006)
+    pk = bpy.context.active_object; pk.name = 'HelmetPeak'
+    for v in pk.data.vertices:
+        if v.co.y > 0: v.co.y = 0
+    pk.scale = (0.10, 0.05, 1); bpy.ops.object.transform_apply(scale=True)
+    pk.location = skull + Vector((0, -0.118, 0.005)); pk.rotation_euler = (math.radians(-8), 0, 0); pk.data.materials.append(SHELL)
+    bpy.context.view_layer.update(); attach(pk, 'head')
+    face_c = skull + Vector((0, -0.02, -0.07))
+    for k, dz in enumerate((0.035, -0.005, -0.045, -0.085)):        # four horizontal bars, arcs around the face
+        bpy.ops.mesh.primitive_torus_add(major_radius=0.128 - 0.006 * k, minor_radius=0.0045, major_segments=32, minor_segments=6)
+        bar = bpy.context.active_object; bar.name = f'GrilleBar{k}'
+        bmb = _bm.new(); bmb.from_mesh(bar.data)
+        _bm.ops.delete(bmb, geom=[v for v in bmb.verts if v.co.y > -0.03], context='VERTS')   # keep the front arc only
+        bmb.to_mesh(bar.data); bmb.free()
+        bar.location = face_c + Vector((0, 0.0, dz)); bar.data.materials.append(GRILLE)
+        bpy.context.view_layer.update(); attach(bar, 'head')
+    for sx in (-0.03, 0.03):                                          # two vertical bars joining them
+        bpy.ops.mesh.primitive_cylinder_add(vertices=8, radius=0.0045, depth=0.13)
+        vb = bpy.context.active_object; vb.name = 'GrilleUpright'
+        vb.location = face_c + Vector((sx, -0.124, -0.025)); vb.data.materials.append(GRILLE)
+        bpy.context.view_layer.update(); attach(vb, 'head')
+
+    # Bat (not skinned): origin at the hands point, matching the simulation's BAT geometry exactly:
+    # handle top +0.10 m, splice at -0.30 m, toe at -0.86 m along local -Z; blade 108 mm wide (Law 5 maximum);
+    # face toward local -Y. Overall length 0.96 m (Law 5 limit 0.965 m).
+    bpy.ops.mesh.primitive_cube_add(size=1)
+    blade = bpy.context.active_object; blade.name = 'BatBlade'
+    blade.scale = (0.106, 0.036, 0.56); bpy.ops.object.transform_apply(scale=True)
+    blade.location = (0, 0, -0.58); bpy.ops.object.transform_apply(location=True)   # origin stays at the hands point
+    bv = blade.modifiers.new('Bevel', 'BEVEL'); bv.width = 0.012; bv.segments = 3
+    bpy.ops.object.modifier_apply(modifier='Bevel')
+    bmb = _bm.new(); bmb.from_mesh(blade.data)
+    for v in bmb.verts:                                               # back profile: a central spine, thinner edges
+        if v.co.y > 0:
+            v.co.y = 0.004 + 0.034 * max(0.0, 1 - (abs(v.co.x) / 0.053) ** 2) * (0.55 + 0.45 * math.sin(math.pi * min(1, max(0, (-(v.co.z + 0.30) + 0.0)) / 0.56)))
+    bmb.to_mesh(blade.data); bmb.free(); blade.data.materials.append(WILLOW)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=16, radius=0.016, depth=0.42)
+    handle = bpy.context.active_object; handle.name = 'BatHandle'; handle.location = (0, 0.006, -0.10); handle.data.materials.append(GRIP)
+    bpy.ops.object.transform_apply(location=True)
+    for o_ in (blade, handle):
+        for pg in o_.data.polygons: pg.use_smooth = o_ is handle
+    bpy.ops.object.select_all(action='DESELECT'); blade.select_set(True); handle.select_set(True)
+    bpy.context.view_layer.objects.active = blade; bpy.ops.object.join(); blade.name = 'Bat'
 BALL = mat('Ball', (0.55, 0.05, 0.06), 0.35)
 if VARIANT == 'bowler':
     # 22.4-22.9 cm circumference (Law 4) -> radius ~3.6 cm; held in the fingers of the right hand

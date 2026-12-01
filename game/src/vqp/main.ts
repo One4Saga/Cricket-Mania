@@ -36,7 +36,7 @@ interface Markers { fps: number; start_t: number; events: Record<string, number>
 const toThreeB = (p: number[]) => new THREE.Vector3(p[0]!, p[2]!, -p[1]!);   // Blender Z-up -> three.js Y-up
 
 const state = { frame: 0, playing: true, speed: 1, cam: 'side', frames: 157, fps: 60 };
-let mixer: THREE.AnimationMixer, action: THREE.AnimationAction, model: THREE.Object3D, markers: Markers;
+let mixer: THREE.AnimationMixer, actions: THREE.AnimationAction[] = [], model: THREE.Object3D, markers: Markers;
 let skelHelper: THREE.SkeletonHelper, bonesByName = new Map<string, THREE.Bone>();
 const jointGroup = new THREE.Group(); scene.add(jointGroup);
 const com = new THREE.Mesh(new THREE.SphereGeometry(0.045, 16, 12), new THREE.MeshBasicMaterial({ color: '#ffd166', depthTest: false }));
@@ -69,8 +69,12 @@ function centreOfMass(out: THREE.Vector3) {
 // The current placeholder rig (client/figure.ts) for side-by-side comparison, synced on release.
 const oldRig = makeRig({ shirt: '#f4f4ef', cap: '#1d4f7a' }, 1.9); oldRig.root.visible = false; scene.add(oldRig.root);
 
+// Which prototype is under review: the fast bowler (default) or the equipped batter (?model=batter).
+const MODEL = new URLSearchParams(location.search).get('model') === 'batter' ? 'batter' : 'bowler';
 function phaseName(f: number) {
   const e = markers.events;
+  if (MODEL === 'batter') return f < e.trigger! ? 'stance' : f < e.backlift! ? 'trigger movement' : f < e.contact! - 4 ? 'backlift → stride'
+    : f <= e.contact! + 2 ? 'FORWARD DEFENCE — contact position' : 'hold → recovery';
   if (f < e.BFC! - 18) return 'run-up';
   if (f < e.BFC!) return 'gather and bound';
   if (f < e.FFC!) return 'back-foot contact → delivery stride';
@@ -82,7 +86,8 @@ function phaseName(f: number) {
 
 function applyFrame() {
   const f = state.frame, t = f / state.fps;
-  action.time = t; mixer.update(0); model.updateMatrixWorld(true);
+  for (const a of actions) a.time = t;
+  mixer.update(0); model.updateMatrixWorld(true);
   const relT = t + markers.start_t;
   $('frame').textContent = String(f); $('time').textContent = relT.toFixed(3); $('phase').textContent = phaseName(f);
   ($('scrub') as HTMLInputElement).value = String(f);
@@ -103,13 +108,13 @@ function applyFrame() {
   // the ball in the hand until release, then a simple straight-on flight for context (presentation only)
   const handBall = model.getObjectByName('Ball');
   if (handBall) handBall.visible = f < markers.events.BR!;
-  ballFlight.visible = f >= markers.events.BR!;
+  ballFlight.visible = MODEL === 'bowler' && f >= markers.events.BR!;
   if (ballFlight.visible) {
     const rp = toThreeB(markers.release_point), dt2 = (f - markers.events.BR!) / state.fps;
     ballFlight.position.set(rp.x - 0.15 * dt2, Math.max(0.036, rp.y + 0.6 * dt2 - 4.9 * dt2 * dt2 - 2.0 * dt2), rp.z + 37 * dt2);
   }
   // comparison rig, placed 2.2 m to the side, posed by the current game code at the same time from release
-  oldRig.root.visible = ($('compare') as HTMLInputElement).checked;
+  oldRig.root.visible = MODEL === 'bowler' && ($('compare') as HTMLInputElement).checked;
   if (oldRig.root.visible) {
     const sim = poseBowler(oldRig, { arm: 'R', family: 'pace', runup: 1.2, speed: 6.2 }, relT, -0.22);
     placeRig(oldRig, [sim[0], sim[1], 0], [1, 0, 0]);
@@ -131,6 +136,14 @@ function placeCamera() {
   camTarget.lerp(new THREE.Vector3(hips.x, 1.1, hips.z), 1);
   const c = state.cam, o = oldRig.root.visible ? compareOffset().multiplyScalar(0.5) : new THREE.Vector3();
   if (oldRig.root.visible) hips.add(o);
+  if (MODEL === 'batter') {                    // the batter faces -X (chest to the off side); the bowler is at +Z
+    if (c === 'side') camera.position.set(hips.x - 6.5, 1.25, hips.z), camera.lookAt(hips.x, 1.0, hips.z);
+    if (c === 'front') camera.position.set(hips.x, 1.45, hips.z + 8), camera.lookAt(hips.x, 1.0, hips.z);
+    if (c === 'rear') camera.position.set(hips.x + 0.4, 1.6, hips.z - 8), camera.lookAt(hips.x, 1.0, hips.z);
+    if (c === 'game') camera.position.set(hips.x + 0.6, 4.6, hips.z + 21), camera.lookAt(hips.x, 0.9, hips.z);
+    if (c === 'close') camera.position.set(hips.x - 1.8, 1.45, hips.z + 1.3), camera.lookAt(hips.x, 1.0, hips.z);
+    sun.position.set(hips.x - 6, 12, hips.z + 4); sun.target.position.copy(hips); return;
+  }
   if (c === 'side') camera.position.set(hips.x + 7.5 + (oldRig.root.visible ? 2.5 : 0), 1.25, hips.z), camera.lookAt(hips.x, 1.1, hips.z);
   if (c === 'front') camera.position.set(hips.x, 1.45, hips.z + 8 + (oldRig.root.visible ? 2 : 0)), camera.lookAt(hips.x, 1.1, hips.z);
   if (c === 'rear') camera.position.set(hips.x, 1.7, hips.z - 8 - (oldRig.root.visible ? 2 : 0)), camera.lookAt(hips.x, 1.15, hips.z);
@@ -152,7 +165,7 @@ function stats(now: number) {
 let acc = 0, prev = performance.now();
 function loop(now: number) {
   const dt = Math.min(0.1, (now - prev) / 1000); prev = now;
-  if (state.playing && action) {
+  if (state.playing && actions.length) {
     acc += dt * state.speed * state.fps;
     while (acc >= 1) { acc -= 1; state.frame = (state.frame + 1) % state.frames; }
     applyFrame();
@@ -195,13 +208,22 @@ async function loadEmbeddedGltf(url: string) {
 }
 
 // load
+if (MODEL === 'batter') {
+  const h1 = document.querySelector('h1'); if (h1) h1.textContent = 'VQP-001 · equipped batter (right-handed) — stance and forward defence';
+  const p = h1?.nextElementSibling?.nextElementSibling; if (p) p.innerHTML = 'Same original body with helmet and grille, gloves, pads and a bat built to the simulation\'s bat geometry (0.96 m, 108 mm blade). Key poses authored from VBR-002 R11; both hands solved onto the handle by IK (grip error measured every frame). <b>First pass for Founder review — not accepted.</b>';
+}
 const base = new URL('./vqp/', location.href).href;
 // Earlier revisions are kept for comparison (Founder review 17): ?rev=1|2|3; the default is the current revision.
 const rev = new URLSearchParams(location.search).get('rev');
-const suffix = rev && /^[123]$/.test(rev) ? `_r${rev}` : '';
+const suffix = MODEL === 'batter' ? '_batter' : rev && /^[123]$/.test(rev) ? `_r${rev}` : '';
+const modelSel = document.getElementById('model') as HTMLSelectElement | null;
+if (modelSel) {
+  modelSel.value = MODEL;
+  modelSel.addEventListener('change', () => { const u = new URL(location.href); u.searchParams.delete('rev'); if (modelSel.value === 'batter') u.searchParams.set('model', 'batter'); else u.searchParams.delete('model'); location.href = u.href; });
+}
 const revSel = document.getElementById('rev') as HTMLSelectElement | null;
 if (revSel) {
-  revSel.value = suffix ? rev! : 'current';
+  revSel.value = suffix && MODEL === 'bowler' ? rev! : 'current'; revSel.disabled = MODEL === 'batter';
   revSel.addEventListener('change', () => { const u = new URL(location.href); if (revSel.value === 'current') u.searchParams.delete('rev'); else u.searchParams.set('rev', revSel.value); location.href = u.href; });
 }
 Promise.all([
@@ -209,6 +231,8 @@ Promise.all([
   fetch(base + `cricketer_anim${suffix}_markers.json`).then(r => r.json() as Promise<Markers>),
 ]).then(([gl, mk]) => {
   markers = mk; model = gl.scene; scene.add(model);
+  // the batter stands at the stumps' end facing up the pitch (+Z): stumps 0.95 m behind him, popping crease in front
+  if (MODEL === 'batter') { model.position.z = 1.32 + 0.95; line(3.66, 1.32 + 1.22); }
   model.traverse(o => {
     if ((o as THREE.Mesh).isMesh) { o.castShadow = true; o.frustumCulled = false; }   // skinned + root motion: bind-pose bounds are wrong
     if ((o as THREE.Bone).isBone) bonesByName.set(o.name, o as THREE.Bone);
@@ -220,8 +244,11 @@ Promise.all([
     fp.rotation.x = -Math.PI / 2; fp.rotation.z = c.yaw * Math.PI / 180; fp.position.copy(toThreeB(c.pos)).setY(0.006); feet.add(fp);
   }
   releaseMark.position.copy(toThreeB(mk.release_point));
-  mixer = new THREE.AnimationMixer(model); action = mixer.clipAction(gl.animations[0]!); action.play(); action.paused = true;
-  state.fps = mk.fps; state.frames = Math.round(gl.animations[0]!.duration * mk.fps) + 1;
+  // all clips together: the body and, for the batter, the separately animated bat
+  mixer = new THREE.AnimationMixer(model);
+  actions = gl.animations.map(c => { const a = mixer.clipAction(c); a.play(); a.paused = true; return a; });
+  const dur = Math.max(...gl.animations.map(c => c.duration));
+  state.fps = mk.fps; state.frames = Math.round(dur * mk.fps) + 1;
   ($('scrub') as HTMLInputElement).max = String(state.frames - 1); $('frames').textContent = String(state.frames - 1);
   applyFrame(); requestAnimationFrame(loop);
   (window as unknown as { __vqp: unknown }).__vqp = { state, applyFrame, setCam, setPlaying };

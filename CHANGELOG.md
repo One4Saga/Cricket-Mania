@@ -2,6 +2,12 @@
 
 All notable changes to Cricket Mania are recorded here. Dates are UTC+2 (Gaborone).
 
+## 2026-12-01 — VQP-001: first equipped batter (stance and forward defence)
+- `build_cricketer.py --variant batter`: helmet with grille, gloves, quilted pads, and a bat matching the simulation's bat (0.96 m; 108 mm blade).
+- `animate_batting.py`: stance → trigger → backlift → forward defence. The bat is an authored rigid object; both hands are solved onto the handle (grip error ≤ 0.1 mm every frame, with the bat moved up to 0.24 m from its authored pose to stay within reach); wrists turned so the gloves wrap the handle.
+- Review page: model selector (fast bowler / equipped batter); all clips played together; batter cameras.
+- Character: 35.2k triangles with equipment (bowler 27.7k), 24 meshes, 11 materials.
+
 ## 2026-12-01 — VQP-001 revision 4 (review 17: BIO-001…004, RES-001)
 - Trunk fold shared with the pelvis (pelvis 40°, lumbar 27°, thoracic 15° at a 77° torso inclination; was 4/48/27).
 - Head look-at axis bug fixed (constraint aimed the back of the head); gaze now stays toward the batter.
