@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>EXP-004A Batting — Cricket Mania research harness</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --bg:#0f1512; --panel:#18211c; --ink:#e8efe9; --mute:#9fb3a6; --acc:#e9c46a; --ok:#7bd389; --bad:#ef7b6b; }
+  * { box-sizing: border-box; min-width: 0; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:14px/1.45 system-ui, -apple-system, Segoe UI, sans-serif; }
+  header { padding:10px 16px; display:flex; gap:14px; align-items:center; flex-wrap:wrap; border-bottom:1px solid #26332b; }
+  header h1 { font-size:16px; margin:0; font-weight:600; }
+  header .tag { color:var(--mute); font-size:12px; }
+  main { display:grid; grid-template-columns: minmax(0,1fr) 330px; gap:12px; padding:12px 16px; }
+  canvas { width:100%; background:#000; border-radius:8px; display:block; cursor:crosshair; }
+  aside { background:var(--panel); border-radius:8px; padding:12px; }
+  aside h2 { font-size:13px; margin:12px 0 6px; color:var(--acc); font-weight:600; }
+  aside h2:first-child { margin-top:0; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; margin:6px 0; align-items:center; }
+  .btn, select { background:#26332b; color:var(--ink); border:1px solid #3a4d41; padding:6px 9px; border-radius:6px; font:inherit; cursor:pointer; }
+  .btn:hover { border-color:var(--acc); }
+  .muted { color:var(--mute); font-size:12px; }
+  .big { font-size:18px; font-weight:600; }
+  .ok { color:var(--ok); } .bad { color:var(--bad); }
+  kbd { background:#0b100d; border:1px solid #3a4d41; border-radius:4px; padding:0 5px; font:12px ui-monospace, monospace; }
+  table { border-collapse:collapse; width:100%; font-size:12px; }
+  td, th { border-bottom:1px solid #2b3a31; padding:3px 4px; text-align:right; }
+  td:first-child, th:first-child { text-align:left; }
+  textarea { width:100%; height:80px; background:#0b100d; color:var(--mute); border:1px solid #2b3a31; border-radius:6px; font:11px ui-monospace, monospace; }
+  label { color:var(--mute); font-size:12px; display:flex; gap:6px; align-items:center; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>EXP-004A · Batting</h1>
+  <span class="tag">Disposable G0 research harness · not the game · no engine selected · concept A (timing + direction) with player-controlled line</span>
+</header>
+<main>
+  <div>
+    <canvas id="view" width="960" height="560"></canvas>
+    <p class="muted"><kbd>Space</kbd> next ball · move the <b>mouse</b> sideways to set your bat's line · <kbd>A</kbd>/<kbd>D</kbd> or <kbd>←</kbd>/<kbd>→</kbd> aim (15° steps) · <b>left-click</b> drive · <kbd>Shift</kbd>+click lofted drive · <b>right-click</b> or <kbd>F</kbd> defend · do nothing to leave.</p>
+  </div>
+  <aside>
+    <h2>Result</h2>
+    <div id="res" class="big">Press Space for the first ball</div>
+    <div id="detail" class="muted"></div>
+    <h2>Innings</h2>
+    <div id="innings" class="muted">0 balls · 0 runs · 0 out</div>
+    <h2>Settings</h2>
+    <div class="row"><label>Camera <select id="cam">
+      <option value="behind">Behind the batter</option>
+      <option value="elevated">Elevated behind</option>
+      <option value="eye">Batter's eye</option>
+      <option value="broadcast">Bowler's-end broadcast</option>
+    </select></label></div>
+    <div class="row">
+      <label><input type="checkbox" id="slow"> Half speed</label>
+      <label><input type="checkbox" id="shadow" checked> Ball shadow</label>
+      <label><input type="checkbox" id="assist"> Line assist</label>
+      <label><input type="checkbox" id="sound" checked> Sound</label>
+    </div>
+    <p class="muted">Line assist puts the bat on the ball's true line (concept C flavour) — a practice aid; results are logged with the setting. Half speed slows the whole timeline, swing included.</p>
+    <h2>By delivery</h2>
+    <div id="table"></div>
+    <h2>Export</h2>
+    <textarea id="export" readonly></textarea>
+    <div class="row"><label>Seed <input id="seed" type="number" value="2026" style="width:80px"></label><button class="btn" id="reseed">Restart</button></div>
+  </aside>
+</main>
+<script src="physics.js"></script>
+<script src="bat.js"></script>
+<script>
+{
+'use strict';
+const P = globalThis.CMPhysics, B = globalThis.CMBat, G = P.GEOM, R = P.R;
+const cv = document.getElementById('view'), cx = cv.getContext('2d');
+const KEYS = Object.keys(P.DELIVERIES);
+const $ = id => document.getElementById(id);
+let rand = P.rng(2026), log = [], trial = null, raf = 0, aim = 0, yLine = 0.05, mouseX = null;
+
+/* ---------- cameras (experimental; none is the approved gameplay camera) ---------- */
+const CAMS = {
+  behind:    { x: G.batterStumpsX + 3.4, y: 0.85, z: 2.15, f: 820, s: 1 },   // over the off-side shoulder
+  elevated:  { x: G.batterStumpsX + 5.5, y: -0.2, z: 4.0, f: 800, s: 1 },
+  eye:       { x: G.batterCreaseX + 0.45, y: -0.15, z: 1.55, f: 900, s: 1 },
+  broadcast: { x: G.bowlerStumpsX - 16, y: 1.1, z: 5.0, f: 1100, s: -1 },
+};
+let CAM = CAMS.behind;
+const HORIZON = 0.40;
+function proj(p) {
+  const d = CAM.s * (CAM.x - p[0]); if (d < 0.35) return null;
+  return [cv.width / 2 - CAM.s * CAM.f * (p[1] - CAM.y) / d, cv.height * HORIZON - CAM.f * (p[2] - CAM.z) / d, CAM.f / d];
+}
+function unprojY(sx, x) {      // screen x -> world y on the plane x (for the mouse-driven bat line)
+  const d = CAM.s * (CAM.x - x); return CAM.y - (sx - cv.width / 2) * d / (CAM.s * CAM.f);
+}
+function line3(a, b, col, w) { const p = proj(a), q = proj(b); if (!p || !q) return; cx.strokeStyle = col; cx.lineWidth = w || 2; cx.beginPath(); cx.moveTo(p[0], p[1]); cx.lineTo(q[0], q[1]); cx.stroke(); }
+function poly(pts, fill) { const q = pts.map(proj); if (q.some(v => !v)) return; cx.beginPath(); q.forEach((v, i) => i ? cx.lineTo(v[0], v[1]) : cx.moveTo(v[0], v[1])); cx.closePath(); cx.fillStyle = fill; cx.fill(); }
+function stumps(x) { for (const y of [-0.1143, 0, 0.1143]) line3([x, y, 0], [x, y, 0.711], '#f2efe6', 3); }
+function scene() {
+  const g = cx.createLinearGradient(0, 0, 0, cv.height);
+  g.addColorStop(0, '#9cc3d9'); g.addColorStop(HORIZON - 0.01, '#d8e6ea'); g.addColorStop(HORIZON, '#3f7d3a'); g.addColorStop(1, '#2f5f2c');
+  cx.fillStyle = g; cx.fillRect(0, 0, cv.width, cv.height);
+  const nearX = CAM.s > 0 ? Math.min(CAM.x - 0.5, G.pitchLen) : G.pitchLen;
+  poly([[-3, -G.halfWidth, 0], [-3, G.halfWidth, 0], [nearX, G.halfWidth, 0], [nearX, -G.halfWidth, 0]], '#c9b27c');
+  for (const x of [0, G.batterCreaseX]) line3([x, -1.83, 0.001], [x, 1.83, 0.001], '#fafafa', 2);
+  stumps(G.bowlerStumpsX); stumps(G.batterStumpsX);
+}
+function bowler(t) {
+  const x = Math.min(-0.25, -0.25 + Math.min(0, t) * 6), y = 0.28;
+  const arm = Math.max(-1, Math.min(1, (t + 0.25) / 0.25)) * Math.PI;
+  const hip = [x, y, 1.0], sh = [x, y, 1.6];
+  line3([x, y + 0.15, 0], hip, '#1d2a44', 4); line3([x, y - 0.15, 0], hip, '#1d2a44', 4); line3(hip, sh, '#f4f4f4', 6);
+  line3(sh, [x + 0.18 * Math.sin(arm), y, 1.6 + 0.6 * Math.cos(arm)], '#f4f4f4', 4);
+}
+/** Bat drawn FROM the authoritative geometry (review 10 CTL-003): same frame() the contact test uses. */
+function drawBatter(th, hZ) {
+  const f = B.frame(th, aim, yLine, hZ);
+  const bodyY = yLine - 0.32, bx = G.batterCreaseX + 0.15;
+  line3([bx, bodyY - 0.12, 0], [bx, bodyY, 0.95], '#e9ecef', 5); line3([bx, bodyY + 0.12, 0], [bx, bodyY, 0.95], '#e9ecef', 5);
+  line3([bx, bodyY, 0.95], [bx, bodyY, 1.55], '#e9ecef', 7);
+  line3([bx, bodyY, 1.45], f.H, '#e9ecef', 4);
+  const P0 = B.bladePoint(f, B.BAT.handle), P1 = B.bladePoint(f, B.BAT.toe);
+  line3(f.H, P0, '#6b4f2a', 4);
+  const hw = B.BAT.halfWidth, wv = f.w;
+  const q = [[P0, hw], [P1, hw], [P1, -hw], [P0, -hw]].map(([p, k]) => [p[0] + wv[0] * k, p[1] + wv[1] * k, p[2] + wv[2] * k]);
+  poly(q, '#e8d9b0');
+  // aim arrow on the ground
+  const a = aim * Math.PI / 180, o = [G.batterCreaseX - 0.4, yLine, 0.01];
+  line3(o, [o[0] - 2.2 * Math.cos(a), o[1] + 2.2 * Math.sin(a), 0.01], '#ffd166', 2);
+}
+function ball(p) {
+  if ($('shadow').checked) { const s = proj([p[0], p[1], 0.001]); if (s) { cx.fillStyle = 'rgba(0,0,0,.35)'; cx.beginPath(); cx.ellipse(s[0], s[1], Math.max(2, R * s[2]), Math.max(1, R * s[2] * 0.35), 0, 0, 7); cx.fill(); } }
+  const q = proj(p); if (!q) return; cx.fillStyle = '#b3141b'; cx.beginPath(); cx.arc(q[0], q[1], Math.max(2, R * q[2]), 0, 7); cx.fill();
+}
+/* field map (top-down) shown after the shot: simplified scoring targets, not fielding */
+function fieldMap(fl) {
+  const W = 260, H = 260, X0 = cv.width - W - 12, Y0 = 12, sc = W / 2 / 70;
+  const cxm = (G.bowlerStumpsX + G.batterStumpsX) / 2;
+  const toS = (x, y) => [X0 + W / 2 + y * sc, Y0 + H / 2 + (x - cxm) * sc];
+  cx.fillStyle = 'rgba(12,30,18,.88)'; cx.fillRect(X0, Y0, W, H);
+  cx.strokeStyle = '#fff'; cx.lineWidth = 1; cx.beginPath(); cx.arc(X0 + W / 2, Y0 + H / 2, 65 * sc, 0, 7); cx.stroke();
+  cx.setLineDash([4, 4]); for (const r of [22, 42]) { const c = toS(G.batterStumpsX, 0); cx.beginPath(); cx.arc(c[0], c[1], r * sc, 0, 7); cx.stroke(); } cx.setLineDash([]);
+  const a = toS(G.bowlerStumpsX, 0), b = toS(G.batterStumpsX, 0); cx.fillStyle = '#c9b27c'; cx.fillRect(a[0] - 2, a[1], 4, b[1] - a[1]);
+  cx.strokeStyle = '#ff5a5a'; cx.lineWidth = 2; cx.beginPath();
+  fl.samples.forEach((q, i) => { const m = toS(q.p[0], q.p[1]); i ? cx.lineTo(m[0], m[1]) : cx.moveTo(m[0], m[1]); }); cx.stroke();
+  cx.fillStyle = 'rgba(255,255,255,.8)'; cx.font = '11px system-ui'; cx.fillText('boundary 65 m · rings 22 / 42 m (runs zones)', X0 + 6, Y0 + H - 6);
+  cx.fillText('↑ bowler  ·  off side →', X0 + 6, Y0 + 14);
+}
+
+/* ---------- audio (basic; WebAudio synthesis, no assets) ---------- */
+let ac = null;
+function sound(kind) {
+  if (!$('sound').checked) return;
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
+    const f = { middle: 900, edge: 2200, block: 520, stumps: 330, pitch: 140 }[kind] || 600;
+    o.type = kind === 'stumps' ? 'square' : 'triangle'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 0.6, t + 0.08);
+    g.gain.setValueAtTime(kind === 'pitch' ? 0.15 : 0.5, t); g.gain.exponentialRampToValueAtTime(0.001, t + (kind === 'stumps' ? 0.25 : 0.09));
+    o.connect(g).connect(ac.destination); o.start(t); o.stop(t + 0.3);
+  } catch (e) { /* audio unavailable: silent */ }
+}
+
+/* ---------- trial ---------- */
+function newTrial() {
+  const key = KEYS[Math.floor(rand() * KEYS.length)], d = P.DELIVERIES[key];
+  const tx = 11 + rand() * 6.0, ty = (rand() - 0.5) * 0.5;
+  const rel = P.solveRelease(d, tx, ty, 0);
+  const del = P.simulate(rel, d);
+  const hZ = B.handsHeight(del);
+  trial = { key, target: [tx, ty], del, hZ, start: null, releaseWall: null, swing: null, contact: null, imp: null, fl: null,
+            done: false, pitchSound: false, stumpsSound: false, runUp: 1.2 };
+  $('res').textContent = 'Watch the bowler…'; $('detail').textContent = '';
+  cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
+}
+function speedK() { return $('slow').checked ? 0.5 : 1; }
+function simTime(wall) { return ((wall - trial.releaseWall) / 1000) * speedK(); }
+function frame(now) {
+  if (!trial) return;
+  if (trial.start === null) { trial.start = now; trial.releaseWall = now + trial.runUp * 1000 / speedK(); }
+  const t = simTime(now);
+  if ($('assist').checked && !trial.swing) { const q = trial.del.samples.find(s => s.p[0] >= B.BAT.handsX); if (q) yLine = q.p[1]; }
+  scene(); bowler(t);
+  let th = B.SHOTS.drive.th0;
+  if (trial.swing) th = B.theta(trial.swing.shot, trial.swing.ts, t);
+  else th = t < -0.4 ? -20 : -20 + (B.SHOTS.drive.th0 + 20) * Math.min(1, (t + 0.4) / 0.4);  // backlift during the stride
+  drawBatter(th, trial.hZ);
+  if (t >= 0) {
+    let p;
+    if (trial.contact && t >= trial.contact.t) {
+      const tt = t - trial.contact.t, s = trial.fl.samples, i = Math.min(s.length - 1, Math.floor(tt / P.DT));
+      p = s[i].p;
+    } else {
+      const last = trial.del.samples[trial.del.samples.length - 1].t;
+      p = P.stateAt(trial.del.samples, Math.min(t, last));
+      if (!trial.pitchSound && trial.del.bounce && t >= trial.del.bounce.t) { trial.pitchSound = true; sound('pitch'); }
+      if (!trial.contact && !trial.stumpsSound && trial.del.atStumps && trial.del.atStumps.hitsStumps && t >= trial.del.atStumps.t) { trial.stumpsSound = true; sound('stumps'); }
+    }
+    ball(p);
+    const finishAt = trial.contact ? trial.contact.t + 1.6 : (trial.del.atStumps ? trial.del.atStumps.t + 0.5 : 1.5);
+    if (t > finishAt && !trial.done) finish();
+  }
+  if (trial.done && trial.fl) fieldMap(trial.fl);
+  raf = requestAnimationFrame(frame);
+}
+function swing(shot, ev) {
+  if (!trial || trial.swing || trial.done || trial.releaseWall === null) return;
+  const ts = simTime(ev.timeStamp || performance.now());          // timestamped input, not frame-bound (REQ-081)
+  if (ts < -0.3) return;                                            // too early to count as a shot
+  if ($('assist').checked) { const q = trial.del.samples.find(s => s.p[0] >= B.BAT.handsX); if (q) yLine = q.p[1]; }
+  trial.swing = { shot, ts, aim, yLine };
+  const input = { shot, aim, yLine, ts, handsZ: trial.hZ };
+  const c = B.findContact(trial.del, input);
+  if (c) {
+    const imp = B.impact(c, input);
+    if (imp) {
+      trial.contact = c; trial.imp = imp;
+      trial.fl = B.flight(c.c, imp.v, { boundary: 65 });
+      const wait = Math.max(0, (c.t - ts) / speedK() * 1000);
+      setTimeout(() => sound(shot === 'defend' ? 'block' : imp.edge > 0.25 ? 'edge' : 'middle'), wait);
+    }
+  }
+}
+function finish() {
+  trial.done = true;
+  const d = trial.del, sw = trial.swing, key = trial.key;
+  let outcome, runs = 0, out = false, detail = [];
+  const ideal = sw ? B.idealStart(d, { shot: sw.shot, aim: sw.aim, yLine: sw.yLine }) : null;
+  if (!sw) {
+    const hit = d.atStumps && d.atStumps.hitsStumps;
+    outcome = hit ? 'Bowled — left one that hit the stumps' : 'Good leave'; out = hit;
+  } else if (!trial.contact) {
+    const hit = d.atStumps && d.atStumps.hitsStumps;
+    outcome = hit ? 'Bowled — missed it' : 'Played and missed'; out = hit;
+  } else {
+    const sc = B.score(trial.fl); runs = sc.runs; out = !!sc.out;
+    outcome = (trial.imp.edge > 0.25 ? 'Edged · ' : '') + sc.label;
+  }
+  if (sw) {
+    if (ideal !== null) { const e = Math.round((sw.ts - ideal) * 1000); detail.push(`timing ${e === 0 ? 'perfect' : Math.abs(e) + ' ms ' + (e < 0 ? 'early' : 'late')}`); }
+    else detail.push('no timing could have met the ball on that line');
+    const ball = d.samples.find(q => q.p[0] >= B.BAT.handsX);
+    if (ball) detail.push(`bat line ${Math.round((sw.yLine - ball.p[1]) * 100)} cm ${sw.yLine - ball.p[1] >= 0 ? 'off-side of' : 'leg-side of'} the ball`);
+    if (trial.contact) {
+      const v = trial.imp.v, dir = Math.round(Math.atan2(v[1], -v[0]) * 180 / Math.PI);
+      detail.push(`contact ${Math.round((B.BAT.toe - trial.contact.s) * 100)} cm from the toe${trial.imp.edge > 0 ? ' (edge)' : ''}`);
+      detail.push(`aimed ${sw.aim}° → went ${dir}° · ${Math.round(Math.hypot(v[0], v[1], v[2]) * 3.6)} km/h off the bat`);
+    }
+  }
+  $('res').innerHTML = `<span class="${out ? 'bad' : runs >= 4 ? 'ok' : ''}">${outcome}${runs ? ' · ' + runs : ''}</span>`;
+  $('detail').textContent = `${P.DELIVERIES[key].label}, pitched ${(G.batterStumpsX - d.bounce.x).toFixed(1)} m from the stumps. ` + detail.join(' · ') + '. Space for the next ball.';
+  log.push({ delivery: key, length_m: +(G.batterStumpsX - d.bounce.x).toFixed(2), shot: sw ? sw.shot : 'leave', aim: sw ? sw.aim : null,
+    line_err_cm: sw ? Math.round((sw.yLine - (d.samples.find(q => q.p[0] >= B.BAT.handsX) || { p: [0, 0] }).p[1]) * 100) : null,
+    timing_ms: sw && ideal !== null ? Math.round((sw.ts - ideal) * 1000) : null, contact: !!trial.contact,
+    edge: trial.imp ? +trial.imp.edge.toFixed(2) : null, exit_kmh: trial.imp ? Math.round(Math.hypot(...trial.imp.v) * 3.6) : null,
+    outcome, runs, out, would_hit_stumps: !!(d.atStumps && d.atStumps.hitsStumps), camera: $('cam').value, assist: $('assist').checked, half_speed: $('slow').checked });
+  render();
+}
+function render() {
+  const n = log.length, runs = log.reduce((a, r) => a + r.runs, 0), outs = log.filter(r => r.out).length;
+  $('innings').textContent = `${n} balls · ${runs} runs · ${outs} out · ${log.filter(r => r.contact && !r.edge).length} middled · ${log.filter(r => r.shot === 'leave').length} left`;
+  let h = '<table><tr><th></th><th>balls</th><th>runs</th><th>out</th><th>middled</th></tr>';
+  for (const k of KEYS) { const r = log.filter(x => x.delivery === k); h += `<tr><td>${P.DELIVERIES[k].label}</td><td>${r.length}</td><td>${r.reduce((a, x) => a + x.runs, 0)}</td><td>${r.filter(x => x.out).length}</td><td>${r.filter(x => x.contact && !x.edge).length}</td></tr>`; }
+  $('table').innerHTML = h + '</table>';
+  $('export').value = JSON.stringify({ experiment: 'EXP-004A', seed: +$('seed').value, ua: navigator.userAgent, balls: log });
+}
+
+/* ---------- input ---------- */
+cv.addEventListener('mousemove', e => {
+  if ((trial && trial.swing) || $('assist').checked) return;      // line assist owns the line when it is on
+  const r = cv.getBoundingClientRect(); mouseX = (e.clientX - r.left) * cv.width / r.width;
+  yLine = Math.max(-0.8, Math.min(0.8, unprojY(mouseX, B.BAT.handsX)));
+});
+cv.addEventListener('contextmenu', e => e.preventDefault());
+cv.addEventListener('mousedown', e => { e.preventDefault(); if (e.button === 2) swing('defend', e); else if (e.button === 0) swing(e.shiftKey ? 'loft' : 'drive', e); });
+window.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  if (e.code === 'Space') { e.preventDefault(); if (!trial || trial.done) newTrial(); }
+  const sideSign = CAM.s > 0 ? 1 : -1;    // screen-left = off side when looking toward the bowler
+  if (e.code === 'KeyA' || e.code === 'ArrowLeft') aim = Math.max(-75, Math.min(75, aim + 15 * sideSign));
+  if (e.code === 'KeyD' || e.code === 'ArrowRight') aim = Math.max(-75, Math.min(75, aim - 15 * sideSign));
+  if (e.code === 'KeyF') swing('defend', e);
+  if (!trial || trial.done) { scene(); drawBatter(-20, B.BAT.handsZ); if (trial && trial.fl) fieldMap(trial.fl); }
+});
+$('cam').onchange = e => { CAM = CAMS[e.target.value]; if (!trial || trial.done) { scene(); drawBatter(-20, B.BAT.handsZ); } };
+$('reseed').onclick = () => { rand = P.rng(+$('seed').value); log = []; trial = null; render(); scene(); drawBatter(-20, B.BAT.handsZ); $('res').textContent = 'Press Space for the first ball'; $('detail').textContent = ''; };
+render(); scene(); drawBatter(-20, B.BAT.handsZ);
+// read-only hook for automated checks (no effect on play)
+window.__exp004a = { trial: () => trial, ideal: (shot) => trial ? B.idealStart(trial.del, { shot, aim, yLine: (trial.del.samples.find(s => s.p[0] >= B.BAT.handsX) || { p: [0, 0] }).p[1] }) : null };
+}
+</script>
+</body>
+</html>
