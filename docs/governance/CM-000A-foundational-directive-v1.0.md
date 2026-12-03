@@ -1,3 +1,5 @@
+> **Amendments (recorded 2026-11-30; original text below unchanged):** CM-000B Progression Directive · CM-000C Umpiring Directive · **CM-000D Founder leadership directive** (Sagar Joshi, Founder, Owner & Product Director; leadership structure and escalation criteria). Where they differ, the later directive prevails.
+
 # CRICKET MANIA
 ## Foundational Directive — Version 1.0
 ### Assignment: Lead Engineer & Development Orchestrator

@@ -3,16 +3,17 @@
 | Field | Value |
 |---|---|
 | Project | Cricket Mania |
-| Status | DRAFT v0.3 — awaiting Founder approval |
-| Owner | Founder & Product Owner |
+| Status | DRAFT v0.4 — awaiting Founder approval |
+| Owner | Sagar Joshi — Founder, Owner & Product Director |
 | Author | Claude (Lead Engineer & Development Orchestrator) |
-| Governing mandate | CM-000A Foundational Directive v1.0 |
+| Governing mandate | CM-000A Foundational Directive v1.0, as amended by CM-000B (Progression), CM-000C (Umpiring) and CM-000D (Founder leadership directive) |
 | Current gate | G0 — Cricket Knowledge & Foundational Research |
 
 **Change history**
 - v0.1 (2026-11-30): first draft.
 - v0.2 (2026-11-30): added DTM-1 and a calibration rule.
 - v0.3 (2026-11-30): aligned with the Foundational Directive v1.0. Minimum hardware changed to Intel N150 (D-003). Requirements moved to the Requirements Register. Calibration rule replaced by a physical N150 test device (D-009).
+- v0.4 (2026-11-30): leadership structure per CM-000D (D-016); review roles (D-012); umpiring, DRS and scoring as first-class domains (D-013, REQ-060–066); parallel work packages (D-014).
 
 ---
 
@@ -80,7 +81,7 @@ Performance targets must be validated on a **physical** RH-1 device, never on es
 | Display | 1920×1080, 60 Hz |
 | Graphics APIs | WebGL2 (ANGLE/D3D11) and WebGPU (D3D12) both available |
 
-DTM-1 is for development, debugging and relative comparisons only. It is several times faster than RH-1 and is **not** evidence that a performance target has been met.
+DTM-1 may be used for development, debugging, exploratory benchmarking, profiling and optimisation. It is several times faster than RH-1, so its results are **never** acceptance evidence. Formal minimum-hardware acceptance is demonstrated on the physical RH-1 (REQ-013, GOV-005).
 
 ### 5.3 Test device plan (D-009)
 
@@ -104,15 +105,16 @@ The gate sequence is G0–G15 as listed in Directive §11. Proposed amendments (
 - G2 includes a determinism and networking spike.
 - Founder playtests at G5, G6, G7 and G8, in addition to G12.
 - RH-1 measurement is an exit criterion from G3 onward.
-- G0 is time-boxed.
+- G0 has a **maximum** planning allocation, not a mandatory duration (G0 plan; GOV-007).
 
 ## 8. Roles
 
 | Role | Responsibility | Decision rights |
 |---|---|---|
-| Founder & Product Owner | Product direction, commercial decisions, gameplay acceptance, major architectural commitments | Final authority |
+| Sagar Joshi — Founder, Owner & Product Director | Product vision, strategic direction, intellectual property, commercial decisions, major architectural commitments, product acceptance | Final authority |
 | Claude — Lead Engineer, Principal Architect, Technical Researcher & Development Orchestrator | Research, architecture, engineering, testing, optimisation, documentation; challenges assumptions; escalates material decisions | Proposes with evidence |
-| ChatGPT — Research & Product Architect | Independent review and research support (to be reconfirmed, Q-006) | Advisory |
+| ChatGPT — Independent Research, Architecture & Quality Advisor | Independent research, technical advice, architectural evaluation, critical assessment, quality assurance; reads the repository directly | Advisory; findings recorded against REQ/D/CMKB IDs (D-016) |
+| Codex — Supplementary Engineering Reviewer | Automated review when available | Advisory; never a prerequisite, and a failed run is never evidence of verification (D-016) |
 
 ## 9. Governance
 
@@ -126,4 +128,4 @@ See the **Risk Register** (RISK-001 onward) and the **Decision Log** (D-001 onwa
 
 | Role | Name | Decision | Date |
 |---|---|---|---|
-| Founder & Product Owner | | ☐ Approve ☐ Approve with changes ☐ Reject | |
+| Sagar Joshi — Founder, Owner & Product Director | | ☐ Approve ☐ Approve with changes ☐ Reject | |

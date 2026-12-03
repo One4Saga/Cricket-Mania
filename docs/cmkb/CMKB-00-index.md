@@ -17,13 +17,15 @@ The CMKB is the authoritative, source-traceable record of cricket knowledge for 
 | CMKB-03 | Batting | `docs/cmkb/CMKB-03-batting.md` | D3 | WP-07 | Not started |
 | CMKB-04 | Fielding | `docs/cmkb/CMKB-04-fielding.md` | D2 | WP-08 | Not started |
 | CMKB-05 | Wicketkeeping | `docs/cmkb/CMKB-05-wicketkeeping.md` | D2 | WP-08 | Not started |
-| CMKB-06 | Equipment | `docs/cmkb/CMKB-06-equipment.md` | D3 | WP-03 | Not started |
+| CMKB-06 | Equipment | `docs/cmkb/CMKB-06-equipment.md` | D3/D2 | WP-03 | Not started |
 | CMKB-07 | Playing Environment | `docs/cmkb/CMKB-07-environment.md` | D3/D2 | WP-05, WP-09 | Not started |
 | CMKB-08 | Cricket Physics | `docs/cmkb/CMKB-08-physics.md` | D3 | WP-04, WP-05 | Not started |
 | CMKB-09 | Player Characteristics | `docs/cmkb/CMKB-09-players.md` | D2 | WP-11 | Not started |
 | CMKB-10 | Strategy | `docs/cmkb/CMKB-10-strategy.md` | D2 | WP-11 | Not started |
-| CMKB-11 | Umpiring and Statistics | `docs/cmkb/CMKB-11-umpiring-statistics.md` | D2/D1 | WP-11 | Not started |
+| CMKB-11 | Umpiring and Officiating (renamed, D-013) | `docs/cmkb/CMKB-11-umpiring.md` | D3/D2 | WP-14 | Not started |
 | CMKB-12 | Formats | `docs/cmkb/CMKB-12-formats.md` | D2/D1 | WP-11 | Not started |
+| CMKB-13 | Decision Review System (new, D-013) | `docs/cmkb/CMKB-13-review-system.md` | D2/D1 | WP-14 | Not started |
+| CMKB-14 | Scoring, Statistics and Analytics (new, D-013) | `docs/cmkb/CMKB-14-scoring-statistics.md` | D2/D1 | WP-14 | Not started |
 | — | Terminology & Taxonomy | `docs/cmkb/terminology.md` | — | WP-12 | Not started |
 
 ## 2. Domain file template

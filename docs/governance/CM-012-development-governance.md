@@ -16,7 +16,7 @@ When documents conflict, the higher one wins until the conflict is resolved and 
 | Rank | Document | Role |
 |---|---|---|
 | 1 | Founder decisions recorded in the Decision Log | Final authority |
-| 2 | CM-000A Foundational Directive v1.0 | Governing mandate for the Lead Engineer |
+| 2 | CM-000A Foundational Directive v1.0, amended by CM-000B (Progression), CM-000C (Umpiring), CM-000D (Leadership), CM-000E (Regulations research) and CM-000F (Public research only) | Governing mandate; a later directive prevails where they differ |
 | 3 | CM-001 Project Charter | Vision, scope, principles, test hardware |
 | 4 | Registers (Requirements, Risk, Decision, Source) | Single source of truth for their subject |
 | 5 | CM-002 to CM-015 and the CMKB | Specifications and knowledge |
@@ -50,6 +50,38 @@ K1–K3 describe the world. K4–K6 are our proposals and always need a decision
 
 **Confidence** (for numeric parameters): `high` (regulation or peer-reviewed measurement) · `medium` (multiple consistent secondary sources) · `low` (single secondary source or expert estimate) · `pending` (not yet researched).
 
+### 3a. Verification levels (added 2026-11-30, review 01 §3)
+
+The evidence label states **what kind of support** a statement has. The verification level states **how far that support has been checked**. Every K1–K3 statement carries both.
+
+| Level | Meaning |
+|---|---|
+| V0 | Primary-source extraction: read or summarised from the source, not yet checked line by line |
+| V1 | Internally verified: the Lead Engineer checked the statement and its clause or page reference against the primary source text |
+| V2 | Independently verified: a second reviewer (ChatGPT or another qualified reviewer) checked it against the primary source |
+| V3 | Founder approved |
+
+Rules:
+- Nothing is described as independently verified below V2.
+- K3 Law statements are drafted from the primary Law text only, never from secondary summaries (RISK-013).
+- A failed or unavailable automated review leaves the level unchanged and is never evidence of correctness.
+
+### 3b. Risk-based independent verification (GOV-006, 2026-11-30)
+
+Independent verification is proportionate to the consequence of an error.
+
+| Risk class | Scope | Independent verification required |
+|---|---|---|
+| **R1 — Critical** | Laws and playing conditions; dismissal, umpiring and review (DRS) decisions; scoring and attribution; critical physical models and the parameters they use; competitive integrity; any requirement that materially affects the product | **Exhaustive V2:** every statement checked against the primary source |
+| **R2 — Descriptive** | Background or descriptive knowledge not used directly as a rule, parameter or requirement (e.g. history, terminology, typical equipment ranges used only for context) | **Sampled V2:** a recorded random sample of size **n = min(N, max(10, ⌈0.20 × N⌉))**, where N is the number of eligible R2 statements (so sets of 10 or fewer are reviewed in full). Plus **targeted** checks on anything that later becomes a simulation parameter (it is then reclassified as R1) (GOV-009) |
+
+Rules:
+- Every factual statement still has supporting evidence (§3), whatever its class.
+- A sampled review is recorded as **V2-sampled (n of N)** and is never presented as exhaustive.
+- If a sample finds any material error, the whole set is reviewed exhaustively.
+- Risk class may be assigned at **document, section, parameter or statement** level (GOV-010). A document containing **any** R1 content (a Law requirement or a simulation parameter) is never classified R2 as a whole. Mixed documents mark their R1 sections or items explicitly, and everything unmarked defaults to R1.
+- When in doubt, use R1.
+
 **Conventional cricket beliefs** (e.g. "cloud cover helps swing") are recorded as K1 + HYPOTHESIS or DISPUTED until scientific evidence supports or rejects them.
 
 ## 4. Identifier conventions
@@ -80,10 +112,17 @@ Each gate closes only when:
 1. Acceptance criteria are written and approved **before** work starts.
 2. An evidence pack exists (measurements, test results, recordings, citations).
 3. Claude self-assesses each criterion as met / partially met / not met, with no rounding up.
-4. ChatGPT gives an independent review (optional G0–G2; required from G3).
+4. Independent review (ChatGPT) according to §3b, at **every** gate including G0–G2: exhaustive V2 for R1 content and sampled V2 for R2 content (GOV-001; supersedes the earlier "optional G0–G2" wording).
 5. The Founder approves in writing, recorded as APR-nnn in the Decision Log.
 
 Gates are never silently bypassed. Work on a later gate may start early only as a labelled research experiment (EXP-nnn).
+
+## 6a. Approval provenance (GOV-008)
+
+- A **Founder approval** (APR-nnn) is recorded only when the Founder explicitly approves a specific item, or issues an instruction in their own name.
+- Recommendations from the independent reviewer (ChatGPT) or from Codex are recorded as **Recommended (reviewer)**, even when the Founder forwards them, until the Founder states approval.
+- Where a forwarded directive mixes Founder instructions with reviewer recommendations, only the parts the Founder confirms are recorded as approved; the rest stay Proposed or Recommended.
+- Every APR-nnn entry records its evidence: the message or document and its date.
 
 ## 7. Research experiments
 
@@ -103,10 +142,18 @@ Rules: never exaggerate progress; never claim a test ran when it did not; never 
 
 ## 9. Sources and copyright
 
+- **Public sources only (D-018, CM-000F):** all research uses publicly accessible information. **No contact** with external authorities, rights holders, researchers or manufacturers, for any purpose.
+- **Unresolved interpretations:** record the competing readings (K3 · OPEN) and assess their practical significance. Where needed, adopt a **simulation assumption** labelled K4 · ASSUMPTION with its rationale, kept distinct from official regulation. Defer non-essential features where the uncertainty creates material legal or technical risk.
+
 - No fabricated sources, quotations, findings, laws or measurements.
 - Every source is entered in the Source Registry with title, publisher, URL, publication date, version and access date.
 - The Laws of Cricket are copyright MCC: paraphrase and cite by Law number; never reproduce Law text beyond a short phrase.
 - Copyrighted papers are summarised, not reproduced.
+
+## 9a. Templates and non-applicable sections (CM-000 directive, 2026-11-30 §9)
+
+- A template section that does not apply is written as **"N/A — <reason>"** and left at that. No filler.
+- One canonical source per fact: other documents link to it rather than copying it.
 
 ## 10. Data formats
 
@@ -125,10 +172,32 @@ Rules: never exaggerate progress; never claim a test ran when it did not; never 
 - Draft versions are v0.x; Founder-approved versions are v1.0+.
 - Each document records its own change history at the top.
 
+## 11a. Parallel work and dependencies (D-014)
+
+- Independent work packages may run in parallel, each on its own focused branch and pull request.
+- Dependencies are tracked in the G0 Research Plan §5 (DEP-nnn).
+- A conclusion that relies on findings below V2 is marked **provisional** and is not presented as final.
+- Efficiency: one canonical source per requirement, decision or fact; other documents refer to it.
+
 ## 12. Roles in governance
 
 | Role | Governance duties |
 |---|---|
 | Founder | Approves requirements, decisions and gates; final authority |
 | Claude (Lead Engineer & Development Orchestrator) | Maintains all registers and the CMKB; proposes decisions with evidence; escalates material decisions |
-| ChatGPT (Research & Product Architect) | Independent review; findings logged against the relevant REQ/D/CMKB IDs (to be reconfirmed — see Q-006) |
+| ChatGPT (Independent Research, Architecture & Quality Advisor) | Independent review with direct repository access; findings logged against the relevant REQ/D/CMKB IDs (D-012) |
+| Codex (Supplementary Engineering Reviewer) | Automated pull-request review when available. Not a prerequisite. A failed or unavailable run is never evidence of correctness (D-012) |
+
+Leadership structure per the Founder directive of 30 November 2026 (CM-000D, D-016). The Founder is **Sagar Joshi — Founder, Owner & Product Director**.
+
+## 12a. Decision rights and escalation (CM-000D)
+
+| Decided by | Scope |
+|---|---|
+| **Founder** | Product vision, strategic direction, intellectual property, commercial decisions, major architectural commitments, product acceptance, gate approvals, merges to `main` |
+| **Lead Engineer (Claude)**, recorded in the Decision Log, no Founder intervention needed | Routine engineering and administrative decisions within the approved mandate: research methods, document structure, branch and PR organisation, experiment design, technical choices that are reversible and do not commit the architecture |
+| **Escalate to the Founder** | Anything that materially affects product direction, quality, security, competitive integrity, commercial interests or significant resource commitments |
+
+- Claude and ChatGPT are expected to challenge assumptions, including the Founder's, when credible evidence supports a better approach.
+- CM-000D confirms the leadership structure only. It is **not** blanket approval of outstanding decisions or pull requests (§6a still applies).
+
