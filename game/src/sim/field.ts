@@ -52,7 +52,9 @@ export const TRAITS = {
   bowlerT: { reaction: 0.22, accel: 4.6, topSpeed: 7.0, reach: 0.9, hands: 0.08, gather: 0.5, throwSpeed: 25, throwError: 0.75, anticipation: 0.55 },
 } as const satisfies Record<string, FielderTraits>;
 
-export interface Fielder { player: number; role: 'keeper' | 'bowler' | PositionName; home: Vec3; traits: FielderTraits }
+export interface Fielder { player: number; role: 'keeper' | 'bowler' | PositionName; home: Vec3; traits: FielderTraits;
+  /** Velocity when the play starts (m/s): the bowler is still moving in the follow-through. Absent = standing. */
+  startVel?: Vec3 }
 
 /** Ground position of a named placement for a batter of the given hand. */
 export function placement(name: PositionName, batterHand: 'R' | 'L' = 'R'): Vec3 {
@@ -68,7 +70,11 @@ export function layoutField(preset: keyof typeof FIELD_PRESETS | { positions: Po
   const up = f.keeperUp ?? !(opts.pace ?? true);
   const out: Fielder[] = [
     { player: keeper, role: 'keeper', home: [G.batterStumpsX + (up ? 0.9 : 13), opts.batterHand === 'L' ? -0.4 : 0.4, 0], traits: TRAITS.keeper },
-    { player: bowler, role: 'bowler', home: [2.5, -0.6, 0], traits: traitsOf(bowler) },   // after the follow-through
+    // Where the bowler is when the play starts (bat contact, ~0.5 s after release): still in the follow-through,
+    // a few metres past the popping crease and off to the side of the pitch. Was 2.5 m, which left a slowly-defended
+    // ball nearer to a slip 14 m behind the bat than to the bowler (M5 diagnosis). 4.0 m is PROVISIONAL, consistent
+    // with VQP-001's run-off (≈2.7 m past the crease at +0.5 s, still moving forward).
+    { player: bowler, role: 'bowler', home: [4.0, -1.0, 0], traits: traitsOf(bowler), startVel: [3.5, 0, 0] },   // PROVISIONAL follow-through speed
   ];
   let i = 0;
   for (const pos of f.positions) {

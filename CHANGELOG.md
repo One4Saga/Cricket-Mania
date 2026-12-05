@@ -2,6 +2,28 @@
 
 All notable changes to Cricket Mania are recorded here. Dates are UTC+2 (Gaborone).
 
+## 2026-12-05 — Play fixes from the Codex review of PR #17 (pre-existing since M3)
+- On a no-ball or free hit a catch no longer ends the play: it is possession, and running and run-outs continue (Law 21.17; free-hit playing condition 21.18.2). `PlayInput.catchDismisses`.
+- Run-out end choice: the fielder now throws to the end with the larger margin, the batter more likely to be run out. Previously it chose the safer end. `chooseRunOutEnd()`.
+- Regression tests fail on the old code and pass on the fix. 128 tests pass.
+
+## 2026-12-01 — M5 slice 3 (CM-SIM-0.4): review 19 batting findings
+- BAT-009: the loft comes from the visible bat face. The hidden collision-normal tilt is removed; a shot's loft is the point in the arc where the blade meets the ball.
+- BAT-006: footwork is recorded with its decision time; the step cannot start before the decision plus 0.08 s (provisional).
+- BAT-007: late line and height corrections act only after they were seen. The last look moved from after contact to one visuomotor delay before the expected contact.
+- BAT-008/010: `npm run diag` produces outcome distributions (14,208 controlled balls, 900 computer-batter balls, venue and pitch variants), with a report in `docs/development/diagnostics/`.
+- SIM_VERSION is now CM-SIM-0.4; 0.3 records are not physics-replayable. RISK-020 added.
+
+## 2026-12-01 — M5 slice 2: review 18 (BAT-002…005, deflection, sixes)
+- Fielders carry directional momentum; the bowler starts the play still moving in the follow-through. Defended balls are now collected by the bowler, not first slip (root cause traced; regression test).
+- Continuous authoritative hands motion with the step (`handsXAt`, `frameAt`); footwork timing labelled provisional.
+- SIM_VERSION → CM-SIM-0.3; older records keep their scores and are not re-simulated (tested).
+- AI late adjustment can no longer move a swing that has started or start one before its reaction limit (property test).
+- Loft swing calibrated to measured power-hitting bat speed (SRC-065): sixes now possible from physics alone.
+
+## 2026-12-01 — M5 slice 1: footwork
+- Front/back-foot contact geometry in the bat model (`ShotInput.foot`, `BAT.contactX`); AI footwork from its read of the length; W/S controls and a footwork assist; `batterMotion()` animation interface; 5 new tests (118 total).
+
 ## 2026-12-01 — M4 first playable: a complete match
 - Main menu, six fictional teams, overs 1–20, seeded toss with bat/bowl choice, line-ups, both innings with roles reversed, innings break with target, chase HUD, result (win/loss/tie), full scorecard derived from the event log, rematch.
 - Settings (camera, resolution, shadows, performance readout, sound, assists) persisted per browser; predictable pause (P/Esc, button, tab hidden) that freezes the delivery clock and blocks input.

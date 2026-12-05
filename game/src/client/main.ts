@@ -18,7 +18,7 @@ const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;
 
 // ---------------------------------------------------------------- settings (persisted per browser; optional)
 interface Prefs extends Settings { sound: boolean; res: number; shadows: boolean; perf: boolean; team: string; opponent: string; overs: number }
-const DEFAULTS: Prefs = { lineAssist: true, halfSpeed: false, camera: 'batting', autoRun: true, sound: true, res: 1, shadows: true, perf: true, team: 'kites', opponent: 'rams', overs: 2 };
+const DEFAULTS: Prefs = { footAssist: true, lineAssist: true, halfSpeed: false, camera: 'batting', autoRun: true, sound: true, res: 1, shadows: true, perf: true, team: 'kites', opponent: 'rams', overs: 2 };
 function loadPrefs(): Prefs {
   try { return { ...DEFAULTS, ...(JSON.parse(localStorage.getItem('cm.prefs') ?? '{}') as Partial<Prefs>) }; } catch { return { ...DEFAULTS }; }
 }
@@ -255,11 +255,11 @@ $('pQuit').addEventListener('click', () => quitToMenu());
 $('helpBack').addEventListener('click', () => show(returnTo ?? 'menu'));
 
 // Settings screen
-const bindCheck = (id: string, key: 'lineAssist' | 'halfSpeed' | 'autoRun' | 'sound' | 'shadows' | 'perf', apply?: (v: boolean) => void) => {
+const bindCheck = (id: string, key: 'footAssist' | 'lineAssist' | 'halfSpeed' | 'autoRun' | 'sound' | 'shadows' | 'perf', apply?: (v: boolean) => void) => {
   const el = $<HTMLInputElement>(id); el.checked = prefs[key];
   el.addEventListener('change', () => { prefs[key] = el.checked; apply?.(el.checked); savePrefs(); });
 };
-bindCheck('assist', 'lineAssist'); bindCheck('slow', 'halfSpeed'); bindCheck('autorun', 'autoRun');
+bindCheck('assist', 'lineAssist'); bindCheck('footassist', 'footAssist'); bindCheck('slow', 'halfSpeed'); bindCheck('autorun', 'autoRun');
 bindCheck('sound', 'sound', v => setSound(v)); bindCheck('perfOn', 'perf', v => { $('perf').hidden = !v; });
 bindCheck('shadows', 'shadows', v => { renderer.shadowMap.enabled = v; stage.scene.traverse(o => { const m = (o as THREE.Mesh).material as THREE.Material | undefined; if (m) m.needsUpdate = true; }); });
 $<HTMLSelectElement>('cam').value = prefs.camera;
@@ -314,6 +314,8 @@ window.addEventListener('keydown', e => {
   if (e.code === 'KeyA' || e.code === 'ArrowLeft') g.nudgeAim(left);
   if (e.code === 'KeyD' || e.code === 'ArrowRight') g.nudgeAim((-left) as 1 | -1);
   if (e.code === 'KeyF') g.shot('defend', e.timeStamp);
+  if (g instanceof BattingMode && (e.code === 'KeyW' || e.code === 'ArrowUp')) g.setFoot('front', e.timeStamp);
+  if (g instanceof BattingMode && (e.code === 'KeyS' || e.code === 'ArrowDown')) g.setFoot('back', e.timeStamp);
   if (e.code === 'KeyB') g.cycleBowler();
   if (e.code === 'KeyG') g.cycleField();
   if (e.code === 'KeyR') g.runCall('run', e.timeStamp);
