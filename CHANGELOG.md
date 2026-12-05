@@ -23,6 +23,42 @@ All notable changes to Cricket Mania are recorded here. Dates are UTC+2 (Gaboron
 - Main menu, six fictional teams, overs 1–20, seeded toss with bat/bowl choice, line-ups, both innings with roles reversed, innings break with target, chase HUD, result (win/loss/tie), full scorecard derived from the event log, rematch.
 - Settings (camera, resolution, shadows, performance readout, sound, assists) persisted per browser; predictable pause (P/Esc, button, tab hidden) that freezes the delivery clock and blocks input.
 - `sim/teams.ts`, `sim/scorecard.ts`, `client/session.ts`; 7 new tests (113 total).
+## 2026-12-01 — VQP-001 batter, review 20: pose accuracy, cloth and equipment
+- The bat keeps its authored path exactly (shift 0, previously up to 24 cm). The body reaches the bat instead: shoulder girdle first, then pelvis, with the correction measured each frame (≤ 2.3 cm after folding the large ones into the authored poses). The bat is interpolated as a rigid body, which fixes a hand-path overshoot. Pose metrics (elbows, head over the front foot, weight proxy) are now exported; see BMR-001.
+- Cloth rims: a stand-and-fall collar, turned sleeve hems and a shirt tail over the trousers (590 polygons, skinned). Less muscle definition shows through the shirt.
+- Shoes: rubber sole, heel and upper; the hidden bare feet are removed. Pads are thicker with deeper canes, and the straps hug the calf.
+- Batter is 33.2k triangles, down from 35.2k. The bowler's release marker is hidden in batter mode.
+
+## 2026-12-01 — VQP-001: first equipped batter (stance and forward defence)
+- `build_cricketer.py --variant batter`: helmet with grille, gloves, quilted pads, and a bat matching the simulation's bat (0.96 m; 108 mm blade).
+- `animate_batting.py`: stance → trigger → backlift → forward defence. The bat is an authored rigid object; both hands are solved onto the handle (grip error ≤ 0.1 mm every frame, with the bat moved up to 0.24 m from its authored pose to stay within reach); wrists turned so the gloves wrap the handle.
+- Review page: model selector (fast bowler / equipped batter); all clips played together; batter cameras.
+- Character: 35.2k triangles with equipment (bowler 27.7k), 24 meshes, 11 materials.
+
+## 2026-12-01 — VQP-001 revision 4 (review 17: BIO-001…004, RES-001)
+- Trunk fold shared with the pelvis (pelvis 40°, lumbar 27°, thoracic 15° at a 77° torso inclination; was 4/48/27).
+- Head look-at axis bug fixed (constraint aimed the back of the head); gaze now stays toward the batter.
+- Back foot: push-off, toe drag within leg reach until release, trail, low pass-through; no authored knee lift.
+- Release measured separately for the wrist joint (2.05 m), knuckle (2.16 m), fingertip (2.24 m) and ball centre (2.22 m).
+- BMR-001: measurements tabled by revision; contradictory revision-2 text superseded; evidence classes defined. VBR-002: no timing taken from slowed footage.
+- Review page: revision selector (1–4) for comparison.
+
+## 2026-12-01 — Visual research pass 2 and VQP-001 revision 3
+- VBR-002: six more frame-inspected references (R5 real slow-motion, R6 Cricket 26, R7 Ashes Cricket 2017, R8 WCC3, R9 ICC 2010, R10 late-2000s comparison, unattributed segments flagged), plus a real → game → Cricket Mania → difference → change chain for fast bowling.
+- BMR-001: elbow section corrected (anatomical angle vs extension vs MCC Law 21.2 vs ICC tolerance); the artificially constant elbow is withdrawn.
+- VQP-001 rev 3: ~5° natural elbow extension; trunk flexion after release 50° → 68°; hand sweeps to knee height; back leg trails then steps through.
+- Sources SRC-059–064 registered (SRC-059 is the next free ID across all branches).
+
+## 2026-12-01 — VQP-001 revision 2: bowling arm as an anatomical chain
+- Fast-bowling arm rebuilt from shoulder girdle, elbow flexion schedule (no extension after shoulder level, Law 21.2), wrist cock and snap, post-release pronation and finger roll; gather unfold lengthened to ~0.16 s.
+- Centre-of-mass overlay relabelled as a segment-based estimate.
+
+## 2026-12-01 — Workstream B: visual quality prototype VQP-001 (draft)
+
+### Added
+- `tools/character/`: reproducible headless-Blender pipeline. An original cricketer from CC0 MakeHuman data (1.86 m athletic male, 66-bone rig, loose whites, cap, ball in the fingers) and a fast-bowling action authored from published phase timings with foot-planting IK, baked to keyframes and exported as GLB.
+- `vqp.html`: review page with playback speeds, frame-step, five cameras, skeleton/joints/centre-of-mass/foot-contact/release overlays, performance statistics and side-by-side comparison with the current rig.
+- Docs: VBR-002 (frame-inspected video register), BMR-001, VQA-001 (audit), ADR-003 (architecture), VIP-001 (plan), ASSET-PROVENANCE.
 
 ## 2026-12-01 — M3 first playable (fielding and running)
 
