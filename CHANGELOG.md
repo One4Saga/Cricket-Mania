@@ -2,6 +2,10 @@
 
 All notable changes to Cricket Mania are recorded here. Dates are UTC+2 (Gaborone).
 
+## 2026-12-05 — Play fixes from the Codex review of PR #17 (pre-existing since M3)
+- On a no-ball or free hit a catch no longer ends the play: it is possession, and running and run-outs continue (Law 21.17; free-hit playing condition 21.18.2). `PlayInput.catchDismisses`.
+- Run-out end choice: the fielder now throws to the end with the larger margin, the batter more likely to be run out. Previously it chose the safer end. `chooseRunOutEnd()`.
+- Regression tests fail on the old code and pass on the fix. 128 tests pass.
 ## 2026-12-05 — VIG-001 visual integration prototype, PERF-V, straight drive
 - VIG-001 (`dev/vig-001`, experimental): the skinned pace bowler and the equipped batter in the playable game. The bowler is synced to the simulation's release; the batter's trigger is timed from the release and the downswing from the swing; both arms are solved onto the authoritative bat. Back-foot strokes don't show a front-foot lunge. Adds a close-up camera, a classic/new character switch and listed limits. The M5 baseline is unchanged.
 - PERF-V harness (`perf.html`), first software-renderer measurements: geometry and draw calls dominate, animation costs under 1 ms. Recorded in docs/development/VIG-001-visual-integration.md.
