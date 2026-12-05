@@ -193,7 +193,7 @@ export class BatterRig {
   private carried: THREE.Mesh | null = null;
   /** Running between the wickets: the rig's own arms, the bat carried in the right hand (BatView hidden). */
   run(x: number, y: number, dir: 1 | -1, phase: number, speed: number) {
-    const r = this.rig;
+    const r = this.rig; r.root.visible = true;
     for (const s of ['L', 'R'] as const) r.shoulder[s].visible = true;
     this.armL.visible = this.armR.visible = false;
     if (!this.carried) {
@@ -206,10 +206,12 @@ export class BatterRig {
     placeRig(r, [x, y, 0], [dir, 0, 0]);
     poseRun(r, phase, speed);
   }
+  /** VIG-001: hidden while the skinned batter is drawn. */
+  hideAll() { this.rig.root.visible = false; this.armL.visible = this.armR.visible = false; if (this.carried) this.carried.visible = false; }
   /** @param th bat swing angle (deg) @param stride 0..1 front-foot stride @param follow 0..1 follow-through lean */
   /** @param foot footwork (M5); the body steps to the simulated contact position (sim batterMotion) */
   update(yLine: number, th: number, aimDeg: number, handsZ: number, stride: number, follow: number, foot: 'front' | 'back' = 'front', handsX: number = BAT.handsX) {
-    const r = this.rig;
+    const r = this.rig; r.root.visible = true;
     for (const s of ['L', 'R'] as const) r.shoulder[s].visible = false;
     this.armL.visible = this.armR.visible = true;
     if (this.carried) this.carried.visible = false;

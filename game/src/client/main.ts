@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { GEOMETRY as G, TEAMS, roleOf, teamByKey, teamSheet, toss, type InningsCard, type TossCall, type TossChoice, type TossResult, type Vec3 } from '../sim';
 import { toThree } from './coords';
 import { buildStage } from './stage';
+import { VIG_LIMITS } from './skinned';
 import { ATTACK, BattingMode, BowlingMode, type CameraId, type GameMode, type Settings } from './game';
 import { MatchSession } from './session';
 import { startLoop } from './loop';
@@ -18,7 +19,7 @@ const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;
 
 // ---------------------------------------------------------------- settings (persisted per browser; optional)
 interface Prefs extends Settings { sound: boolean; res: number; shadows: boolean; perf: boolean; team: string; opponent: string; overs: number }
-const DEFAULTS: Prefs = { footAssist: true, lineAssist: true, halfSpeed: false, camera: 'batting', autoRun: true, sound: true, res: 1, shadows: true, perf: true, team: 'kites', opponent: 'rams', overs: 2 };
+const DEFAULTS: Prefs = { footAssist: true, characters: 'skinned', lineAssist: true, halfSpeed: false, camera: 'batting', autoRun: true, sound: true, res: 1, shadows: true, perf: true, team: 'kites', opponent: 'rams', overs: 2 };
 function loadPrefs(): Prefs {
   try { return { ...DEFAULTS, ...(JSON.parse(localStorage.getItem('cm.prefs') ?? '{}') as Partial<Prefs>) }; } catch { return { ...DEFAULTS }; }
 }
@@ -55,7 +56,10 @@ const CAMS: Record<CameraId, { pos: Vec3; look: Vec3 }> = {
   broadcast: { pos: [G.bowlerStumpsX - 24, 1.3, 7.5], look: [G.batterStumpsX, 0, 0.8] },
   bowling: { pos: [G.bowlerStumpsX - 10, -0.6, 4.0], look: [G.batterStumpsX, 0, 0.4] },
   side: { pos: [-1.2, 7.5, 1.5], look: [-1.2, 0, 1.1] },
+  close: { pos: [G.batterStumpsX - 3.2, 3.4, 1.35], look: [G.batterStumpsX - 0.8, 0, 0.95] },   // VIG-001: the striker from short extra cover
 };
+/** VIG-001 close-up: the bowler from mid-off until just after release, then the striker. */
+const CLOSE_BOWLER: { pos: Vec3; look: Vec3 } = { pos: [2.6, 4.6, 2.3], look: [-0.9, 0.1, 1.25] };   // short mid-off, clear of the umpire
 const AIMING: { pos: Vec3; look: Vec3 } = { pos: [G.batterStumpsX - 15, 0, 6.5], look: [G.batterStumpsX - 4.5, 0, 0] };
 const MENU_CAM: { pos: Vec3; look: Vec3 } = { pos: [-34, 26, 14], look: [0, 0, 0] };
 /** The camera follows the role: behind the batter when you bat, behind the bowler when you bowl, unless you chose one. */
@@ -70,10 +74,11 @@ function placeCamera(now: number, snap = false) {
   const g = game(), cam = activeCam();
   let c = g ? CAMS[cam] : MENU_CAM;
   if (g instanceof BowlingMode && (g.phase === 'aim' || g.phase === 'innings-over') && cam === 'bowling') c = AIMING;
+  if (g && cam === 'close' && g.simTime(now) < 0.12) c = CLOSE_BOWLER;
   toThree(c.pos, want); toThree(c.look, wantLook);
-  if (g?.hasContact(now)) { toThree([G.batterStumpsX + 9, 0, 9], want); wantLook.copy(g.ballPosition()); }
+  if (g?.hasContact(now) && (cam !== 'close' || g.simTime(now) > (g.contactT() ?? 0) + 0.7)) { toThree([G.batterStumpsX + 9, 0, 9], want); wantLook.copy(g.ballPosition()); }
   if (!g) { const a = now / 20000; want.set(Math.sin(a) * 40, 24, Math.cos(a) * 40); }
-  if (snap) { camPos.copy(want); camLook.copy(wantLook); }
+  if (snap || cam === 'close') { camPos.copy(want); camLook.copy(wantLook); }   // the close-up cuts, like a broadcast
   else { camPos.lerp(want, 0.05); camLook.lerp(wantLook, 0.1); }
   camera.position.copy(camPos); camera.lookAt(camLook);
 }
@@ -260,6 +265,9 @@ const bindCheck = (id: string, key: 'footAssist' | 'lineAssist' | 'halfSpeed' | 
   el.addEventListener('change', () => { prefs[key] = el.checked; apply?.(el.checked); savePrefs(); });
 };
 bindCheck('assist', 'lineAssist'); bindCheck('footassist', 'footAssist'); bindCheck('slow', 'halfSpeed'); bindCheck('autorun', 'autoRun');
+{ const el = $('skinned') as HTMLInputElement; el.checked = (prefs.characters ?? 'skinned') === 'skinned';
+  el.addEventListener('change', () => { prefs.characters = el.checked ? 'skinned' : 'classic'; savePrefs(); }); }
+$('vigLimits').innerHTML = VIG_LIMITS.map(l => `<li>${l}</li>`).join('');
 bindCheck('sound', 'sound', v => setSound(v)); bindCheck('perfOn', 'perf', v => { $('perf').hidden = !v; });
 bindCheck('shadows', 'shadows', v => { renderer.shadowMap.enabled = v; stage.scene.traverse(o => { const m = (o as THREE.Mesh).material as THREE.Material | undefined; if (m) m.needsUpdate = true; }); });
 $<HTMLSelectElement>('cam').value = prefs.camera;
@@ -320,7 +328,7 @@ window.addEventListener('keydown', e => {
   if (e.code === 'KeyG') g.cycleField();
   if (e.code === 'KeyR') g.runCall('run', e.timeStamp);
   if (e.code === 'KeyX') g.runCall('stop', e.timeStamp);
-  if (e.code === 'KeyC') { const order: CameraId[] = ['batting', 'broadcast', 'bowling', 'side']; prefs.camera = order[(order.indexOf(prefs.camera) + 1) % order.length]!; $<HTMLSelectElement>('cam').value = prefs.camera; savePrefs(); }
+  if (e.code === 'KeyC') { const order: CameraId[] = ['batting', 'broadcast', 'bowling', 'side', 'close']; prefs.camera = order[(order.indexOf(prefs.camera) + 1) % order.length]!; $<HTMLSelectElement>('cam').value = prefs.camera; savePrefs(); }
   if (g instanceof BowlingMode && /^Digit[1-4]$/.test(e.code)) g.selectDelivery(Number(e.code.slice(5)) - 1);
 });
 

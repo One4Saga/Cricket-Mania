@@ -6,7 +6,7 @@
  */
 import * as THREE from 'three';
 import { STANCE_HANDS_X, batterMotion, contactXFor, type Foot,
-  AI, BAT, DELIVERIES, DeliveryClock, shotInputOf, footworkTimeline, FIELD_PRESETS, GEOMETRY as G, PROFILES, PlaySim, RUNNERS, SHOTS, TRAITS, applyBall, bowl,
+  AI, BAT, DELIVERIES, DeliveryClock, shotInputOf, footworkTimeline, batFrame, FIELD_PRESETS, GEOMETRY as G, PROFILES, PlaySim, RUNNERS, SHOTS, TRAITS, applyBall, bowl,
   callDelivery, DEFAULT_VENUE, eligibleBowlers, executeDelivery, handsHeightFor, idealSwingStart, layoutField, mulberry32,
   outcomeFromPlay, oversString, passTime, playBall, positionAt, remember, resolveBall, solveAim, swingAngle, terminalTime,
   type AIDecision, type BatterMemory, type BatterProfile, type DeliveryCall, type Execution, type Fielder, type FielderTraits,
@@ -14,6 +14,9 @@ import { STANCE_HANDS_X, batterMotion, contactXFor, type Foot,
 } from '../sim';
 import { toThree } from './coords';
 import { BatView } from './actors';
+import { SkinnedBatter, SkinnedBowler, loadCharacters, type CharAssets } from './skinned';
+let assetsP: Promise<CharAssets> | null = null;
+const characterAssets = () => (assetsP ??= loadCharacters());
 import {
   BatterRig, InstancedRigs, type BowlerStyle, familyFor, handWorld, makeRig, placeRig, poseBowler, poseHands, poseKeeper, poseReady,
   poseRun, poseSignal, poseThrow, poseUmpire, type Rig,
@@ -21,9 +24,11 @@ import {
 import { play } from './audio';
 import type { Stage } from './stage';
 
-export type CameraId = 'batting' | 'broadcast' | 'bowling' | 'side';
+export type CameraId = 'batting' | 'broadcast' | 'bowling' | 'side' | 'close';
 export type Mode = 'bat' | 'bowl';
-export interface Settings { lineAssist: boolean; halfSpeed: boolean; camera: CameraId; autoRun: boolean; footAssist: boolean }
+export interface Settings { lineAssist: boolean; halfSpeed: boolean; camera: CameraId; autoRun: boolean; footAssist: boolean;
+  /** VIG-001: skinned characters (bowler and striker) or the classic figures */
+  characters?: 'skinned' | 'classic' }
 /** What a mode needs to play one innings of a shared match. */
 export interface ModeCtx { match: MatchState; seed: number; bowlingKit: Kit; battingKit: Kit }
 
@@ -100,6 +105,24 @@ abstract class BaseMode {
     this.bat = new BatView(scene);
     this.pitchMark = new THREE.Mesh(new THREE.RingGeometry(0.05, 0.09, 24), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.85 }));
     this.pitchMark.rotation.x = -Math.PI / 2; this.pitchMark.visible = false; scene.add(this.pitchMark);
+    // VIG-001: skinned bowler and batter (loaded once, cloned per mode); the classic figures remain the fallback
+    characterAssets().then(a => { this.skBowler = new SkinnedBowler(a, scene); this.skBatter = new SkinnedBatter(a, scene); })
+      .catch(e => console.warn('VIG-001 characters unavailable; classic figures', e));
+  }
+  protected skBowler: SkinnedBowler | null = null; protected skBatter: SkinnedBatter | null = null;
+  protected get skinned() { return (this.settings.characters ?? 'skinned') === 'skinned'; }
+  /** Draw the striker: the authoritative bat, and either the skinned batter (arms solved onto that bat) or the classic figure. */
+  protected drawStriker(t: number, th: number, aim: number, yLine: number, hz: number, hx: number, stride: number, follow: number,
+                        foot: 'front' | 'back', shot: ShotId | null, ts: number | null, tc: number | null, contactH: Vec3 | null) {
+    this.bat.update(th, aim, yLine, hz, hx);
+    const sk = this.skBatter;
+    if (sk && this.skinned) {
+      sk.update(t, shot, ts, tc, stride, batFrame(th, aim, yLine, hz, hx), [STANCE_HANDS_X, yLine, hz], contactH, foot);
+      this.batter.hideAll();
+    } else {
+      sk?.hide();
+      this.batter.update(yLine, th, aim, hz, stride, follow, foot, hx);
+    }
   }
 
   get inn() { return this.match.innings[this.innIdx]!; }
@@ -124,6 +147,7 @@ abstract class BaseMode {
   simTime(wall: number) { return this.clock ? this.clock.simTime(wall) : -9; }
   pause(wall: number) { this.clock?.pause(wall); }
   resume(wall: number) { this.clock?.resume(wall); }
+  contactT(): number | null { return this.res?.contact?.t ?? null; }
   hasContact(now: number) { const c = this.res?.contact; return !!c && !!this.res?.after && this.simTime(now) >= c.t; }
   ballPosition(): THREE.Vector3 { return this.ball.position; }
   get releaseAt() { return this.clock?.releaseWallTime ?? 0; }
@@ -288,7 +312,13 @@ abstract class BaseMode {
     const live = this.phase === 'runup' || this.phase === 'live' || this.phase === 'dead';
     const bIdx = this.field.findIndex(f => f.role === 'bowler'), kIdx = this.field.findIndex(f => f.role === 'keeper');
     // bowler: the action until the follow-through ends, then the play's bowler
-    if (live && this.clock && (t < 0.9 || !snap)) placeRig(this.bowler, poseBowler(this.bowler, style, Math.max(-style.runup, t), y0), [1, 0, 0]);
+    const skB = this.skBowler && this.skinned && style.family !== 'finger' && style.family !== 'wrist' && live && this.clock && (t < 0.9 || !snap) ? this.skBowler : null;
+    if (skB) {
+      const rel: Vec3 = this.traj?.samples[0]?.p ?? [0, y0, DELIVERIES[this.deliveryId]?.releaseHeight ?? 2.2];
+      skB.update(t, rel, style.arm, style.runup); this.bowler.root.visible = false;
+    } else { this.skBowler?.hide(); this.bowler.root.visible = true; }
+    if (skB) { /* skinned bowler drawn */ }
+    else if (live && this.clock && (t < 0.9 || !snap)) placeRig(this.bowler, poseBowler(this.bowler, style, Math.max(-style.runup, t), y0), [1, 0, 0]);
     else if (snap && bIdx >= 0) this.poseFielder(this.bowler, 'bowler', snap.fielders[bIdx]!.pos, snap.fielders[bIdx]!.speed, bIdx, snap.ball, t);
     else { placeRig(this.bowler, [-style.runup * style.speed * 0.8 - 1, y0 - 0.4, 0], [1, 0, 0]); poseReady(this.bowler, 0.1); }
     // keeper
@@ -304,7 +334,7 @@ abstract class BaseMode {
     });
     this.crowd.sync();
     // ball: in the hand until release; the play's ball once it has started; otherwise the delivery
-    if (this.phase === 'runup' || (this.phase === 'live' && t < 0)) { handWorld(this.bowler, style.arm, this.ball.position); this.ball.visible = true; }
+    if (this.phase === 'runup' || (this.phase === 'live' && t < 0)) { if (skB) skB.ballWorld(this.ball.position); else handWorld(this.bowler, style.arm, this.ball.position); this.ball.visible = true; }
     else if (snap && (this.phase === 'live' || this.phase === 'dead')) { toThree(snap.ball, this.ball.position); this.ball.visible = true; }
     else if (this.traj && t >= 0 && (this.phase === 'live' || this.phase === 'dead')) {
       const c = this.res?.contact, after = this.res?.after;
@@ -334,6 +364,7 @@ abstract class BaseMode {
     else { placeRig(this.nonStriker, nsP, [1, 0, 0]); poseReady(this.nonStriker, 0.2); }
     if (!striking && sr) {
       const p: Vec3 = [sr.x, 1.0, 0];
+      this.skBatter?.hide();
       this.batter.run(sr.x, 1.0, sr.state === 'set' ? (sr.x > 9 ? -1 : 1) : sr.dir, this.cycle('st', p), sr.state === 'set' ? 0 : sr.v);
       this.bat.group.visible = false;
     } else this.bat.group.visible = true;
@@ -484,8 +515,9 @@ export class BattingMode extends BaseMode {
     const mo = this.swing ? batterMotion({ ...this.swing, handsZ: this.handsZ }, t) : null;
     const hx = mo ? mo.bat.H[0] : STANCE_HANDS_X;
     const hz = mo ? mo.bat.H[2] : this.handsZ;
-    this.bat.update(th, aim, yLine, hz, hx);
-    this.batter.update(yLine, th, aim, hz, mo?.stride ?? 0, mo?.follow ?? 0, foot, hx);
+    const sw = this.swing, tc = this.res?.contact?.t ?? (sw ? sw.ts + SHOTS[sw.shot].T * 0.5 : null);
+    const cH = sw && tc !== null ? batterMotion({ ...sw, handsZ: this.handsZ }, tc).bat.H : null;
+    this.drawStriker(t, th, aim, yLine, hz, hx, mo?.stride ?? 0, mo?.follow ?? 0, foot, sw?.shot ?? null, sw?.ts ?? null, tc, cH);
   }
 
   debugIdeal(shot: ShotId): number | null {
@@ -638,8 +670,9 @@ export class BowlingMode extends BaseMode {
     // from the swing start the drawn bat is the authoritative bat (line, hands height, late steering, step)
     if (mo && si && t >= si.ts) { yLine = mo.bat.H[1]; handsZ = mo.bat.H[2]; }
     const hx = mo ? mo.bat.H[0] : STANCE_HANDS_X;
-    this.bat.update(th, aim, yLine, handsZ, hx);
-    this.batter.update(yLine, th, aim, handsZ, mo?.stride ?? 0, mo?.follow ?? 0, dc?.foot ?? 'front', hx);
+    const tc = si ? (this.res?.contact?.t ?? si.ts + SHOTS[si.shot].T * 0.5) : null;
+    const cH = si && tc !== null ? batterMotion(si, tc).bat.H : null;
+    this.drawStriker(t, th, aim, yLine, handsZ, hx, mo?.stride ?? 0, mo?.follow ?? 0, dc?.foot ?? 'front', si?.shot ?? null, si?.ts ?? null, tc, cH);
   }
 
   private drawBands(spin: boolean) {

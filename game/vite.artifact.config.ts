@@ -13,5 +13,5 @@ const importMap: Plugin = {
 export default defineConfig({
   base: './',
   plugins: [importMap],
-  build: { outDir: 'dist-artifact', sourcemap: false, rollupOptions: { external: ['three', /^three\/examples\/jsm\//], input: { main: 'index.html', vqp: 'vqp.html' } } },
+  build: { outDir: 'dist-artifact', sourcemap: false, rollupOptions: { external: ['three', /^three\/examples\/jsm\//], input: { main: 'index.html', vqp: 'vqp.html', perf: 'perf.html' } } },
 });

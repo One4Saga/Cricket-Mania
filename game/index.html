@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Cricket Mania — M4 build</title>
+<title>Cricket Mania — VIG-001 visual integration (experimental)</title>
 <link rel="icon" href="data:,">
 <style>
   :root { --ink:#f5f7f2; --mute:#c7d3cb; --acc:#ffd166; --panel:rgba(12,24,18,.78); }
@@ -102,7 +102,7 @@
 <div id="screens">
   <div class="card screen" id="s-menu">
     <h1>Cricket Mania</h1>
-    <p>M4 build — a complete limited-overs match against a computer side at an original oval.</p>
+    <p><b>VIG-001 visual integration prototype</b> — the M5 game with the new skinned bowler and equipped batter. Experimental: not the baseline build. Temporary limits are listed under Help.</p>
     <button class="go" id="mPlay" data-primary>Play a match</button>
     <div class="row"><button id="mSettings">Settings</button><button id="mHelp">Controls</button></div>
     <p class="note">Development build: placeholder figures (the new character work is reviewed separately in VQP-001). Physics values are provisional. All teams and players are fictional.</p>
@@ -166,11 +166,12 @@
     <h2>Settings</h2>
     <div class="settings">
       <strong>Camera</strong>
-      <label>View <select id="cam"><option value="batting">Behind the batter (bowling view when you bowl)</option><option value="broadcast">Bowler's-end broadcast</option><option value="bowling">Behind the bowler (batting view when you bat)</option><option value="side">Side-on, bowling crease</option></select></label>
+      <label>View <select id="cam"><option value="batting">Behind the batter (bowling view when you bowl)</option><option value="broadcast">Bowler's-end broadcast</option><option value="bowling">Behind the bowler (batting view when you bat)</option><option value="side">Side-on, bowling crease</option><option value="close">Close-up (bowler, then striker) — VIG-001</option></select></label>
       <strong>Graphics</strong>
       <label>Resolution <select id="res"><option value="1">Full</option><option value="0.75">75%</option><option value="0.5">50%</option></select></label>
       <label><input type="checkbox" id="shadows"> Shadows</label>
       <label><input type="checkbox" id="perfOn"> Performance readout</label>
+      <label><input type="checkbox" id="skinned"> New characters (VIG-001 skinned bowler and batter; off = classic figures)</label>
       <strong>Audio</strong>
       <label><input type="checkbox" id="sound"> Sound effects</label>
       <strong>Controls and assists</strong>
@@ -196,6 +197,8 @@
       <b>Any time</b><span></span>
       <span><kbd>P</kbd> / <kbd>Esc</kbd></span><span>pause</span><kbd>C</kbd><span>cycle camera</span>
     </div>
+    <h2>VIG-001: temporary visual limits</h2>
+    <ul id="vigLimits" style="text-align:left;font-size:13px;margin:0 0 12px 18px"></ul>
     <button class="go" id="helpBack" data-primary>Back</button>
   </div>
 </div>
