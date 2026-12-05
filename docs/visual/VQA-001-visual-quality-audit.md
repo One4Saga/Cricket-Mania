@@ -1,0 +1,19 @@
+# VQA-001 — Audit of current Cricket Mania visuals (game build at PR #13)
+
+Severity scale: Critical, High, Medium, Low. Computational cost is relative to the current game.
+
+| # | Sev. | Finding | Root cause | Gameplay impact | Correction | Computational implication |
+|---|---|---|---|---|---|---|
+| V1 | Critical | The cricketers aren't human: separate capsules with no hands, feet, neck or face, and gaps at the joints. | Procedural placeholder rig (`client/figure.ts`). Not a skinned mesh. | Nothing reads as cricket. Bowling cues can't be read. | A skinned, anatomically proportioned character (VQP-001: CC0 base mesh, 66-bone rig). | About 27k triangles for a hero character and 1 draw per material. Fielders need an LOD (decimated, about 5k triangles). |
+| V2 | Critical | The figure floats with no planted feet. The comparison view shows it hovering. | The pelvis height is set independently of leg length, and there's no foot contact model. | No sense of weight. | Foot positions come first and IK solves the legs, so planted feet never move. | Authoring-time only. |
+| V3 | High | Joint rotation conventions were inconsistent; M2 already needed a 40-site sign fix. | Angles hand-written per joint with no shared convention. | Wrong bends are easy to introduce. | Author from biomechanical descriptions (contacts, paths, phases) and bake to keyframes. Never hand-write joint angles. | None at runtime. |
+| V4 | High | The bowling action is a rigid windmill around a near-static torso, with no hip–shoulder separation, braced front leg or trunk flexion. | The procedural pose interpolates a few angles. | Weak cues for the batter. | VQP-001's action: counter-rotation, flexor front leg, side-bend, follow-through. | None at runtime (sampled clips). |
+| V5 | High | The batter's arms are two straight cylinders from shoulder to hands, with no elbows or grip, and the bat floats in front. | Simple IK placeholder. | Strokes aren't recognisable. | A skinned batter with a two-handed grip constraint on the bat, and shot-specific clips. | Small: IK per frame for two arms. |
+| V6 | High | No protective equipment: pads, gloves, helmet and keeper gloves are missing or primitive. | Not modelled. | The batter and keeper don't read as cricketers. | Equipment attached to the rig, scaled to Law-specified items (bat dimensions, ball size). | Some extra triangles; shared materials. |
+| V7 | Medium | Fielders' run cycles don't match their speed exactly, so feet slide visibly at some speeds. | Stride phase is derived from distance with fixed limb amplitude. | Looks robotic in motion. | Speed-matched locomotion clips with foot-locking IK. | IK only for nearby fielders; distant fielders use the plain clip (animation LOD). |
+| V8 | Medium | No transitions; poses switch instantly (throw, catch, run). | Pose functions are stateless. | Abrupt motion. | An animation state machine with cross-fades, plus motion warping onto authoritative event times. | Small. |
+| V9 | Medium | The stadium is a cylinder with flat textures and no crowd, depth or atmosphere. | M1 procedural stage. | Doesn't feel like a cricket ground. | Workstream V10: modelled stands, a crowd of instanced impostors, baked lighting, a sky. | Bake lighting; instanced crowd. |
+| V10 | Medium | The cameras are functional but not broadcast-like, and the default batting camera is low. | M1 choices. | Readability. | Add an elevated telephoto camera behind the umpire, as EA 07 used (VBR-002 R3). | None. |
+| V11 | Low | The ball is attached to a capsule "hand". | No hand model. | Release isn't believable up close. | A ball in the fingers, released at the authoritative release frame (VQP-001 does this). | None. |
+
+**What VQP-001 already demonstrates against these:** V1, V2, V3, V4 and V11 for one fast-bowling action; see the review page.
