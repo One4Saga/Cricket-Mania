@@ -16,6 +16,7 @@ from mathutils import Vector, Matrix, Euler, Quaternion
 
 ARGS = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:]
 BLEND = ARGS[ARGS.index('--blend') + 1]; OUT = ARGS[ARGS.index('--out') + 1]
+SHOT = ARGS[ARGS.index('--shot') + 1] if '--shot' in ARGS else 'defence'   # defence | drive
 FPS = 60
 bpy.ops.wm.open_mainfile(filepath=BLEND)
 scene = bpy.context.scene; scene.render.fps = FPS
@@ -92,6 +93,22 @@ BAT = [
     (1.60, V((-0.26, -0.59, 0.73)), V((-0.24, -0.37, -0.08)), V((0.05, -0.92, -0.30))),
     (2.00, V((-0.27, -0.50, 0.80)), V((-0.24, -0.22, -0.02)), V((-0.2, -0.95, -0.2))),
 ]
+if SHOT == 'drive':
+    # Straight drive (PROPOSAL; VBR-002 references to be extended): same stance, trigger and backlift; the bat comes
+    # down straight, passes vertical at contact beside the front pad with the face to the bowler, then extends toward
+    # the bowler and finishes high over the front shoulder. Weight goes into the front leg as in the defence.
+    BODY[4:] = [
+        (1.08, V((-0.05, -0.44, PELVIS_H - 0.22)), -84, -74, 20, 18),
+        (1.25, V((-0.05, -0.50, PELVIS_H - 0.18)), -82, -66, 16, 14),     # extension: chest opens a little
+        (1.50, V((-0.04, -0.52, PELVIS_H - 0.12)), -80, -60, 10, 8),      # finish: tall, balanced on the front leg
+        (2.00, V((-0.04, -0.50, PELVIS_H - 0.12)), -80, -60, 10, 8),
+    ]
+    BAT[4:] = [
+        (1.08, V((-0.25, -0.56, 0.80)), V((-0.23, -0.47, -0.05)), V((0.0, -1.0, 0.1))),     # contact: bat vertical, full face
+        (1.22, V((-0.20, -0.70, 0.96)), V((-0.15, -1.25, 0.32)), V((0.0, -0.6, 0.8))),     # extension through the line
+        (1.50, V((-0.12, -0.46, 1.52)), V((-0.04, -0.12, 2.30)), V((0.2, -0.95, 0.3))),    # high finish over the front shoulder
+        (2.00, V((-0.12, -0.46, 1.50)), V((-0.04, -0.13, 2.28)), V((0.2, -0.95, 0.3))),
+    ]
 GRIP_TOP, GRIP_BOTTOM = 0.035, -0.055        # top (left) and bottom (right) hand centres along the handle from H
 PALM_OFF = 0.045                             # wrist joint behind the handle (back of the bat) - PROPOSAL
 
@@ -224,7 +241,7 @@ worst = max(max(m['gripErrL'], m['gripErrR']) for m in measures)
 cf = int(1.08 * FPS)
 json.dump({'fps': FPS, 'start_t': 0.0, 'contacts': [], 'release_point': measures[cf]['hands'],   # viewer: the marker shows the hands at the contact pose
            'events': {'stance': 0, 'trigger': int(0.55 * FPS), 'backlift': int(0.80 * FPS), 'contact': cf, 'BR': cf},
-           'measures': measures, 'gripErrMax': worst, 'shot': 'forward defence'}, open(OUT.replace('.glb', '_markers.json'), 'w'))
+           'measures': measures, 'gripErrMax': worst, 'shot': {'defence': 'forward defence', 'drive': 'straight drive'}[SHOT]}, open(OUT.replace('.glb', '_markers.json'), 'w'))
 bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', export_animations=True, export_animation_mode='SCENE',
                           export_skins=True, export_yup=True, export_force_sampling=True, export_frame_range=False)
 print('BATTING', json.dumps({'frames': len(frames), 'gripErrMax_m': round(worst, 4), 'batShiftMax_m': round(max(SHIFT.values()), 3),
