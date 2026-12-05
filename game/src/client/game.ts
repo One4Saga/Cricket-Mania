@@ -174,7 +174,8 @@ abstract class BaseMode {
     this.playSim = new PlaySim({ delivery: this.traj!, contactT, after: r.after?.samples ?? null, fielders: this.field,
       names: { fielders: this.field.map((_, i) => this.fielderName(i)), striker: bn[inn.striker]!.name, nonStriker: bn[inn.nonStriker]!.name },
       runners: { striker: runnerOf(inn.striker), nonStriker: runnerOf(inn.nonStriker) }, venue: DEFAULT_VENUE,
-      runsToWin: this.runsToWin(), calls: this.playCalls(), seed: (this.match.events.length + 1) * 7919 + this.bowlerId });
+      runsToWin: this.runsToWin(), calls: this.playCalls(), seed: (this.match.events.length + 1) * 7919 + this.bowlerId,
+      catchDismisses: !this.call.noBall && !this.inn.freeHit });
     this.flags.events = 0;
   }
   protected fielderName(i: number) {

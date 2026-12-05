@@ -51,6 +51,17 @@ export interface PlayInput {
   calls: 'ai' | 'human' | 'assist';
   seed: number;
   outfield?: OutfieldProfile;
+  /** false on a no-ball or free hit: the striker cannot be caught, so a catch is only possession and play goes on
+   *  (Law 21.17; free-hit playing condition 21.18.2; Codex review on PR #17). Default true. */
+  catchDismisses?: boolean;
+}
+
+/** Throw to the end where a run-out is most likely: the largest margin (runner's time to ground minus the fielding
+ *  side's time to break the wicket; positive = the wicket can be broken first). Null when no runner is out of ground. */
+export function chooseRunOutEnd<E extends string>(cands: readonly { end: E; margin: number }[]): E | null {
+  let best: E | null = null, m = -Infinity;
+  for (const c of cands) if (c.margin > m) { m = c.margin; best = c.end; }
+  return best;
 }
 
 export interface PlayResult {
@@ -253,6 +264,12 @@ export class PlaySim {
       const who = this.inp.names.fielders[i]!;
       const isKeeper = this.inp.fielders[i]!.role === 'keeper';
       if (this.catchable) {
+        if (e < CAPTURE.catch && this.inp.catchDismisses === false) {     // no-ball / free hit: possession, not a dismissal
+          this.ev('catch', who, 'not out: no-ball or free hit');
+          this.catchable = false;
+          this.ball = { mode: 'held', holder: i, readyAt: t + tr.gather, pos: b }; this.lastHolder = i;
+          s.job = 'hold'; return;
+        }
         if (e < CAPTURE.catch) {
           this.ev('catch', who, isKeeper ? 'caught behind' : undefined);
           this.ball = { mode: 'dead', holder: i, readyAt: t, pos: b };
@@ -283,14 +300,14 @@ export class PlaySim {
     if (this.ball.mode === 'held' && t >= this.ball.readyAt) {
       const h = this.ball.holder, hp = this.fs[h]!.pos, tr = this.inp.fielders[h]!.traits;
       // Which end? The one where a batter is most at risk; otherwise return the ball to the keeper.
-      let end: End | null = null, worst = Infinity;
+      const cands: { end: End; margin: number }[] = [];
       for (const e of ['S', 'B'] as End[]) {
         const r = this.runnerFor(e);
         if (!r || this.inGround(r, e)) continue;
         const atStumps = this.receiverAt(e) >= 0 && this.receiverAt(e) !== h ? 0.0 : 0.15;
-        const margin = this.timeToGround(r, e) - (dist2(hp, STUMPS[e]) / tr.throwSpeed + RUN.breakTime + atStumps);
-        if (margin < worst) { worst = margin; end = e; }
+        cands.push({ end: e, margin: this.timeToGround(r, e) - (dist2(hp, STUMPS[e]) / tr.throwSpeed + RUN.breakTime + atStumps) });
       }
+      const end = chooseRunOutEnd(cands);
       const near = (['S', 'B'] as End[]).find(e => dist2(hp, STUMPS[e]) < 2.5);
       if (end === null) { this.ball.readyAt = t + 0.3; return; }   // nobody at risk: hold it (the ball settles — Law 20.1.1.1)
       if (near === end) {                                           // break the wicket with the ball in hand

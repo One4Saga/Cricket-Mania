@@ -2,6 +2,11 @@
 
 All notable changes to Cricket Mania are recorded here. Dates are UTC+2 (Gaborone).
 
+## 2026-12-05 — Play fixes from the Codex review of PR #17 (pre-existing since M3)
+- On a no-ball or free hit a catch no longer ends the play: it is possession, and running and run-outs continue (Law 21.17; free-hit playing condition 21.18.2). `PlayInput.catchDismisses`.
+- Run-out end choice: the fielder now throws to the end with the larger margin, the batter more likely to be run out. Previously it chose the safer end. `chooseRunOutEnd()`.
+- Regression tests fail on the old code and pass on the fix. 128 tests pass.
+
 ## 2026-12-01 — M5 slice 3 (CM-SIM-0.4): review 19 batting findings
 - BAT-009: the loft comes from the visible bat face. The hidden collision-normal tilt is removed; a shot's loft is the point in the arc where the blade meets the ball.
 - BAT-006: footwork is recorded with its decision time; the step cannot start before the decision plus 0.08 s (provisional).
