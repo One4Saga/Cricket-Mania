@@ -2,6 +2,11 @@
 
 All notable changes to Cricket Mania are recorded here. Dates are UTC+2 (Gaborone).
 
+## 2026-12-06 — Correctness: the rendered world was mirrored; right-armers bowled round the wicket
+- `coords.ts`: the sim's +y (a right-hander's off side) is the bowler's LEFT (Wikipedia, "Off side"). The mapping is now a rotation, not a mirror. Every scene since M1 had been drawn mirror-imaged.
+- Bowlers now release over the wicket (ICC App. A 9): right-armers on the off side. They had been bowling round the wicket.
+- Mouse line, bowling target and A/D keys go through `fromThree` and the camera projection; the classic bowler's trunk sign is fixed.
+
 ## 2026-12-06 — M5 slice 4 (CM-SIM-0.5): six-hitting mechanics, situational aggression, cheaper stage
 - Loft intent (Q/E for players; situational for the AI), hands driving through the line, and the set-back along the swing direction (angled lofts no longer edge). Recalibrated to SRC-065.
 - Computer batter: situational aggression and lofts into deep gaps. It now hits sixes through the same mechanics as players.

@@ -121,7 +121,7 @@ export const familyFor = (deliveryId: string): ActionFamily =>
 export function poseBowler(r: Rig, style: BowlerStyle, t: number, y0: number): Vec3 {
   rest(r);
   const spin = style.family === 'finger' || style.family === 'wrist';
-  const mir = style.arm === 'R' ? 1 : -1;                    // mirror for left-armers
+  const mir = style.arm === 'R' ? -1 : 1;                    // mirror for left-armers (sign fixed with the coords.ts world mapping, 2026-12-06)
   const B = style.arm, F = style.arm === 'R' ? 'L' : 'R';   // bowling arm, front (non-bowling) arm
   const stride = spin ? 0.18 : 0.26;                          // s: delivery stride
   const gather = spin ? 0.18 : 0.24;                          // s: bound before the stride

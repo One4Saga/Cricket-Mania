@@ -12,7 +12,7 @@ import { STANCE_HANDS_X, batterMotion, contactXFor, type Foot,
   type AIDecision, type BatterMemory, type BatterProfile, type DeliveryCall, type Execution, type Fielder, type FielderTraits,
   type Kit, type MatchState, type PlayEvent, type ReleaseAim, type Resolution, type Rng, type RunnerTraits, type ShotId, type Trajectory, type Vec3,
 } from '../sim';
-import { toThree } from './coords';
+import { fromThree, toThree } from './coords';
 import { BatView } from './actors';
 import { SkinnedBatter, SkinnedBowler, loadCharacters, type CharAssets } from './skinned';
 let assetsP: Promise<CharAssets> | null = null;
@@ -48,7 +48,10 @@ export const ATTACK: Record<number, { style: BowlerStyle; repertoire: string[]; 
   6:  { style: { arm: 'R', family: 'pace', runup: 1.3, speed: 5.6 }, repertoire: ['pace', 'outswinger', 'slower'], label: 'right-arm medium' },
 };
 const KEEPER = 4;   // the wicketkeeper's index in both XIs
-const releaseY = (arm: 'R' | 'L') => (arm === 'R' ? -0.22 : 0.22);   // over the wicket (+y = off side for a RH batter)
+// Over the wicket (ICC playing conditions, Appendix A 9: the wicket is on the same side as the bowling arm), so a
+// right-armer releases on the OFF side of a right-hander (+y), a left-armer on the leg side. Until 2026-12-06 the signs
+// were swapped: every bowler was in fact bowling round the wicket.
+const releaseY = (arm: 'R' | 'L') => (arm === 'R' ? 0.22 : -0.22);
 const lengthName = (L: number, spin: boolean) => L < 0 ? 'full toss' : L < 1.0 ? 'yorker' : L < (spin ? 2.5 : 3.5) ? 'full' : L < (spin ? 5.5 : 7.5) ? 'good length' : 'short';
 const PRESETS = Object.keys(FIELD_PRESETS);
 /** Fielding traits by player: keeper, bowlers, and a deterministic mix of athletes and regulars (public information). */
@@ -475,7 +478,7 @@ export class BattingMode extends BaseMode {
     if (this.swing || this.assist) return;
     const plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), -contactXFor(this.foot()));
     const hit = ray.intersectPlane(plane, this.tmp);
-    if (hit) this.yLine = Math.max(-0.8, Math.min(0.8, -hit.x));
+    if (hit) this.yLine = Math.max(-0.8, Math.min(0.8, fromThree(hit)[1]));
   }
   nudgeAim(dir: -1 | 1) { if (!this.swing) this.aimDeg = Math.max(-75, Math.min(75, this.aimDeg + 15 * dir)); }
   cycleField() {}
@@ -575,7 +578,7 @@ export class BowlingMode extends BaseMode {
     if (this.phase !== 'aim' && this.phase !== 'dead') return;
     const hit = ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), this.tmp);
     if (!hit) return;
-    const x = hit.z, y = -hit.x;   // three -> sim (coords.ts)
+    const [x, y] = fromThree(hit);   // three -> sim (coords.ts)
     this.target = { length: Math.max(-0.8, Math.min(12, G.batterStumpsX - x)), line: Math.max(-0.9, Math.min(0.9, y)) };
   }
   nudgeAim(dir: -1 | 1) { this.target.line = Math.max(-0.9, Math.min(0.9, this.target.line - 0.05 * dir)); }
