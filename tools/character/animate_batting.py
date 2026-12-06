@@ -24,6 +24,8 @@ arm = bpy.data.objects['Cricketer']; pb = arm.pose.bones; bat = bpy.data.objects
 REST = {b.name: (b.head_local.copy(), b.tail_local.copy()) for b in arm.data.bones}
 PELVIS_H = REST['root'][0].z; ANKLE_H = REST['foot.L'][0].z
 
+def world(b): return arm.matrix_world @ pb[b].head
+def tail(b): return arm.matrix_world @ pb[b].tail
 def lerp(a, b, u): return a + (b - a) * u
 def smooth(u): u = max(0.0, min(1.0, u)); return u * u * (3 - 2 * u)
 def keyed(track, t):
@@ -130,7 +132,68 @@ if SHOT == 'backdef':
         (2.00, V((-0.27, 0.11, 1.00)), V((-0.24, 0.28, 0.16)), V((-0.1, -0.95, -0.3))),
     ]
 GRIP_TOP, GRIP_BOTTOM = 0.035, -0.055        # top (left) and bottom (right) hand centres along the handle from H
-PALM_OFF = 0.045                             # wrist joint behind the handle (back of the bat) - PROPOSAL
+# Grip (SRC-071, SRC-072): hands close together near the top of the handle, fingers and thumbs wrapped round it, the
+# thumb-forefinger V's of both hands in line between the splice and the outside edge; the back of the top hand faces
+# extra cover. So the hands hold the handle from opposite sides: top hand from the face side, its back turned toward
+# the outside edge; bottom hand from the back, palm toward the face. Up to r3 both wrists sat behind the handle and
+# only the wrist-to-knuckle direction was set, so the roll of the hand (which way the fingers close) was free.
+GRIP_V_DEG = 45.0                            # hand back turned from the face normal toward the outside edge - PROPOSAL
+# handle across the palm, index knuckle toward the heel of the hand - PROPOSAL (chosen by the wrist-bend sweep, VIG-001 r4)
+GRIP_DIAG_DEG = {'L': 30.0, 'R': 15.0}
+ELBOW_GRIP_W = 0.7                           # elbow placement: forearm into the hand vs authored hint
+FINGER_CURL = {'thumb': 30.0, 'finger': 62.0}   # per joint; the base joint gets 80 % (unchanged from r1-r3)
+
+def curl_fingers():
+    for side in ('L', 'R'):
+        for fi in range(1, 6):
+            for k in range(1, 4):
+                b = pb[f'finger{fi}-{k}.{side}']; b.rotation_mode = 'XYZ'
+                b.rotation_euler = Euler((math.radians(FINGER_CURL['finger' if fi > 1 else 'thumb'] * (1.0 if k > 1 else 0.8)), 0, 0))
+
+def hand_frame(side):
+    """The hand's own frame from its joints: u wrist -> middle knuckle, v index knuckle -> little knuckle, n toward the
+    palm (the side the fingers curl to). Returns (3x3 matrix with columns u v n, handedness sign)."""
+    w, k3 = world(f'wrist.{side}'), world(f'finger3-1.{side}')
+    u = (k3 - w).normalized(); v = world(f'finger5-1.{side}') - world(f'finger2-1.{side}'); v = (v - u * v.dot(u)).normalized()
+    n = u.cross(v); sg = 1.0 if (tail(f'finger3-3.{side}') - k3).dot(n) > 0 else -1.0
+    return Matrix((u, v, n * sg)).transposed(), sg
+
+def circumcentre(a, b, c):
+    ab, ac = b - a, c - a; nrm = ab.cross(ac)
+    return a + (nrm.cross(ab) * ac.length_squared + ac.cross(nrm) * ab.length_squared) / (2 * nrm.length_squared)
+
+# Where the handle runs through each hand: the centre of the middle finger's curl (knuckle, middle joint, tip),
+# fixed in the hand's frame. Measured once from the rig with the fingers curled.
+# (IK muted: with its targets still at the origin the chain would stretch and scale the hand.)
+_ik = [c for b in pb for c in b.constraints if c.type == 'IK']
+for c in _ik: c.mute = True
+scene.frame_set(0); curl_fingers(); bpy.context.view_layer.update()
+GRIP_O = {}
+for _s in ('L', 'R'):
+    _F, _sg = hand_frame(_s)
+    _c = circumcentre(world(f'finger3-1.{_s}'), world(f'finger3-2.{_s}'), tail(f'finger3-3.{_s}'))
+    GRIP_O[_s] = (_F.transposed() @ (_c - world(f'wrist.{_s}')), _sg)
+for c in _ik: c.mute = False
+print('GRIP_O', {k: ([round(x, 3) for x in o], sg) for k, (o, sg) in GRIP_O.items()})
+
+def grip_target(H, R, side, along):
+    """Desired hand frame and wrist position for one hand on the bat (H hands point, R bat rotation: z up the handle,
+    -y the face normal, x = y cross z)."""
+    xb, yb, zb = R.col[0], R.col[1], R.col[2]
+    out_edge = -xb                                                   # the off-side (outside) edge for a right-hander
+    a = math.radians(GRIP_V_DEG)
+    back = (-yb * math.cos(a) + out_edge * math.sin(a)).normalized()     # top hand: its back toward face / outside edge
+    if side == 'R': back = -back                                     # bottom hand: from the other side of the handle
+    o, sg = GRIP_O[side]
+    v_w, n_w = -zb, -back                                            # index knuckle uppermost; palm toward the handle
+    u_w = v_w.cross(n_w) * sg
+    # the handle crosses the palm diagonally (index knuckle to the heel of the hand), not square to the hand's long axis
+    b_ = math.radians(GRIP_DIAG_DEG[side])
+    Rd = Matrix.Rotation(b_, 3, n_w); u_w, v_w = Rd @ u_w, Rd @ v_w
+    F = Matrix((u_w, v_w, n_w)).transposed()
+    return F, (H + zb * along) - F @ o
+
+def grip_targets(H, R): return {s: grip_target(H, R, s, a) for s, a in (('L', GRIP_TOP), ('R', GRIP_BOTTOM))}
 
 def _key_rot(H, T, F):
     z = (H - T).normalized(); y = -(F - z * F.dot(z)).normalized(); x = y.cross(z)
@@ -146,7 +209,8 @@ def bat_frame(t):
     return BAT_KEYS[-1][1].copy(), BAT_KEYS[-1][2].to_matrix()
 
 frames = list(range(0, int(T_END * FPS) + 1))
-REACH = (REST['upperarm01.R'][0] - REST['lowerarm01.R'][0]).length + (REST['lowerarm01.R'][0] - REST['wrist.R'][0]).length
+UPPER = (REST['upperarm01.R'][0] - REST['lowerarm01.R'][0]).length; FORE = (REST['lowerarm01.R'][0] - REST['wrist.R'][0]).length
+REACH = UPPER + FORE
 SHIFT = {}; BODYADJ = {}; ADJV = {}
 REACH_OK = 0.93                       # hands placed within 93% of full arm length: elbows keep a natural bend
 for f in frames:
@@ -169,7 +233,7 @@ for f in frames:
     # its place on the handle with a natural elbow bend, the BODY moves toward the bat (pelvis, carrying the trunk and
     # shoulders; the planted feet stay put through the leg IK). The body correction is measured and reported, and large
     # corrections are folded back into the authored body poses.
-    zb0, yb0 = R.col[2], R.col[1]; H0 = H.copy(); pel = pelvis0.copy()
+    zb0, yb0 = R.col[2], R.col[1]; H0 = H.copy(); pel = pelvis0.copy(); GT = grip_targets(H, R)
     for _ in range(8):
         pose_body(pel, *bodyargs)
         for side_ in ('L', 'R'): pb[f'clavicle.{side_}'].rotation_mode = 'QUATERNION'; pb[f'clavicle.{side_}'].rotation_quaternion = (1, 0, 0, 0)
@@ -177,7 +241,7 @@ for f in frames:
         # shoulder girdle first: the clavicle protracts toward the handle (up to 18 deg) before the trunk has to move
         for side_, along_ in (('L', GRIP_TOP), ('R', GRIP_BOTTOM)):
             C = arm.matrix_world @ pb[f'clavicle.{side_}'].head; S = arm.matrix_world @ pb[f'upperarm01.{side_}'].head
-            p_ = H + zb0 * along_ + yb0 * PALM_OFF; deficit = (p_ - S).length - REACH * REACH_OK
+            p_ = GT[side_][1]; deficit = (p_ - S).length - REACH * REACH_OK
             if deficit <= 0: continue
             cs, ct = (S - C), (p_ - C); ax = cs.cross(ct)
             if ax.length < 1e-6: continue
@@ -189,7 +253,7 @@ for f in frames:
         worst_ = None
         for side_, along_ in (('L', GRIP_TOP), ('R', GRIP_BOTTOM)):
             S = arm.matrix_world @ pb[f'upperarm01.{side_}'].head
-            p_ = H + zb0 * along_ + yb0 * PALM_OFF; d_ = (p_ - S).length
+            p_ = GT[side_][1]; d_ = (p_ - S).length
             if d_ > REACH * REACH_OK and (worst_ is None or d_ - REACH * REACH_OK > worst_[0]): worst_ = (d_ - REACH * REACH_OK, (p_ - S).normalized())
         if worst_ is None: break
         pel = pel + worst_[1] * worst_[0]
@@ -199,29 +263,32 @@ for f in frames:
     zb, yb = R.col[2], R.col[1]
     for side, along in (('L', GRIP_TOP), ('R', GRIP_BOTTOM)):
         tgt, pole = IK[('arm', side)]
-        tgt.location = H + zb * along + yb * PALM_OFF
-        # top-hand elbow up and toward the bowler (high front elbow); bottom elbow down and behind
-        pole.location = H + (V((0.1, -0.5, 0.6)) if side == 'L' else V((0.5, -0.3, -0.4)))
+        tgt.location = GT[side][1]
+        # Elbow: of all the elbow positions that reach the wrist (a circle), take the one where the forearm points
+        # most nearly along the hand (so the wrist is not bent beyond its range), blended with the authored hint
+        # (top elbow up and toward the bowler - high front elbow; bottom elbow down and behind).
+        hint = H + (V((0.1, -0.5, 0.6)) if side == 'L' else V((0.5, -0.3, -0.4)))
+        Sh = world(f'upperarm01.{side}'); Wt = GT[side][1]; uw = GT[side][0].col[0]
+        dv = Wt - Sh; dl = dv.length; wd = dv / max(dl, 1e-6)
+        aa = (UPPER * UPPER - FORE * FORE + dl * dl) / (2 * dl); cc = Sh + wd * aa; rr = math.sqrt(max(0.0, UPPER * UPPER - aa * aa))
+        def on_circle(pt):
+            q = pt - cc; q -= wd * q.dot(wd); return q.normalized() if q.length > 1e-6 else None
+        g_ = on_circle(Wt - uw * FORE); h_ = on_circle(hint)
+        dirn = (g_ * ELBOW_GRIP_W + h_ * (1 - ELBOW_GRIP_W)) if g_ and h_ else (g_ or h_)
+        pole.location = cc + dirn.normalized() * (rr + 0.4) if dirn and dirn.length > 1e-6 else hint
     look.location = V((0.0, -20.0, 1.0))
-    # Wrap the hands round the handle: after the arm IK, turn each wrist so the knuckles point through the handle
-    # (wrist -> handle axis), then the curled fingers close round it.
+    # Close the hands round the handle: fingers curled, then each wrist turned so the hand's own frame matches the grip
+    # frame (knuckle line down the handle, palm toward it, from the correct side).
+    curl_fingers()
     for side in ('L', 'R'):
         pb[f'wrist.{side}'].rotation_mode = 'QUATERNION'; pb[f'wrist.{side}'].rotation_quaternion = (1, 0, 0, 0)
     bpy.context.view_layer.update()
-    for side, along in (('L', GRIP_TOP), ('R', GRIP_BOTTOM)):
-        w = arm.matrix_world @ pb[f'wrist.{side}'].head
-        k = arm.matrix_world @ pb[f'finger3-1.{side}'].head
-        axis_pt = H + zb * along
-        to_axis = axis_pt - w; to_axis -= zb * to_axis.dot(zb)                    # perpendicular to the handle
-        want = (to_axis.normalized() * 0.7 + (-zb if side == 'L' else -zb) * 0.3).normalized()   # knuckles slightly down the handle
-        D = (k - w).normalized().rotation_difference(want).to_matrix()
+    for side in ('L', 'R'):
+        Fc, _ = hand_frame(side)
+        D = GT[side][0] @ Fc.transposed()
         M = pb[f'wrist.{side}'].matrix.to_3x3().normalized()
         pb[f'wrist.{side}'].rotation_quaternion = (M.inverted() @ D @ M).to_quaternion()
-    for side in ('L', 'R'):
-        for fi in range(1, 6):
-            for k in range(1, 4):
-                b = pb[f'finger{fi}-{k}.{side}']; b.rotation_mode = 'XYZ'
-                b.rotation_euler = Euler((math.radians((62 if fi > 1 else 30) * (1.0 if k > 1 else 0.8)), 0, 0))
+        bpy.context.view_layer.update()
     bpy.context.view_layer.update()
     for o in [e for e in scene.objects if e.type == 'EMPTY']:
         o.keyframe_insert('location', frame=f); o.keyframe_insert('rotation_euler', frame=f)
@@ -241,20 +308,24 @@ bpy.ops.object.mode_set(mode='OBJECT')
 for o in [o for o in scene.objects if o.type == 'EMPTY']: bpy.data.objects.remove(o)
 
 # ------------------------------------------------------------------ measurements: grip quality and key positions
-def world(b): return arm.matrix_world @ pb[b].head
-def tail(b): return arm.matrix_world @ pb[b].tail
 def elbow_deg(side):
     a = tail(f'upperarm02.{side}') - world(f'upperarm01.{side}'); b = tail(f'lowerarm02.{side}') - world(f'lowerarm01.{side}')
     return round(180 - math.degrees(a.angle(b)), 1)          # 180 = straight arm
-measures = []
+measures = []; AXIS = {'L': 0.0, 'R': 0.0}; BEND = {'L': 0.0, 'R': 0.0}
 for f in frames:
     scene.frame_set(f)
     H, R = bat.location.copy(), bat.rotation_quaternion.to_matrix()
     zb, yb = R.col[2], R.col[1]
-    err = {s: (world(f'wrist.{s}') - (H + zb * a + yb * PALM_OFF)).length for s, a in (('L', GRIP_TOP), ('R', GRIP_BOTTOM))}
+    GTm = grip_targets(H, R); BF = {}
+    err = {s: (world(f'wrist.{s}') - GTm[s][1]).length for s in ('L', 'R')}
+    for s_, a_ in (('L', GRIP_TOP), ('R', GRIP_BOTTOM)):
+        c_ = circumcentre(world(f'finger3-1.{s_}'), world(f'finger3-2.{s_}'), tail(f'finger3-3.{s_}')) - (H + zb * a_)
+        AXIS[s_] = max(AXIS[s_], (c_ - zb * c_.dot(zb)).length)     # handle axis off the finger-curl centre (m)
+        fa = (world(f'wrist.{s_}') - world(f'lowerarm02.{s_}')).normalized(); hu = (world(f'finger3-1.{s_}') - world(f'wrist.{s_}')).normalized()
+        BF[s_] = round(math.degrees(fa.angle(hu)), 1); BEND[s_] = max(BEND[s_], BF[s_])   # wrist bend (forearm vs hand)
     toe = H - zb * 0.86
     measures.append({'f': f, 'batShift': round(SHIFT.get(f, 0.0), 3), 'gripErrL': round(err['L'], 4), 'gripErrR': round(err['R'], 4), 'hands': list(H), 'toe': list(toe),
-                     'bodyAdj': round(BODYADJ.get(f, 0.0), 3), 'elbowL': elbow_deg('L'), 'elbowR': elbow_deg('R'),
+                     'bodyAdj': round(BODYADJ.get(f, 0.0), 3), 'wristBendL': BF['L'], 'wristBendR': BF['R'], 'elbowL': elbow_deg('L'), 'elbowR': elbow_deg('R'),
                      'headOverFrontFoot_m': round(world('head').y - world('foot.L').y, 3),
                      'weightFront': round((world('foot.R').y - world('root').y) / max(1e-6, world('foot.R').y - world('foot.L').y), 2),
                      'head': list(world('head')), 'footL': list(world('foot.L')), 'footR': list(world('foot.R')), 'pelvis': list(world('root'))})
@@ -262,10 +333,10 @@ worst = max(max(m['gripErrL'], m['gripErrR']) for m in measures)
 cf = int(1.08 * FPS)
 json.dump({'fps': FPS, 'start_t': 0.0, 'contacts': [], 'release_point': measures[cf]['hands'],   # viewer: the marker shows the hands at the contact pose
            'events': {'stance': 0, 'trigger': int(0.55 * FPS), 'backlift': int(0.80 * FPS), 'contact': cf, 'BR': cf},
-           'measures': measures, 'gripErrMax': worst, 'shot': {'defence': 'forward defence', 'drive': 'straight drive', 'backdef': 'back-foot defence'}[SHOT]}, open(OUT.replace('.glb', '_markers.json'), 'w'))
+           'measures': measures, 'gripErrMax': worst, 'gripAxisMax_m': {k: round(v, 4) for k, v in AXIS.items()}, 'wristBendMax_deg': {k: round(v, 1) for k, v in BEND.items()}, 'shot': {'defence': 'forward defence', 'drive': 'straight drive', 'backdef': 'back-foot defence'}[SHOT]}, open(OUT.replace('.glb', '_markers.json'), 'w'))
 bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', export_animations=True, export_animation_mode='SCENE',
                           export_skins=True, export_yup=True, export_force_sampling=True, export_frame_range=False)
-print('BATTING', json.dumps({'frames': len(frames), 'gripErrMax_m': round(worst, 4), 'batShiftMax_m': round(max(SHIFT.values()), 3),
+print('BATTING', json.dumps({'frames': len(frames), 'gripErrMax_m': round(worst, 4), 'gripAxis_m': {k: round(v, 4) for k, v in AXIS.items()}, 'wristBend_deg': {k: round(v, 1) for k, v in BEND.items()}, 'batShiftMax_m': round(max(SHIFT.values()), 3),
                              'bodyAdjMax_m': round(max(BODYADJ.values()), 3)}))
 for f in range(0, len(frames), 12):
     m = measures[f]; print('ADJV', f, [round(v, 3) for v in ADJV[f]]); print('POSE', f, {k: m[k] for k in ('bodyAdj', 'elbowL', 'elbowR', 'headOverFrontFoot_m', 'weightFront', 'gripErrL', 'gripErrR')})
