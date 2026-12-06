@@ -30,12 +30,20 @@ export const contactXFor = (foot: Foot | undefined): number => BAT.contactX[foot
 
 export type ShotId = 'drive' | 'loft' | 'defend';
 /** loftDeg: blade angle past vertical at the planned contact (sets where in the arc the ball is met; see handsXAt). */
-export interface ShotFamily { label: string; th0: number; th1: number; T: number; loftDeg: number; softHands?: { mEffMax: number; e: number } }
+export interface ShotFamily {
+  label: string; th0: number; th1: number; T: number; loftDeg: number; softHands?: { mEffMax: number; e: number };
+  /** Range a player/AI may choose for loft intent (deg past vertical at contact). Absent = fixed at loftDeg. */
+  loftRange?: [number, number];
+  /** Hands travel toward the bowler through the stroke: total distance (m) over the swing, centred on contact.
+   *  PROVISIONAL / HYPOTHESIS (no hand-speed source yet; RES-003 §3.2). */
+  handDrive?: number;
+}
 export const SHOTS: Record<ShotId, ShotFamily> = {
-  drive:  { label: 'Drive', th0: -100, th1: 75, T: 0.20, loftDeg: 0 },
-  // T calibrated (M5) so the bat tip reaches ~28 m/s at contact: skilled male power hitting, max tip speed 28.4 ± 2.5 m/s
-  // (SRC-065). Was 0.19 s (~23 m/s), about 20% slow, which is why well-timed lofts could not clear the rope.
-  loft:   { label: 'Lofted drive', th0: -110, th1: 85, T: 0.154, loftDeg: 24 },
+  drive:  { label: 'Drive', th0: -100, th1: 75, T: 0.20, loftDeg: 0, loftRange: [-4, 14], handDrive: 0.25 },
+  // Calibration (M5 slice 4, with the hands driving through the line): T 0.18 s + 0.40 m drive gives bat-tip speed
+  // ~26.5 m/s at contact and ~34.5 m/s exit off a 22 m/s ball - both within 1 SD of SRC-065 (tip 28.4 ± 2.5 m/s;
+  // launch 33.5 ± 2.6 m/s off ~25 m/s). The drive distance itself is PROVISIONAL (no hand-speed source).
+  loft:   { label: 'Lofted drive', th0: -110, th1: 85, T: 0.18, loftDeg: 24, loftRange: [14, 34], handDrive: 0.40 },
   defend: { label: 'Defend', th0: -35, th1: 8, T: 0.32, loftDeg: -6, softHands: { mEffMax: 0.9, e: 0.25 } },
 };
 
@@ -43,6 +51,8 @@ export interface ShotInput {
   shot: ShotId; aimDeg: number; yLine: number; ts: number; handsZ: number; foot?: Foot;
   /** BAT-006: sim time the footwork was decided; the step cannot begin before decidedAt + FOOTWORK.initiate. */
   decidedAt?: number;
+  /** Loft intent (deg past vertical at the planned contact), within the family's loftRange (RES-003 §3.1). */
+  loftDeg?: number;
   /** BAT-007: a late correction of the bat's line and hands height, seen at `t`; it moves the bat only after t. */
   steer?: { t: number; yLine: number; handsZ: number };
 }
@@ -114,16 +124,35 @@ export function handsXAt(input: ShotInput, t: number): number {
   // BAT-009: a shot's loft is where in the arc the blade meets the ball, not a hidden tilt of the collision normal.
   // The swing pivots at the hands, so meeting the ball after the bottom of the arc (hands behind the ball) leaves the
   // face angled up (lofted drive); before it (hands ahead) the face is angled down (defence: handle ahead of blade).
-  const phase = BAT.sweet * Math.sin(SHOTS[input.shot].loftDeg * RAD);
+  // The set-back (and the hands' drive through the line) is along the swing's own direction, so an angled stroke still
+  // brings the sweet spot onto the ball's line (an x-only set-back put angled lofts 7.6 cm off centre - edged).
+  const phase = phaseAt(input, t) * Math.cos(input.aimDeg * BAT.aimGain * RAD);
   if (input.foot === undefined) return BAT.handsX + phase;
   const u = strideAt(input, t), e = u * u * (3 - 2 * u);
   return STANCE_HANDS_X + (contactXFor(input.foot) - STANCE_HANDS_X) * e + phase;
 }
+/** Hands set back from the contact point along the swing direction: loft geometry plus the drive through the line. */
+const phaseAt = (input: ShotInput, t: number) => BAT.sweet * Math.sin(loftOf(input) * RAD) + handDriveAt(input, t);
+/** The hands' lateral line at t: the planned/steered line, offset by the set-back along an angled swing. */
+export const handsYAt = (input: ShotInput, t: number) => lineAt(input, t) - phaseAt(input, t) * Math.sin(input.aimDeg * BAT.aimGain * RAD);
 export const frameAt = (input: ShotInput, t: number): BatFrame =>
-  batFrame(swingAngle(input.shot, input.ts, t), input.aimDeg, lineAt(input, t), handsZAt(input, t), handsXAt(input, t));
+  batFrame(swingAngle(input.shot, input.ts, t), input.aimDeg, handsYAt(input, t), handsZAt(input, t), handsXAt(input, t));
 /** handsZ is the height at which a vertical blade's sweet spot meets the ball; a shot met at loftDeg past vertical
  *  carries the hands lower by sweet·(1 − cos loft) so the sweet spot is at the same point at that angle (BAT-009). */
-export const handsZAt = (input: ShotInput, t: number): number => rawHandsZAt(input, t) - BAT.sweet * (1 - Math.cos(SHOTS[input.shot].loftDeg * RAD));
+export const handsZAt = (input: ShotInput, t: number): number => rawHandsZAt(input, t) - BAT.sweet * (1 - Math.cos(loftOf(input) * RAD));
+/** The loft this stroke is played with: the intent, clamped to what the family allows. */
+export function loftOf(input: ShotInput): number {
+  const f = SHOTS[input.shot];
+  if (input.loftDeg === undefined || !f.loftRange) return f.loftDeg;
+  return Math.max(f.loftRange[0], Math.min(f.loftRange[1], input.loftDeg));
+}
+/** Hands travelling through the line (x offset, m; negative = toward the bowler), zero at mid-swing (the planned
+ *  contact), so the contact geometry is unchanged and the hands add their own speed at the ball. */
+export function handDriveAt(input: ShotInput, t: number): number {
+  const f = SHOTS[input.shot]; if (!f.handDrive) return 0;
+  const u = Math.max(0, Math.min(1, (t - input.ts) / f.T));
+  return -f.handDrive * (u * u * (3 - 2 * u) - 0.5);
+}
 
 export interface Contact { t: number; c: Vec3; f: BatFrame; s: number; w: number; vBall: Vec3 }
 
@@ -186,7 +215,7 @@ export function idealSwingStart(samples: readonly Sample[], input: Omit<ShotInpu
     // ideal = sweet spot, middle of the blade, and met at the shot's planned point in the arc (BAT-009)
     const faceDeg = Math.atan2(c.f.n0[2], Math.hypot(c.f.n0[0], c.f.n0[1])) / RAD;
     const q = Math.abs(c.s - BAT.sweet) + 2 * Math.max(0, Math.abs(c.w) - (BAT.halfWidth - 0.012))
-      + 0.3 * Math.abs(faceDeg - SHOTS[input.shot].loftDeg) * RAD;
+      + 0.3 * Math.abs(faceDeg - loftOf({ ...input, ts })) * RAD;
     if (!best || q < best.q) best = { ts, q };
   }
   return best ? best.ts : null;

@@ -87,7 +87,8 @@ describe('fielding play (M3)', () => {
     expect(held).toBeGreaterThan(10);
   });
   const findFour = () => {
-    for (const sh of ['drive', 'loft'] as const) for (const L of [2.5, 3, 4]) for (const a of [0, 20, 40, -20, -40]) { const x = shot(L, 0.05, sh, a); if (x.r.kind === 'four') return x; }
+    // angled first: a straight drive goes at the bowler, who stays in the 'empty' field below
+    for (const sh of ['drive', 'loft'] as const) for (const L of [2.5, 3, 4]) for (const a of [20, 40, -20, -40, 0]) { const x = shot(L, 0.05, sh, a); if (x.r.kind === 'four') return x; }
     throw new Error('no four found');
   };
   it('a ball along the ground through an empty region reaches the boundary for four', () => {

@@ -356,8 +356,13 @@ abstract class BaseMode {
 }
 
 /** You bat; the computer bowls and fields. */
+/** Loft intent for the lofted drive (deg past vertical at contact; RES-003 §3.1): Q lower, E higher. */
+export const LOFT_LEVELS = [{ label: 'low', deg: 18 }, { label: 'medium', deg: 26 }, { label: 'high', deg: 32 }] as const;
 export class BattingMode extends BaseMode {
-  private swing: { shot: ShotId; ts: number; aimDeg: number; yLine: number; foot: Foot; decidedAt: number } | null = null;
+  private swing: { shot: ShotId; ts: number; aimDeg: number; yLine: number; foot: Foot; decidedAt: number; loftDeg?: number } | null = null;
+  loftLevel = 1;
+  /** Q / E: how high the lofted drive is aimed (decided before the ball; timing then varies it around this). */
+  setLoft(delta: -1 | 1) { this.loftLevel = Math.max(0, Math.min(LOFT_LEVELS.length - 1, this.loftLevel + delta)); this.refreshHud(); }
   /** Footwork chosen this ball (W forward, S back); null = not chosen (assist decides, or front foot without assist). */
   private footChoice: Foot | null = null;
   private footAt: number | null = null;
@@ -421,7 +426,8 @@ export class BattingMode extends BaseMode {
     const foot = this.foot();
     this.handsZ = handsHeightFor(this.traj.samples, foot);
     if (this.assist) this.yLine = this.trueLine(foot);
-    this.swing = { shot, ts, aimDeg: this.aimDeg, yLine: this.yLine, foot, decidedAt: this.footDecidedAt(ts) };
+    this.swing = { shot, ts, aimDeg: this.aimDeg, yLine: this.yLine, foot, decidedAt: this.footDecidedAt(ts),
+      ...(shot === 'loft' ? { loftDeg: LOFT_LEVELS[this.loftLevel]!.deg } : {}) };
     this.res = resolveBall(this.traj, { ...this.swing, handsZ: this.handsZ });
     this.call = callDelivery(this.traj, false, !!this.res.after);
   }
@@ -469,7 +475,8 @@ export class BattingMode extends BaseMode {
     this.hud.deliveries = []; this.hud.meter = null;
     this.hud.prompt = this.phase === 'innings-over' ? ''
       : this.phase === 'live' && this.playSim && !this.playSim.done ? (this.settings.autoRun ? 'R run · X stop (otherwise your partner calls)' : 'R run / another · X stop')
-      : this.phase === 'runup' || this.phase === 'live' ? '' : this.phase === 'ready' ? 'Press Space to face the first ball' : 'Press Space for the next ball';
+      : this.phase === 'runup' || this.phase === 'live' ? `Loft: ${LOFT_LEVELS[this.loftLevel]!.label} (Q/E)`
+      : (this.phase === 'ready' ? 'Press Space to face the first ball' : 'Press Space for the next ball') + ` · loft: ${LOFT_LEVELS[this.loftLevel]!.label} (Q/E)`;
   }
 
   render(now: number) {

@@ -122,7 +122,7 @@ describe('BAT-005: the computer never acts before it could know', () => {
   }, 30000);
 });
 
-import { BAT as BATP, bladePoint, frameAt } from '../src/sim/bat';
+import { BAT as BATP, bladePoint, frameAt, lineAt as simLineAt } from '../src/sim/bat';
 describe('Power hitting: sixes come from bat speed, not a bonus', () => {
   it('a well-timed loft has a tip speed inside the measured power-hitting range and can clear the rope', () => {
     let six = 0;
@@ -184,7 +184,7 @@ describe('BAT-007: late line/height corrections act only on future bat movement'
       expect(late.yLine).toBe(plan.yLine); expect(late.handsZ).toBe(plan.handsZ);   // the plan itself is not rewritten
       for (let tt = b.ts - 0.2; tt <= b.steer.t; tt += 0.004) expect(frameAt(b, tt).H).toEqual(frameAt(a, tt).H);
       const after = b.steer.t + 0.2;
-      if (Math.abs(b.steer.yLine - b.yLine) > 1e-6) expect(frameAt(b, after).H[1]).toBeCloseTo(b.steer.yLine, 9);
+      if (Math.abs(b.steer.yLine - b.yLine) > 1e-6) expect(simLineAt(b, after)).toBeCloseTo(b.steer.yLine, 9);   // the hands sit off the line by the angled set-back (M5 slice 4)
     }
     expect(steered).toBeGreaterThan(20);
   }, 30000);
@@ -201,6 +201,40 @@ describe('BAT-009: the face you see is the face that hits the ball', () => {
       if (shot === 'loft') expect(launch).toBeGreaterThan(15);
       if (shot === 'drive') expect(Math.abs(launch)).toBeLessThan(12);
       if (shot === 'defend') expect(launch).toBeLessThan(0);
+    }
+  });
+});
+
+import { loftOf } from '../src/sim/bat';
+describe('M5 slice 4: loft intent, hands through the line (RES-003 §3.1-3.2)', () => {
+  const setup = (id: string, L: number, aim: number, loftDeg?: number) => {
+    const t = deliver(id, L, 0.05), input = { shot: 'loft' as const, aimDeg: aim, yLine: lineAt(t, 'front'), handsZ: handsHeightFor(t.samples, 'front'), foot: 'front' as const, decidedAt: 0.13, ...(loftDeg === undefined ? {} : { loftDeg }) };
+    return { t, input, ts: idealSwingStart(t.samples, input, terminalTime(t))! };
+  };
+  const launch = (v: readonly number[]) => Math.atan2(v[2]!, Math.hypot(v[0]!, v[1]!)) * 180 / Math.PI;
+  it('loft intent is clamped to the family range and raises the launch at ideal timing', () => {
+    expect(loftOf({ shot: 'loft', aimDeg: 0, yLine: 0, handsZ: 1, ts: 0, loftDeg: 90 })).toBe(SHOTS.loft.loftRange![1]);
+    expect(loftOf({ shot: 'defend', aimDeg: 0, yLine: 0, handsZ: 1, ts: 0, loftDeg: 30 })).toBe(SHOTS.defend.loftDeg);
+    const ls = [16, 24, 32].map(l => { const x = setup('pace', 3, 0, l); return launch(resolveBall(x.t, { ...x.input, ts: x.ts }).impact!.v); });
+    expect(ls[1]!).toBeGreaterThan(ls[0]!); expect(ls[2]!).toBeGreaterThan(ls[1]!);
+  });
+  it('angled lofts meet the ball in the middle of the blade at ideal timing (set-back along the swing)', () => {
+    for (const aim of [-25, 25]) {
+      const x = setup('pace', 3, aim, 28), r = resolveBall(x.t, { ...x.input, ts: x.ts });
+      expect(Math.abs(r.contact!.w)).toBeLessThan(0.03); expect(r.impact!.edge).toBe(0);
+    }
+  });
+  it('bat-tip and exit speeds stay within SRC-065 (tip 28.4 ± 2.5, launch 33.5 ± 2.6 m/s) for the slower ball', () => {
+    const x = setup('slower', 3, 0, 24), inp = { ...x.input, ts: x.ts }, r = resolveBall(x.t, inp), c = r.contact!;
+    const a = bladePoint(frameAt(inp, c.t - 0.002), BATP.toe), b = bladePoint(frameAt(inp, c.t + 0.002), BATP.toe);
+    const tip = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / 0.004, exit = Math.hypot(...r.impact!.v);
+    expect(tip).toBeGreaterThan(28.4 - 2.5); expect(tip).toBeLessThan(28.4 + 2.5);
+    expect(exit).toBeGreaterThan(33.5 - 2.6); expect(exit).toBeLessThan(33.5 + 2.6);
+  });
+  it('a well-chosen loft against pace clears the rope within ±8 ms, not only at perfect timing', () => {
+    for (const dt of [-0.008, 0, 0.008]) {
+      const loft = dt < 0 ? 20 : 30, x = setup('pace', 3, 0, loft);
+      expect(resolveBall(x.t, { ...x.input, ts: x.ts + dt }).kind).toBe('six');
     }
   });
 });
