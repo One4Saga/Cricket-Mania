@@ -83,3 +83,43 @@ Notes:
 4. **Frustum culling with animation-aware bounds:** a static enlarged bounding sphere per character.
 5. **Shared materials across clones.**
 6. **N150 (RH-1) run** of `perf.html?scene=all`: the only measurement that can establish the 60 fps target.
+
+## Revision 2 (2026-12-06): play-test fixes and one-mesh game characters
+
+**Fixes found by probing the skinned bowler at fixed simulation times** (no dependence on frame rate):
+- **The front foot was over the popping crease on every ball.** The ankle planted 10 cm beyond the line, so every legal delivery looked like a no-ball.
+  - The foot is now placed from the delivery's own front-foot call. Legal: heel about 3 cm behind the popping crease. Overstep (the player's execution in BowlingMode): heel about 10 cm over.
+  - The ball still leaves at the simulation's release point; it is drawn within 9 cm of the hand at release.
+- **The run-up jumped when its loop restarted:** the back foot moved 1.77 m in one step.
+  - The clip's run-up is not periodic (it contains the gather bound), so it cannot be looped.
+  - Extra run-up time now slows the clip's first stride, like a bowler accelerating away from his mark. No seam, and planted feet stay planted.
+  - The remaining large foot movements are the follow-through leg swings, which are authored.
+
+**Game characters** (`tools/character/make_game_lod.py`):
+- Each character becomes one skinned mesh with one vertex-coloured material:
+  - equipment pieces are skinned to their bones at weight 1 and merged with the body in the bind pose;
+  - material colours are baked to vertex colours.
+- Levels of detail by decimation: batter 33.0k / 9.0k / 2.5k triangles; bowler 27.4k / 9.0k / 2.5k.
+- Visually, LOD0 is identical to the review model; LOD1 is hard to tell apart at close range; LOD2 is for distant fielders.
+- The game's striker and bowler use LOD0.
+
+**PERF-V comparison.** Same software renderer and scenes. Game scenes choose LOD by distance from the bowling camera: under 25 m LOD0, under 50 m LOD1, beyond LOD2. Raw results: `perf/PERF-V-2026-12-06-game-models-swiftshader.json`.
+
+| Scene | Models | Draw calls | Triangles | Anim CPU (ms) | Render CPU (ms) | Frame mean / p95 (ms, software) |
+|---|---|---|---|---|---|---|
+| V01 | review | 90 | 36k | 0.10 | 1.12 | 69 / 83 |
+| V01G | game (striker at LOD1, 20 m) | 57 | 12k | 0.08 | 0.56 | 54 / 67 |
+| V04 | review | 202 | 294k | 0.63 | 2.57 | 194 / 233 |
+| V04G | game 5/5/3 | 70 | 141k | 0.29 | 0.98 | 125 / 150 |
+| V06 (shadows) | review | 355 | 580k | 0.66 | 3.65 | 284 / 317 |
+| V06G (shadows) | game 6/6/3 | 93 | 357k | 0.40 | 1.66 | 204 / 233 |
+| V06GS | game, shadows only within 25 m | 86 | 366k | 0.36 | 1.58 | 206 / 233 |
+
+**Findings:**
+- **Big gains.** Draw calls fell by about 74% and render-submission CPU by about 55%. The software frame time fell by about 28% for the full field with shadows.
+- **The stage itself is about 55 draw calls** (V01G minus one character). The next draw-call target is the stage, not the characters.
+- **Triangles are still high with shadows,** because near characters are at LOD0 and are drawn twice.
+  - Shadows from near characters only made no difference, because the near characters are the cost.
+  - The next experiment is LOD0 only within about 12 m, plus a cheaper shadow caster (LOD2 in the shadow pass).
+- **File size grew:** the batter's game file is 2.0 MB, up from 1.5 MB, because Blender exports vertex colours as floats. Packing them as bytes is a cheap follow-up.
+- Still software-rendered. Only an N150 run counts.

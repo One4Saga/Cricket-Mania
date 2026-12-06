@@ -22,8 +22,10 @@ renderer.setPixelRatio(1); renderer.setSize(canvas.clientWidth, canvas.clientHei
 const camera = new THREE.PerspectiveCamera(50, canvas.clientWidth / canvas.clientHeight, 0.1, 600);
 
 interface Actor { root: THREE.Object3D; mixer: THREE.AnimationMixer; action: THREE.AnimationAction; far: boolean; phase: number }
-type SceneId = 'V01' | 'V02' | 'V03' | 'V04' | 'V05' | 'V06' | 'V04L' | 'V06L';
-const SCENES: Record<SceneId, { batters: number; bowler: boolean; keeper: boolean; fielders: number; umpires: number; shadows: boolean; lod: boolean }> = {
+type SceneId = 'V01' | 'V02' | 'V03' | 'V04' | 'V05' | 'V06' | 'V04L' | 'V06L' | 'V01G' | 'V04G' | 'V06G' | 'V06GS';
+/** lod: animation LOD (distant at 1/3 rate). game: one-mesh game characters with mesh LOD by distance (else the review
+ *  models). nearShadows: only characters within 25 m of the camera cast shadows. */
+const SCENES: Record<SceneId, { batters: number; bowler: boolean; keeper: boolean; fielders: number; umpires: number; shadows: boolean; lod: boolean; game?: boolean; nearShadows?: boolean }> = {
   V01: { batters: 1, bowler: false, keeper: false, fielders: 0, umpires: 0, shadows: false, lod: false },
   V02: { batters: 1, bowler: true, keeper: false, fielders: 0, umpires: 0, shadows: false, lod: false },
   V03: { batters: 2, bowler: true, keeper: true, fielders: 0, umpires: 0, shadows: false, lod: false },
@@ -32,12 +34,19 @@ const SCENES: Record<SceneId, { batters: number; bowler: boolean; keeper: boolea
   V06: { batters: 2, bowler: true, keeper: true, fielders: 9, umpires: 2, shadows: true, lod: false },
   V04L: { batters: 2, bowler: true, keeper: true, fielders: 9, umpires: 0, shadows: false, lod: true },
   V06L: { batters: 2, bowler: true, keeper: true, fielders: 9, umpires: 2, shadows: true, lod: true },
+  V01G: { batters: 1, bowler: false, keeper: false, fielders: 0, umpires: 0, shadows: false, lod: false, game: true },
+  V04G: { batters: 2, bowler: true, keeper: true, fielders: 9, umpires: 0, shadows: false, lod: true, game: true },
+  V06G: { batters: 2, bowler: true, keeper: true, fielders: 9, umpires: 2, shadows: true, lod: true, game: true },
+  V06GS: { batters: 2, bowler: true, keeper: true, fielders: 9, umpires: 2, shadows: true, lod: true, game: true, nearShadows: true },
 };
+type Sets = { review: CharAssets; game: [CharAssets, CharAssets, CharAssets] };
+/** Mesh LOD by distance from the gameplay camera: < 25 m full, < 50 m ~9k, beyond ~2.5k. */
+const lodFor = (d: number): 0 | 1 | 2 => (d < 25 ? 0 : d < 50 ? 1 : 2);
 
-function actor(a: CharAssets, kind: 'batter' | 'bowler', at: Vec3, faceBowler: boolean, phase: number, far: boolean): Actor {
+function actor(a: CharAssets, kind: 'batter' | 'bowler', at: Vec3, faceBowler: boolean, phase: number, far: boolean, shadow = true): Actor {
   const src = kind === 'batter' ? a.batter : a.bowler;
   const root = skClone(src.scene);
-  root.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh) m.castShadow = true; if (o.name === 'Bat' || o.name === 'Ball') o.visible = kind === 'batter'; });
+  root.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh) m.castShadow = shadow; if (o.name === 'Bat' || o.name === 'Ball') o.visible = kind === 'batter'; });
   const mixer = new THREE.AnimationMixer(root);
   const clip = kind === 'batter' ? (src.animations.find(c => c.name === 'Cricketer') ?? src.animations[0]!) : src.animations[0]!;
   const action = mixer.clipAction(clip); action.play();
@@ -47,19 +56,27 @@ function actor(a: CharAssets, kind: 'batter' | 'bowler', at: Vec3, faceBowler: b
   return { root, mixer, action, far, phase };
 }
 
-async function run(id: SceneId, a: CharAssets) {
+async function run(id: SceneId, sets: Sets) {
   const cfg = SCENES[id];
+  toThree([G.bowlerStumpsX - 10, -0.6, 4.0], camera.position);
+  // each actor's asset set: review models, or the game LOD for its distance from the camera
+  const pick = (at: Vec3) => {
+    const d = toThree(at).distanceTo(camera.position);
+    return { a: cfg.game ? sets.game[lodFor(d)] : sets.review, shadow: !cfg.nearShadows || d < 25 };
+  };
+  const mk = (kind: 'batter' | 'bowler', at: Vec3, face: boolean, phase: number, far: boolean) => { const p = pick(at); return actor(p.a, kind, at, face, phase, far, p.shadow); };
   const stage = buildStage(); const scene = stage.scene;
   renderer.shadowMap.enabled = cfg.shadows; stage.sun.castShadow = cfg.shadows;
   const actors: Actor[] = [];
-  for (let i = 0; i < cfg.batters; i++) actors.push(actor(a, 'batter', i === 0 ? [G.batterStumpsX - 0.9, 0.3, 0] : [0.9, -1.2, 0], true, 0, i > 0));
-  if (cfg.bowler) actors.push(actor(a, 'bowler', [-2, -0.5, 0], true, 0.3, false));
-  if (cfg.keeper) actors.push(actor(a, 'batter', [G.batterStumpsX + 1.5, 0.3, 0], false, 0.1, false));   // keeper: equipped body (no keeper clip yet)
+  for (let i = 0; i < cfg.batters; i++) actors.push(mk('batter', i === 0 ? [G.batterStumpsX - 0.9, 0.3, 0] : [0.9, -1.2, 0], true, 0, i > 0));
+  if (cfg.bowler) actors.push(mk('bowler', [-2, -0.5, 0], true, 0.3, false));
+  if (cfg.keeper) actors.push(mk('batter', [G.batterStumpsX + 1.5, 0.3, 0], false, 0.1, false));   // keeper: equipped body (no keeper clip yet)
   const pos = FIELD_PRESETS.standard!.positions;
-  for (let i = 0; i < cfg.fielders; i++) actors.push(actor(a, 'bowler', placement(pos[i % pos.length]!), false, (i * 0.37) % 1, true));
-  for (let i = 0; i < cfg.umpires; i++) actors.push(actor(a, 'bowler', i === 0 ? [G.bowlerStumpsX - 1.7, 0.55, 0] : [G.batterStumpsX - 2, -22, 0], true, 0.5, i > 0));
+  for (let i = 0; i < cfg.fielders; i++) actors.push(mk('bowler', placement(pos[i % pos.length]!), false, (i * 0.37) % 1, true));
+  for (let i = 0; i < cfg.umpires; i++) actors.push(mk('bowler', i === 0 ? [G.bowlerStumpsX - 1.7, 0.55, 0] : [G.batterStumpsX - 2, -22, 0], true, 0.5, i > 0));
+  const lodCount = [0, 0, 0]; if (cfg.game) for (const x of actors) lodCount[lodFor(x.root.position.distanceTo(camera.position))]!++;
   for (const x of actors) scene.add(x.root);
-  toThree([G.bowlerStumpsX - 10, -0.6, 4.0], camera.position); camera.lookAt(toThree([G.batterStumpsX, 0, 0.4]));   // the bowling (gameplay) camera
+  camera.lookAt(toThree([G.batterStumpsX, 0, 0.4]));   // the bowling (gameplay) camera
   const frames: number[] = [], animMs: number[] = [], renderMs: number[] = [];
   let calls = 0, tris = 0, last = performance.now(), n = 0;
   const N = Number(new URLSearchParams(location.search).get('frames') ?? 240);
@@ -83,7 +100,7 @@ async function run(id: SceneId, a: CharAssets) {
   const q = (arr: number[], p: number) => { const s = arr.slice(10).sort((x, y) => x - y); return s[Math.floor(s.length * p)] ?? 0; };
   const mean = (arr: number[]) => { const s = arr.slice(10); return s.reduce((x, y) => x + y, 0) / Math.max(1, s.length); };
   const mem = (performance as unknown as { memory?: { usedJSHeapSize: number } }).memory;
-  const r = { scene: id, characters: actors.length, shadows: cfg.shadows, animLOD: cfg.lod, frames: n,
+  const r = { scene: id, characters: actors.length, shadows: cfg.shadows, animLOD: cfg.lod, models: cfg.game ? `game LOD0/1/2 = ${lodCount.join('/')}` : 'review', nearShadowsOnly: !!cfg.nearShadows, frames: n,
     frameMsMean: +mean(frames).toFixed(2), frameMsP95: +q(frames, 0.95).toFixed(2), frameMsP99: +q(frames, 0.99).toFixed(2),
     animCpuMs: +mean(animMs).toFixed(3), renderCpuMs: +mean(renderMs).toFixed(2), drawCalls: calls, triangles: tris,
     geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures,
@@ -96,11 +113,14 @@ async function run(id: SceneId, a: CharAssets) {
 (async () => {
   const which = new URLSearchParams(location.search).get('scene') ?? 'all';
   const ids = (which === 'all' ? Object.keys(SCENES) : which.split(',')) as SceneId[];
-  const a = await loadCharacters(new URL('./vqp/', location.href).href);
+  const needReview = ids.some(i => !SCENES[i].game), needGame = ids.some(i => SCENES[i].game);
+  const review = needReview ? await loadCharacters({ review: true }) : (null as unknown as CharAssets);
+  const game = (needGame ? await Promise.all([0, 1, 2].map(l => loadCharacters({ lod: l as 0 | 1 | 2 }))) : []) as Sets['game'];
+  const sets: Sets = { review, game };
   const gl = renderer.getContext(); const dbg = gl.getExtension('WEBGL_debug_renderer_info');
   const gpu = dbg ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)) : 'unknown';
   const results = [];
-  for (const id of ids) { out.textContent = `running ${id}…`; results.push(await run(id, a)); }
+  for (const id of ids) { out.textContent = `running ${id}…`; results.push(await run(id, sets)); }
   const report = { harness: 'PERF-V (VIG-001)', gpu, viewport: [canvas.width, canvas.height], ua: navigator.userAgent, results };
   (window as unknown as { __perf: unknown }).__perf = report;
   out.textContent = JSON.stringify(report, null, 1);

@@ -2,6 +2,12 @@
 
 All notable changes to Cricket Mania are recorded here. Dates are UTC+2 (Gaborone).
 
+## 2026-12-06 — VIG-001 revision 2: bowler fixes, one-mesh game characters, PERF-V comparison
+- The skinned bowler's front foot follows the front-foot call: behind the crease when legal, over it on an overstep. It had been over the line on every ball.
+- The run-up no longer jumps; the first stride slows instead of looping.
+- `make_game_lod.py`: each character is one mesh with one material, at three detail levels (33k/9k/2.5k batter, 27k/9k/2.5k bowler). The game uses LOD0.
+- PERF-V: for the full field with shadows, draw calls 355 → 93, triangles 580k → 357k, render CPU 3.65 → 1.66 ms (software renderer).
+
 ## 2026-12-05 — Play fixes from the Codex review of PR #17 (pre-existing since M3)
 - On a no-ball or free hit a catch no longer ends the play: it is possession, and running and run-outs continue (Law 21.17; free-hit playing condition 21.18.2). `PlayInput.catchDismisses`.
 - Run-out end choice: the fielder now throws to the end with the larger margin, the batter more likely to be run out. Previously it chose the safer end. `chooseRunOutEnd()`.

@@ -42,12 +42,21 @@ interface Markers { fps: number; start_t: number; events: Record<string, number>
   release?: { ballCentre: number[] }; measures: { f: number; hands: number[] }[] }
 export interface CharAssets { bowler: GLTF; bowlerMk: Markers; batter: GLTF; batterMk: Markers; drive: GLTF; driveMk: Markers }
 
-export async function loadCharacters(base = new URL('./vqp/', location.href).href): Promise<CharAssets> {
-  const j = (n: string) => fetch(base + n).then(r => { if (!r.ok) throw new Error(`${n}: ${r.status}`); return r.json() as Promise<Markers>; });
+/**
+ * Game characters (PERF-V): each is ONE skinned mesh with ONE vertex-coloured material, built from the review models
+ * by tools/character/make_game_lod.py (equipment skinned to its bone and merged). `lod` 0 = full detail (33k / 27k),
+ * 1 = ~9k, 2 = ~2.5k. `review: true` loads the original multi-object review models instead (for comparison).
+ */
+export async function loadCharacters(opts: { lod?: 0 | 1 | 2; review?: boolean } = {}): Promise<CharAssets> {
+  const vqp = new URL('./vqp/', location.href).href, vig = new URL('./vig/', location.href).href, lod = opts.lod ?? 0;
+  const j = (n: string) => fetch(vqp + n).then(r => { if (!r.ok) throw new Error(`${n}: ${r.status}`); return r.json() as Promise<Markers>; });
+  const files = opts.review
+    ? [vqp + 'cricketer_anim.gltf.json', vqp + 'cricketer_anim_batter.gltf.json', vqp + 'cricketer_anim_batter_drive.gltf.json']
+    : [vig + `bowler_lod${lod}.gltf.json`, vig + `batter_lod${lod}.gltf.json`, vig + 'batter_drive_anim.gltf.json'];
   const [bowler, bowlerMk, batter, batterMk, drive, driveMk] = await Promise.all([
-    loadEmbeddedGltf(base + 'cricketer_anim.gltf.json'), j('cricketer_anim_markers.json'),
-    loadEmbeddedGltf(base + 'cricketer_anim_batter.gltf.json'), j('cricketer_anim_batter_markers.json'),
-    loadEmbeddedGltf(base + 'cricketer_anim_batter_drive.gltf.json'), j('cricketer_anim_batter_drive_markers.json'),
+    loadEmbeddedGltf(files[0]!), j('cricketer_anim_markers.json'),
+    loadEmbeddedGltf(files[1]!), j('cricketer_anim_batter_markers.json'),
+    loadEmbeddedGltf(files[2]!), j('cricketer_anim_batter_drive_markers.json'),
   ]);
   return { bowler, bowlerMk, batter, batterMk, drive, driveMk };
 }
@@ -69,7 +78,7 @@ export class SkinnedBowler {
   private mixer: THREE.AnimationMixer; private action: THREE.AnimationAction;
   private ballNode: THREE.Object3D | null; private dur: number;
   private release = new THREE.Vector3();   // clip ball centre at release, model space
-  private cycleT: number; private cycleD: number; private t0: number; private releaseT: number;
+  private firstStride: number; private t0: number; private releaseT: number; private ankleZ: number;
   constructor(a: CharAssets, scene: THREE.Object3D) {
     this.root = skClone(a.bowler.scene); prepare(this.root, []);
     this.ballNode = this.root.getObjectByName('Ball') ?? null; if (this.ballNode) this.ballNode.visible = false;
@@ -77,22 +86,34 @@ export class SkinnedBowler {
     this.mixer = new THREE.AnimationMixer(this.root); this.action = this.mixer.clipAction(clip); this.action.play();
     const mk = a.bowlerMk; this.t0 = mk.start_t; this.releaseT = mk.events.BR! / mk.fps;
     fromBlender(mk.release!.ballCentre, this.release);
-    // one stride cycle (same foot to same foot) from the clip's own contacts, for run-ups longer than the clip
+    // the first stride (same foot to same foot): run-ups longer than the clip play it slower, as a bowler accelerating
+    // away from his mark. (Looping did not work: the clip's run-up is not periodic - it has a gather bound.)
     const c = mk.contacts, i = c.findIndex((x, k) => k > 0 && x.foot === c[0]!.foot);
-    this.cycleT = (c[i]!.on - c[0]!.on) / mk.fps; this.cycleD = Math.abs(c[i]!.pos[1]! - c[0]!.pos[1]!);
+    this.firstStride = (c[i]!.on - c[0]!.on) / mk.fps;
     this.releaseHeight = this.release.y;
+    // the front foot's ankle at release, relative to the model (to place the foot by the front-foot call)
+    this.action.time = this.releaseT; this.mixer.update(0); this.root.updateMatrixWorld(true);
+    const ff = this.root.getObjectByName(THREE.PropertyBinding.sanitizeNodeName('foot.L'))!;
+    const v = new THREE.Vector3(); ff.getWorldPosition(v); this.ankleZ = v.z - this.root.position.z;
     scene.add(this.root);
   }
   readonly releaseHeight: number;
-  /** @param t simulation time (0 = release) @param releaseSim the simulation's release point @param arm bowling arm */
-  update(t: number, releaseSim: Vec3, arm: 'R' | 'L', runup: number) {
-    let ct = this.releaseT + Math.max(-runup, t), back = 0;
-    if (ct < 0) { const k = Math.ceil(-ct / this.cycleT); ct += k * this.cycleT; back = k * this.cycleD; }
-    this.action.time = Math.min(ct, this.dur - 1e-3); this.mixer.update(0);
+  /**
+   * @param t simulation time (0 = release) @param releaseSim the simulation's release point @param arm bowling arm
+   * @param overstep the front-foot call: legal = heel lands just behind the popping crease, overstep = visibly over it
+   */
+  update(t: number, releaseSim: Vec3, arm: 'R' | 'L', runup: number, overstep = false) {
+    const tt = Math.max(-runup, t), a = this.firstStride, extra = Math.max(0, runup - this.releaseT);
+    let ct = this.releaseT + tt;
+    if (extra > 0 && tt < -this.releaseT + a) ct = (tt + runup) / (a + extra) * a;   // slower first stride
+    this.action.time = Math.max(0, Math.min(ct, this.dur - 1e-3)); this.mixer.update(0);
     const s = arm === 'L' ? -1 : 1;                       // left-armers: mirror image of the right-arm action
     this.root.scale.set(s, 1, 1);
     const R = toThree(releaseSim);
-    this.root.position.set(R.x - s * this.release.x, 0, R.z - this.release.z - back);
+    // Popping crease = three.js z 0. Heel ~0.07 m behind the ankle. Legal: heel 3 cm behind the line; overstep: 10 cm over.
+    // The ball is drawn in the hand until release, then at the simulation's release point (a <20 cm jump at ~35 m/s).
+    const ankle = (overstep ? 0.10 : -0.03) + 0.07;
+    this.root.position.set(R.x - s * this.release.x, 0, ankle - this.ankleZ);
     this.root.visible = true;
   }
   /** Where the ball is drawn before release (the clip's ball, in the bowling hand). */

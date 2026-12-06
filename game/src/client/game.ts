@@ -109,6 +109,8 @@ abstract class BaseMode {
     characterAssets().then(a => { this.skBowler = new SkinnedBowler(a, scene); this.skBatter = new SkinnedBatter(a, scene); })
       .catch(e => console.warn('VIG-001 characters unavailable; classic figures', e));
   }
+  /** VIG-001: the front-foot call drawn on the skinned bowler (BowlingMode: the player's execution). */
+  protected frontFootOver(): boolean { return false; }
   protected skBowler: SkinnedBowler | null = null; protected skBatter: SkinnedBatter | null = null;
   protected get skinned() { return (this.settings.characters ?? 'skinned') === 'skinned'; }
   /** Draw the striker: the authoritative bat, and either the skinned batter (arms solved onto that bat) or the classic figure. */
@@ -316,7 +318,7 @@ abstract class BaseMode {
     const skB = this.skBowler && this.skinned && style.family !== 'finger' && style.family !== 'wrist' && live && this.clock && (t < 0.9 || !snap) ? this.skBowler : null;
     if (skB) {
       const rel: Vec3 = this.traj?.samples[0]?.p ?? [0, y0, DELIVERIES[this.deliveryId]?.releaseHeight ?? 2.2];
-      skB.update(t, rel, style.arm, style.runup); this.bowler.root.visible = false;
+      skB.update(t, rel, style.arm, style.runup, this.frontFootOver()); this.bowler.root.visible = false;
     } else { this.skBowler?.hide(); this.bowler.root.visible = true; }
     if (skB) { /* skinned bowler drawn */ }
     else if (live && this.clock && (t < 0.9 || !snap)) placeRig(this.bowler, poseBowler(this.bowler, style, Math.max(-style.runup, t), y0), [1, 0, 0]);
@@ -532,6 +534,7 @@ export class BattingMode extends BaseMode {
 /** You bowl and set the field; the computer bats (sim/batterAI.ts) and runs (sim/play.ts). */
 export class BowlingMode extends BaseMode {
   target = { length: 5.0, line: 0.05 };
+  protected override frontFootOver(): boolean { return this.exec?.overstepped ?? false; }
   private selected = 0; private exec: Execution | null = null; private decision: AIDecision | null = null;
   private memory: BatterMemory = { recent: [] }; private aiRng: Rng;
   private targetRing: THREE.Mesh; private bands: THREE.Group; private bandSpin: boolean | null = null;
