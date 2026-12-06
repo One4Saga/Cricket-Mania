@@ -2,6 +2,12 @@
 
 All notable changes to Cricket Mania are recorded here. Dates are UTC+2 (Gaborone).
 
+## 2026-12-06 — M5 slice 4 (CM-SIM-0.5): six-hitting mechanics, situational aggression, cheaper stage
+- Loft intent (Q/E for players; situational for the AI), hands driving through the line, and the set-back along the swing direction (angled lofts no longer edge). Recalibrated to SRC-065.
+- Computer batter: situational aggression and lofts into deep gaps. It now hits sixes through the same mechanics as players.
+- Diagnostics: real fields and match phases in the computer-batter layer. Sixes at perfect timing 30 → 52%; misses from slightly early lofts 40% → 0.2%.
+- Stage: the 30-yard circle is one instanced draw call instead of 64, and the crease lines are one mesh instead of 8.
+
 ## 2026-12-05 — Play fixes from the Codex review of PR #17 (pre-existing since M3)
 - On a no-ball or free hit a catch no longer ends the play: it is possession, and running and run-outs continue (Law 21.17; free-hit playing condition 21.18.2). `PlayInput.catchDismisses`.
 - Run-out end choice: the fielder now throws to the end with the larger margin, the batter more likely to be run out. Previously it chose the safer end. `chooseRunOutEnd()`.
