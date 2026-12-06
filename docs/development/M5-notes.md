@@ -142,6 +142,29 @@ Old 0.4 records reconstruct their scores but are not physics-replayable.
   - The pro scores 0.83 runs a ball, club 0.63, tailender 0.57.
   - **Open:** the tailender lofts nearly as often as the pro (39 vs 48). Batting styles and capabilities are the next AI step.
 
+## Correctness fix (2026-12-06): the rendered world was a mirror image, and bowlers were bowling round the wicket
+
+Found because the VIG-001 skinned batter, authored as a real right-hander, came out facing his own stumps.
+
+**Two linked defects, both present since M1:**
+
+1. **`coords.ts` mirrored the world.**
+   - It assumed the simulation's +y (off side of a right-hander) was the *bowler's right*, and mapped it there with a mirror (determinant −1).
+   - In fact, to a bowler facing a right-hander the off side is the *left* side of the field (Wikipedia, "Off side"). The simulation's own physics already followed that.
+   - So the simulation frame (toward the batter, left, up) is right-handed. The mapping is now the rotation (x, y, z) → (y, z, x).
+   - Every scene had been drawn as its mirror image, showing a left-hander's field. Hidden because the classic figures were tuned inside the mirror.
+   - Changed with it:
+     - the two hand-written three-to-sim conversions (batting line from the mouse; bowling target) now go through `fromThree`;
+     - the A/D aim keys now project an off-side and a leg-side point through the active camera, so the left key always moves toward screen-left;
+     - the classic bowler's trunk-rotation sign is corrected.
+2. **"Over the wicket" was round the wicket.**
+   - ICC playing conditions, Appendix A 9: a bowler is over the wicket when the wicket is on the same side as the bowling arm. A right-armer therefore releases on the off side of a right-hander.
+   - The game released right-armers at −0.22 m (the leg side), so every bowler was bowling round the wicket, angling the ball across the right-hander.
+   - Now right-armers release at +0.22 m and left-armers at −0.22 m.
+   - This changes every delivery's angle (gameplay). The simulation version is unchanged because the release point is a client input to `bowl()`.
+
+The release-synchronisation tests are updated and pass.
+
 ## Open
 - **Footwork depth (BAT-001):** body position, balance, weight transfer and reach are still to come. So are shot-specific movements, a distinct controlled loft and power hit, and cross-bat strokes with their own contact geometry.
 - **Still to build in M5:** a pull, cut and sweep shot set (with cross-bat contact geometry), bowling variations (seam/wrist, crease position), player attributes, a tactical AI captain, and balance.

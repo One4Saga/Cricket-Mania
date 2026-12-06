@@ -308,9 +308,12 @@ window.addEventListener('keydown', e => {
   }
   if (!playing()) return;
   const g = game()!;
-  const cam = activeCam(), side = cam === 'broadcast' ? -1 : 1;     // screen-left = off side when facing the bowler
+  // A / ←  moves the aim (batting) or target (bowling) toward whatever is on the SCREEN's left for the active camera:
+  // project an off-side and a leg-side point near the striker and compare (no per-camera sign constants to get wrong).
+  const offP = toThree([G.batterStumpsX - 4, 2, 0]).project(camera), legP = toThree([G.batterStumpsX - 4, -2, 0]).project(camera);
+  const side = (offP.x < legP.x ? 1 : -1) as 1 | -1;
   if (e.code === 'Space') { e.preventDefault(); g.primary(e.timeStamp); }
-  const left = (g instanceof BowlingMode ? (cam === 'batting' ? -1 : 1) : side) as 1 | -1;
+  const left = (g instanceof BowlingMode ? -side : side) as 1 | -1;   // BowlingMode.nudgeAim(+1) moves the target toward leg
   if (e.code === 'KeyA' || e.code === 'ArrowLeft') g.nudgeAim(left);
   if (e.code === 'KeyD' || e.code === 'ArrowRight') g.nudgeAim((-left) as 1 | -1);
   if (e.code === 'KeyF') g.shot('defend', e.timeStamp);
