@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cricket Mania — VQP-001 visual review</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { --ink:#f3f6f1; --mute:#b9c8bd; --acc:#ffd166; --panel:#0d1913e6; --line:#2c4636; }
+  * { box-sizing: border-box; min-width: 0; }
+  html, body { margin: 0; height: 100%; background: #0d1511; color: var(--ink); font: 14px/1.4 system-ui, -apple-system, Segoe UI, sans-serif; overflow: hidden; }
+  #view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  .panel { position: fixed; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+  #controls { left: 12px; bottom: 12px; right: 12px; display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+  #controls .grp { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  button { background: #1c3328; color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 7px 11px; font: inherit; cursor: pointer; min-height: 36px; }
+  button.on { border-color: var(--acc); color: var(--acc); }
+  button:focus-visible { outline: 2px solid var(--acc); outline-offset: 1px; }
+  label { display: inline-flex; gap: 5px; align-items: center; color: var(--mute); cursor: pointer; }
+  input[type=range] { width: min(46vw, 420px); accent-color: var(--acc); }
+  #info { left: 12px; top: 12px; max-width: min(460px, calc(100vw - 24px)); }
+  #info h1 { margin: 0 0 4px; font-size: 16px; }
+  #info p { margin: 2px 0; color: var(--mute); font-size: 13px; }
+  #phase { color: var(--acc); font-weight: 700; }
+  #stats { right: 12px; top: 12px; font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--mute); white-space: pre; }
+  #legend { right: 12px; top: 150px; font-size: 12px; color: var(--mute); }
+  #legend span { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+  kbd { background: #23392e; border-radius: 4px; padding: 0 5px; font-size: 12px; color: var(--ink); }
+  @media (max-width: 700px) { #legend { display: none; } #stats { top: auto; bottom: 150px; } }
+</style>
+</head>
+<body>
+<label id="revBox" style="position:fixed;bottom:12px;left:50%;transform:translateX(-50%);z-index:5;background:rgba(10,20,15,.85);color:#e8efe9;padding:6px 10px;border-radius:8px;font:13px system-ui">
+  Model <select id="model"><option value="bowler">Fast bowler</option><option value="batter">Equipped batter</option></select>
+  &nbsp;Revision <select id="rev"><option value="current">4 (current)</option><option value="3">3</option><option value="2">2</option><option value="1">1</option></select>
+</label>
+<canvas id="view"></canvas>
+<div id="info" class="panel">
+  <h1>VQP-001 · fast-bowling action (right-arm)</h1>
+  <p>Frame <b id="frame">0</b> / <span id="frames">0</span> · t = <b id="time">0.000</b> s from release · <span id="phase">run-up</span></p>
+  <p>Original cricketer built from CC0 MakeHuman body data; action authored from published phase timings, feet planted by IK, baked to skeletal keyframes. <b>Draft for Founder review — not accepted.</b></p>
+</div>
+<pre id="stats" class="panel">measuring…</pre>
+<div id="legend" class="panel">
+  <div><span style="background:#ffd166"></span>estimated centre of mass — weighted mean of bone-segment midpoints; generic mass fractions, not measured</div>
+  <div><span style="background:#4cc9f0"></span>foot planted (contact)</div>
+  <div><span style="background:#ef476f"></span>release point</div>
+  <div><span style="background:#ffffff"></span>joints</div>
+</div>
+<div id="controls" class="panel">
+  <div class="grp">
+    <button id="play" title="Space">Pause</button>
+    <button id="prev" title="Left arrow">◀ frame</button>
+    <button id="next" title="Right arrow">frame ▶</button>
+    <button data-speed="1" class="on">1×</button><button data-speed="0.5">½×</button><button data-speed="0.25">¼×</button>
+  </div>
+  <input id="scrub" type="range" min="0" max="156" step="1" value="0" aria-label="Frame">
+  <div class="grp">
+    <button data-cam="side" class="on">Side-on</button><button data-cam="front">Front</button><button data-cam="rear">Rear</button>
+    <button data-cam="game">Gameplay</button><button data-cam="close">Close-up</button>
+  </div>
+  <div class="grp">
+    <label><input type="checkbox" id="skel"> skeleton</label>
+    <label><input type="checkbox" id="joints"> joints</label>
+    <label><input type="checkbox" id="com" checked> estimated CoM (segment-based)</label>
+    <label><input type="checkbox" id="feet" checked> foot contacts</label>
+    <label><input type="checkbox" id="release" checked> release</label>
+    <label><input type="checkbox" id="compare"> compare with current rig</label>
+  </div>
+  <div class="grp" style="color:var(--mute);font-size:12px">Keys: <kbd>Space</kbd> play · <kbd>←</kbd>/<kbd>→</kbd> frame · <kbd>1</kbd>–<kbd>5</kbd> camera</div>
+</div>
+<script type="module" src="./src/vqp/main.ts"></script>
+</body>
+</html>
