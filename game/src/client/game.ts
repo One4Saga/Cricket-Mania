@@ -120,9 +120,10 @@ abstract class BaseMode {
     const sk = this.skBatter;
     if (sk && this.skinned) {
       sk.update(t, shot, ts, tc, stride, batFrame(th, aim, yLine, hz, hx), [STANCE_HANDS_X, yLine, hz], contactH, foot);
+      this.bat.group.visible = false;   // the skinned batter draws its modelled bat (on the authoritative bat from 60% of the downswing)
       this.batter.hideAll();
     } else {
-      sk?.hide();
+      sk?.hide(); this.bat.group.visible = true;
       this.batter.update(yLine, th, aim, hz, stride, follow, foot, hx);
     }
   }

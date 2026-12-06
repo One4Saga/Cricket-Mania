@@ -20,7 +20,7 @@ import { toThree } from './coords';
 export const VIG_LIMITS = [
   'Spin bowlers still use the classic figure (finger- and wrist-spin actions are not authored yet).',
   'Keeper, fielders, umpire and non-striker are classic figures; the striker uses the classic figure while running.',
-  'Batting clips: forward defence, and a straight drive used for drives and lofts. Back-foot strokes have no clip yet: the upright stance body steps back and the arms play the stroke on the real bat.',
+  'Batting clips: forward defence; straight drive (used for all drives and lofts); back-foot defence (used for every back-foot stroke until the pull and cut exist).',
   'After the follow-through the bowler becomes the classic fielding figure.',
 ];
 
@@ -40,7 +40,7 @@ async function loadEmbeddedGltf(url: string): Promise<GLTF> {
 
 interface Markers { fps: number; start_t: number; events: Record<string, number>; contacts: { foot: string; on: number; pos: number[] }[];
   release?: { ballCentre: number[] }; measures: { f: number; hands: number[] }[] }
-export interface CharAssets { bowler: GLTF; bowlerMk: Markers; batter: GLTF; batterMk: Markers; drive: GLTF; driveMk: Markers }
+export interface CharAssets { bowler: GLTF; bowlerMk: Markers; batter: GLTF; batterMk: Markers; drive: GLTF; driveMk: Markers; backdef: GLTF; backdefMk: Markers }
 
 /**
  * Game characters (PERF-V): each is ONE skinned mesh with ONE vertex-coloured material, built from the review models
@@ -51,14 +51,15 @@ export async function loadCharacters(opts: { lod?: 0 | 1 | 2; review?: boolean }
   const vqp = new URL('./vqp/', location.href).href, vig = new URL('./vig/', location.href).href, lod = opts.lod ?? 0;
   const j = (n: string) => fetch(vqp + n).then(r => { if (!r.ok) throw new Error(`${n}: ${r.status}`); return r.json() as Promise<Markers>; });
   const files = opts.review
-    ? [vqp + 'cricketer_anim.gltf.json', vqp + 'cricketer_anim_batter.gltf.json', vqp + 'cricketer_anim_batter_drive.gltf.json']
-    : [vig + `bowler_lod${lod}.gltf.json`, vig + `batter_lod${lod}.gltf.json`, vig + 'batter_drive_anim.gltf.json'];
-  const [bowler, bowlerMk, batter, batterMk, drive, driveMk] = await Promise.all([
+    ? [vqp + 'cricketer_anim.gltf.json', vqp + 'cricketer_anim_batter.gltf.json', vqp + 'cricketer_anim_batter_drive.gltf.json', vqp + 'cricketer_anim_batter_backdef.gltf.json']
+    : [vig + `bowler_lod${lod}.gltf.json`, vig + `batter_lod${lod}.gltf.json`, vig + 'batter_drive_anim.gltf.json', vig + 'batter_backdef_anim.gltf.json'];
+  const [bowler, bowlerMk, batter, batterMk, drive, driveMk, backdef, backdefMk] = await Promise.all([
     loadEmbeddedGltf(files[0]!), j('cricketer_anim_markers.json'),
     loadEmbeddedGltf(files[1]!), j('cricketer_anim_batter_markers.json'),
     loadEmbeddedGltf(files[2]!), j('cricketer_anim_batter_drive_markers.json'),
+    loadEmbeddedGltf(files[3]!), j('cricketer_anim_batter_backdef_markers.json'),
   ]);
-  return { bowler, bowlerMk, batter, batterMk, drive, driveMk };
+  return { bowler, bowlerMk, batter, batterMk, drive, driveMk, backdef, backdefMk };
 }
 
 /** Blender Z-up metres -> three.js (the exporter's +Y-up convention): (x, y, z) -> (x, z, -y). */
@@ -122,8 +123,37 @@ export class SkinnedBowler {
 }
 
 // ------------------------------------------------------------------ batter
+/** Right-handed orthonormal basis (columns: width, back, toe) of a bat from its toe and back directions. */
+function basis(toe: THREE.Vector3, back: THREE.Vector3): THREE.Matrix4 {
+  const z = toe.clone().normalize(), y = back.clone().addScaledVector(z, -back.dot(z)).normalize(), x = new THREE.Vector3().crossVectors(y, z);
+  return new THREE.Matrix4().makeBasis(x, y, z);
+}
+/** The clip bat's local axes from its geometry: the longest extent is the blade (the toe is the far end from the hands,
+ *  where the origin is); the thinnest is the thickness; the back is checked against the authored face (below). */
+function batLocalAxes(node: THREE.Object3D): { toe: THREE.Vector3; back: THREE.Vector3 } | null {
+  const pts: THREE.Vector3[] = [], inv = node.matrixWorld.clone().invert();
+  node.updateMatrixWorld(true);
+  node.traverse(o => {
+    const m = o as THREE.Mesh; if (!m.isMesh) return;
+    const pos = m.geometry.getAttribute('position'), rel = inv.clone().multiply(m.matrixWorld);
+    for (let i = 0; i < pos.count; i++) pts.push(new THREE.Vector3().fromBufferAttribute(pos, i).applyMatrix4(rel));
+  });
+  if (!pts.length) return null;
+  const box = new THREE.Box3().setFromPoints(pts), size = box.getSize(new THREE.Vector3());
+  const ax = [0, 1, 2].sort((i, j) => size.getComponent(j) - size.getComponent(i));   // longest .. thinnest
+  const unit = (i: number, sgn: number) => new THREE.Vector3().setComponent(i, sgn);
+  const L = ax[0]!, T = ax[2]!;
+  const toe = unit(L, Math.abs(box.max.getComponent(L)) > Math.abs(box.min.getComponent(L)) ? 1 : -1);
+  const blade = pts.filter(p => Math.abs(p.getComponent(L)) > 0.3);                // blade only (not the handle)
+  const mid = (box.max.getComponent(T) + box.min.getComponent(T)) / 2;
+  const mean = blade.reduce((a, p) => a + p.getComponent(T), 0) / Math.max(1, blade.length);
+  // Verified against the authoring (animate_batting.py defence contact key, face F = (0.05,-0.92,-0.30) in Blender):
+  // the side the blade-region vertices lean toward is the FACE, not the back (the spine bevels the back corners away),
+  // so the back is the opposite side. The first version had this inverted (gloves turned ~180 deg on the handle).
+  return { toe, back: unit(T, mean > mid ? -1 : 1) };
+}
 const GRIP_TOP = 0.035, GRIP_BOTTOM = -0.055, PALM_OFF = 0.045;   // as authored (animate_batting.py)
-type ClipName = 'defence' | 'drive';
+type ClipName = 'defence' | 'drive' | 'backdef';
 const EV = { trigger: 0.55, backlift: 0.80, contact: 1.08, end: 2.0 };   // clip seconds (both clips share them)
 
 export class SkinnedBatter {
@@ -131,15 +161,31 @@ export class SkinnedBatter {
   private mixer: THREE.AnimationMixer; private act: Record<ClipName, THREE.AnimationAction>;
   private handsAt: Record<ClipName, { stance: THREE.Vector3; contact: THREE.Vector3 }>;
   private bones: Record<string, THREE.Bone> = {};
+  private batAct: Record<ClipName, THREE.AnimationAction | null>;
+  private batNode: THREE.Object3D | null = null;
+  private batAxes: { toe: THREE.Vector3; back: THREE.Vector3 } | null = null;
   readonly ikErr = { L: 0, R: 0 };
+  /** Grip check: angle (deg) between each glove's orientation on the real bat and on the authored bat (0 = same grip). */
+  readonly gripErrDeg = { L: 0, R: 0 };
+  /** How far (deg) the real bat is turned from the clip's bat this frame: the wrist correction the grip needed. */
+  gripCorrectionDeg = 0;
+  /** 0 = the clip's bat is drawn (before the swing), 1 = the authoritative bat; blended during the early downswing. */
+  drawK = 1;
   constructor(a: CharAssets, scene: THREE.Object3D) {
     this.root = skClone(a.batter.scene); prepare(this.root, ['Bat']);
     this.mixer = new THREE.AnimationMixer(this.root);
     const body = (g: GLTF) => g.animations.find(c => c.name === 'Cricketer') ?? g.animations[0]!;
-    this.act = { defence: this.mixer.clipAction(body(a.batter)), drive: this.mixer.clipAction(body(a.drive).clone()) };
+    this.act = { defence: this.mixer.clipAction(body(a.batter)), drive: this.mixer.clipAction(body(a.drive).clone()), backdef: this.mixer.clipAction(body(a.backdef).clone()) };
     for (const x of Object.values(this.act)) { x.play(); x.weight = 0; }
+    // the clip's own (hidden) bat is animated too: the grip is copied from it, relative to the bat (see update)
+    const batClip = (g: GLTF) => g.animations.find(c => c.name === 'Bat');
+    const bc = { defence: batClip(a.batter), drive: batClip(a.drive), backdef: batClip(a.backdef) };
+    this.batAct = Object.fromEntries(Object.entries(bc).map(([k, c]) => [k, c ? this.mixer.clipAction(c.clone()) : null])) as Record<ClipName, THREE.AnimationAction | null>;
+    for (const x of Object.values(this.batAct)) if (x) { x.play(); x.weight = 0; }
+    this.batNode = this.root.getObjectByName('Bat') ?? null;
+    if (this.batNode) this.batAxes = batLocalAxes(this.batNode);
     const hands = (mk: Markers) => ({ stance: fromBlender(mk.measures[0]!.hands), contact: fromBlender(mk.measures[Math.round(EV.contact * mk.fps)]!.hands) });
-    this.handsAt = { defence: hands(a.batterMk), drive: hands(a.driveMk) };
+    this.handsAt = { defence: hands(a.batterMk), drive: hands(a.driveMk), backdef: hands(a.backdefMk) };
     this.root.traverse(o => { if ((o as THREE.Bone).isBone) this.bones[o.name] = o as THREE.Bone; });
     scene.add(this.root);
   }
@@ -149,8 +195,10 @@ export class SkinnedBatter {
    * @param stride 0..1 the authoritative step @param f the authoritative bat frame at t @param handsStance sim hands in stance
    */
   update(t: number, shot: string | null, ts: number | null, tc: number | null, stride: number, f: BatFrame, handsStance: Vec3, handsContact: Vec3 | null, foot: 'front' | 'back' = 'front') {
-    const clip: ClipName = shot === 'defend' || shot === null ? 'defence' : 'drive';
+    // back foot: the back-foot defence clip (also for back-foot attacking strokes until the pull/cut exist)
+    const clip: ClipName = foot === 'back' ? 'backdef' : shot === 'defend' || shot === null ? 'defence' : 'drive';
     for (const [k, x] of Object.entries(this.act)) x.weight = k === clip ? 1 : 0;
+    for (const [k, x] of Object.entries(this.batAct)) if (x) x.weight = k === clip ? 1 : 0;
     // trigger and backlift from the bowler's release (visible to the batter), the downswing from the actual swing
     const pre = t < -0.2 ? 0.3 : t < 0.25 ? 0.35 + (EV.backlift - 0.35) * (t + 0.2) / 0.45 : EV.backlift;
     let ct = pre;
@@ -158,22 +206,64 @@ export class SkinnedBatter {
       ct = t < tc ? EV.backlift + (EV.contact - EV.backlift) * (t - ts) / Math.max(0.02, tc - ts)
         : Math.min(EV.end, EV.contact + (t - tc));
     }
-    // back foot: no back-foot clip yet - keep the upright stance/backlift body (no front-foot lunge that was not played),
-    // move it back with the authoritative step below, and let the arms (solved onto the real bat) play the stroke
-    if (foot === 'back') ct = Math.min(ct, EV.backlift);
-    this.act[clip].time = ct; this.mixer.update(0);
+    this.act[clip].time = ct; if (this.batAct[clip]) this.batAct[clip]!.time = ct; this.mixer.update(0);
     // place: the clip's hands on the simulation's hands - stance anchor blending to the contact anchor with the step
     const ha = this.handsAt[clip], S = toThree(handsStance), C = toThree(handsContact ?? handsStance);
-    const cx = foot === 'back' ? ha.stance : ha.contact;   // back foot: the stance body is carried back to the contact hands
-    const ax = S.x - ha.stance.x, az = S.z - ha.stance.z, bx = C.x - cx.x, bz = C.z - cx.z;
+    const ax = S.x - ha.stance.x, az = S.z - ha.stance.z, bx = C.x - ha.contact.x, bz = C.z - ha.contact.z;
     const u = handsContact ? stride : 0;
     this.root.position.set(ax + (bx - ax) * u, 0, az + (bz - az) * u);
     this.root.visible = true;
     this.root.updateMatrixWorld(true);
-    // arms onto the authoritative bat
-    const H = toThree(f.H), up = toThree([-f.b[0], -f.b[1], -f.b[2]]), back = toThree([-f.n0[0], -f.n0[1], -f.n0[2]]);
+    // Which bat is drawn: before the swing the clip's own bat (a natural backlift: the simulation's resting bat is a
+    // simple pendulum held flat, face down, which no batter does); from the swing start it blends into the authoritative
+    // bat, completing at 60% of the way to contact, so contact is drawn exactly as computed. The ball cannot reach the
+    // bat before the swing, so this changes presentation only. drawK: 1 = the authoritative bat is drawn.
+    // After contact the ball has gone, so the follow-through returns to the clip's (the simulation's pendulum keeps rotating
+    // past what any batter does), over 0.15 s. The authoritative bat is drawn exactly from 60% of the downswing to contact.
+    const k = ts === null || tc === null || t < ts ? 0
+      : t <= tc ? Math.min(1, (t - ts) / Math.max(0.01, 0.6 * (tc - ts)))
+      : Math.max(0, 1 - (t - tc) / 0.15);
+    this.drawK = k * k * (3 - 2 * k);
+    // The authored grip, relative to the authored bat: each wrist's world orientation and the clip bat's frame, before IK.
+    const qWrist = { L: this.bone('wrist.L').getWorldQuaternion(new THREE.Quaternion()), R: this.bone('wrist.R').getWorldQuaternion(new THREE.Quaternion()) };
+    let clipBasis: THREE.Matrix4 | null = null;
+    if (this.batNode && this.batAxes) {
+      const q = this.batNode.getWorldQuaternion(new THREE.Quaternion());
+      clipBasis = basis(this.batAxes.toe.clone().applyQuaternion(q), this.batAxes.back.clone().applyQuaternion(q));
+    }
+    // the drawn bat: clip bat blended into the authoritative bat
+    let H = toThree(f.H), up = toThree([-f.b[0], -f.b[1], -f.b[2]]).normalize(), back = toThree([-f.n0[0], -f.n0[1], -f.n0[2]]).normalize();
+    if (this.batNode && this.batAxes && clipBasis) {   // the modelled bat is always drawn, exactly on the authoritative bat once k = 1
+      const Hc = this.batNode.getWorldPosition(new THREE.Vector3());
+      const qc = new THREE.Quaternion().setFromRotationMatrix(clipBasis), qs = new THREE.Quaternion().setFromRotationMatrix(basis(up.clone().negate(), back));
+      const qd = qc.slerp(qs, this.drawK), m = new THREE.Matrix4().makeRotationFromQuaternion(qd);
+      const ex = new THREE.Vector3(), ey = new THREE.Vector3(), ez = new THREE.Vector3(); m.extractBasis(ex, ey, ez);
+      H = Hc.lerp(H, this.drawK); up = ez.clone().negate(); back = ey;
+      // show the clip bat at the drawn transform (its node frame from the bat basis and its local axes)
+      const qLocal = new THREE.Quaternion().setFromRotationMatrix(basis(this.batAxes.toe, this.batAxes.back));
+      const qNode = qd.clone().multiply(qLocal.invert());
+      this.batNode.parent!.updateMatrixWorld(true);
+      const pInv = this.batNode.parent!.matrixWorld.clone().invert(), qp = this.batNode.parent!.getWorldQuaternion(new THREE.Quaternion());
+      this.batNode.position.copy(H.clone().applyMatrix4(pInv)); this.batNode.quaternion.copy(qp.invert().multiply(qNode));
+      this.batNode.visible = true; this.batNode.updateMatrixWorld(true);
+    } else if (this.batNode) this.batNode.visible = false;
+    // arms onto the drawn bat
     this.ikErr.L = this.solveArm('L', H.clone().addScaledVector(up, GRIP_TOP).addScaledVector(back, PALM_OFF));
     this.ikErr.R = this.solveArm('R', H.clone().addScaledVector(up, GRIP_BOTTOM).addScaledVector(back, PALM_OFF));
+    // Grip: turn each wrist so the glove holds the REAL bat exactly as it held the authored bat (the rotation taking the
+    // authored bat's frame to the real bat's frame, applied to the authored wrist). Without this the wrists kept the
+    // clip's orientation relative to the forearm, and the gloves sat crooked whenever the real bat was angled differently.
+    if (clipBasis) {
+      const simBasis = basis(up.clone().negate(), back);   // the drawn bat's frame
+      const D = new THREE.Quaternion().setFromRotationMatrix(simBasis.clone().multiply(clipBasis.clone().transpose()));
+      this.gripCorrectionDeg = THREE.MathUtils.radToDeg(2 * Math.acos(Math.min(1, Math.abs(D.w))));
+      for (const side of ['L', 'R'] as const) {
+        const w = this.bone(`wrist.${side}`), target = D.clone().multiply(qWrist[side]);
+        w.parent!.getWorldQuaternion(this.qp);
+        w.quaternion.copy(this.qp.invert().multiply(target)); w.updateMatrixWorld(true);
+        this.gripErrDeg[side] = THREE.MathUtils.radToDeg(w.getWorldQuaternion(new THREE.Quaternion()).angleTo(target));
+      }
+    }
   }
 
   private v = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
