@@ -11,6 +11,7 @@ import { ATTACK, BattingMode, BowlingMode, type CameraId, type GameMode, type Se
 import { MatchSession } from './session';
 import { startLoop } from './loop';
 import { setSound, unlockAudio } from './audio';
+import * as FIG from './figure';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const canvas = $<HTMLCanvasElement>('view');
@@ -356,4 +357,4 @@ if (quick === 'bat' || quick === 'bowl') {
   pendingSetup = { human: 'kites', opponent: 'rams', overs: Number(params.get('overs') ?? 1) || 1 };
   tossResult = { coin: 'heads', humanWon: true, choice: quick, humanBatsFirst: quick === 'bat' }; startMatch();
 }
-if (params.has('debug')) (window as unknown as { __cm: unknown }).__cm = { get game() { return game(); }, get session() { return session; }, settings, renderer, camera, perfStats, setPaused, show };
+if (params.has('debug')) (window as unknown as { __cm: unknown }).__cm = { get game() { return game(); }, get session() { return session; }, settings, renderer, camera, perfStats, setPaused, show, fig: FIG };

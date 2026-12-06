@@ -86,15 +86,53 @@ export function poseReady(r: Rig, crouch = 0.4) {
   r.shoulder.L.rotation.z = 0.15; r.shoulder.R.rotation.z = -0.15;
 }
 
-export function poseKeeper(r: Rig) {
-  rest(r); r.pelvis.position.y = 0.48 * r.k; r.spine.rotation.x = 0.5;
-  for (const s of ['L', 'R'] as const) { r.hip[s].rotation.x = -(1.5); r.knee[s].rotation.x = -(-2.2); r.shoulder[s].rotation.x = -(1.0); r.elbow[s].rotation.x = -(0.3); }
-  r.hip.L.rotation.z = 0.35; r.hip.R.rotation.z = -0.35;
+/**
+ * Wicket-keeper (BMR-002 §5). `rise` 0 = full crouch (run-up), 0.15 = out of the stance on the balls of the feet
+ * (delivery stride; SRC-073/074), up to 1 = standing. `handsH` = glove height (m) or null for gloves low between the
+ * feet (until the bounce; SRC-076). `give` 0..1 draws the gloves back toward the body at the take.
+ * Gloves stay together, fingers down (SRC-077); the pelvis gathers the ball about waist height (SRC-074).
+ */
+export function poseKeeper(r: Rig, rise = 0, handsH: number | null = null, give = 0) {
+  rest(r);
+  const u = clamp01(rise);
+  r.pelvis.position.y = mix(0.48, 0.92, u) * r.k;                 // full crouch -> standing
+  r.spine.rotation.x = mix(0.5, 0.15, u) + 0.12 * give;           // straight back, leaning less as he rises
+  const hip = mix(1.5, 0.25, u), knee = mix(2.2, 0.35, u);
+  for (const s of ['L', 'R'] as const) { r.hip[s].rotation.x = -(hip); r.knee[s].rotation.x = -(-knee); }
+  r.hip.L.rotation.z = mix(0.35, 0.12, u); r.hip.R.rotation.z = -mix(0.35, 0.12, u);   // feet shoulder-width (SRC-075)
+  // Gloves: low and together until the bounce, then up to the ball. Arm angle from the shoulder height (spine lean ignored).
+  const shoulderY = r.pelvis.position.y + 0.52 * r.k * Math.cos(r.spine.rotation.x), L = 0.6 * r.k;
+  const h = handsH ?? 0.12;
+  const a = Math.acos(Math.max(-1, Math.min(1, (shoulderY - h) / L))) - r.spine.rotation.x;   // forward from hanging
+  for (const s of ['L', 'R'] as const) { r.shoulder[s].rotation.x = -(Math.max(0.2, a) - 0.25 * give); r.elbow[s].rotation.x = -(0.25 + 0.6 * give); }
+  r.shoulder.L.rotation.z = -0.22; r.shoulder.R.rotation.z = 0.22;    // hands brought together in front
 }
 
+/**
+ * Bowler's-end umpire (BMR-002 §6; SRC-079): relaxed, hands clasped in front. Through the delivery stride the head and
+ * eyes drop to the popping crease to judge the front foot, then come up to follow the ball. t = sim time from release.
+ */
+const UMP_IN = 1.1;
 export function poseUmpire(r: Rig, t: number) {
-  rest(r); r.spine.rotation.x = t > -0.6 && t < 1.5 ? 0.25 : 0.1;
-  r.shoulder.L.rotation.x = -(0.3); r.shoulder.R.rotation.x = -(0.3); r.elbow.L.rotation.x = -(1.2); r.elbow.R.rotation.x = -(1.2);
+  rest(r);
+  const look = t > -0.35 && t < 0.15 ? ease((t + 0.35) / 0.12) * (1 - ease((t - 0.02) / 0.13)) : 0;   // down at the stride, up after release
+  r.spine.rotation.x = 0.08 + 0.16 * look;
+  r.knee.L.rotation.x = -(-0.12 * look); r.knee.R.rotation.x = -(-0.12 * look); r.hip.L.rotation.x = -(0.06 * look); r.hip.R.rotation.x = -(0.06 * look);
+  // hands clasped in front of the belly: upper arms a little forward and turned inward, elbows bent, forearms meeting
+  r.shoulder.L.rotation.x = -(0.2); r.shoulder.R.rotation.x = -(0.2);
+  r.shoulder.L.rotation.y = -UMP_IN; r.shoulder.R.rotation.y = UMP_IN;
+  r.elbow.L.rotation.x = -(1.25); r.elbow.R.rotation.x = -(1.25);
+}
+
+/** Walking (fielders' walk-in; BMR-002 §4): a gentle gait. `phase` advances with distance. */
+export function poseWalk(r: Rig, phase: number, crouch = 0.15) {
+  rest(r);
+  const ph = phase * Math.PI * 2;
+  r.pelvis.position.y = (0.95 - 0.08 * crouch) * r.k + 0.012 * Math.abs(Math.cos(ph)) * r.k; r.spine.rotation.x = 0.05 + 0.25 * crouch;
+  r.hip.L.rotation.x = -(0.35 * Math.sin(ph) + 0.2 * crouch); r.hip.R.rotation.x = -(-0.35 * Math.sin(ph) + 0.2 * crouch);
+  r.knee.L.rotation.x = -(-0.5 * Math.max(0, -Math.cos(ph)) - 0.25 * crouch); r.knee.R.rotation.x = -(-0.5 * Math.max(0, Math.cos(ph)) - 0.25 * crouch);
+  r.shoulder.L.rotation.x = -(-0.25 * Math.sin(ph) + 0.2 * crouch); r.shoulder.R.rotation.x = -(0.25 * Math.sin(ph) + 0.2 * crouch);
+  r.elbow.L.rotation.x = -(0.3 + 0.4 * crouch); r.elbow.R.rotation.x = -(0.3 + 0.4 * crouch);
 }
 
 /** Signal a call: arm horizontal (No ball), both arms out (Wide), finger raised (Out), wave (Four), both up (Six). */

@@ -178,3 +178,32 @@ Sweep (defence; V 30/45/60°, diagonal 0/15/30°, elbow weight 0.7/1.0): the top
 **Open:**
 - The drive's follow-through peaks at about 97° of combined bottom-wrist bend. Real follow-throughs often loosen the bottom hand; a bottom-hand release is a candidate refinement.
 - The thumbs keep the r1 curl.
+
+
+## r5 (2026-12-06): role biomechanics, first slice (BMR-002)
+
+Specification: `docs/visual/BMR-002-role-biomechanics-spec.md` (every role, with sources SRC-073–099). This slice changes presentation only; there is no simulation change and all 132 tests pass.
+
+- **Batter, straight drive:** the bottom hand lets go after the extension through the line (1.20–1.34 s; contact is at 1.08 s).
+  - The wrist drops to hang in front of the right hip, the hand straightens and the fingers open to 20°.
+  - Bottom-wrist bend: at most 86° while holding (the extension frame), 5° once released. It was 97° holding into the high finish.
+  - The top hand carries the bat over the shoulder. The game runtime draws the clip's own bat by then (0.15 s after contact), so the release comes through unchanged.
+- **Keeper** (SRC-073–077, SRC-081):
+  - full crouch through the run-up;
+  - hips up onto the balls of the feet from 0.45 s before release;
+  - gloves low and together, fingers down, until the authoritative bounce;
+  - then pelvis and gloves rise with the ball to gather it about waist height where it reaches him (the flight is extrapolated past the integrated trajectory for a keeper standing back), with a 0.12 s give;
+  - frozen at the bat's contact, after which the play takes over.
+- **Umpire** (SRC-079, Law 2):
+  - in line behind the bowler's stumps, 3.5 m back, 0.3 m to the side away from the run-up. He used to stand 1.7 m back on the side a right-armer runs in on, i.e. in the run-up after the over-the-wicket fix;
+  - hands clasped in front;
+  - head and eyes drop to the crease through the delivery stride, then come up after release;
+  - bowling and broadcast camera sightlines pass at least 3.3 m above him, so nothing is blocked.
+- **Fielders' walk-in** (SRC-078, 2–3 steps):
+  - outfielders (more than 15 m from the striker) walk 2.4 m in at 1.5 m/s;
+  - they arrive on their set position exactly when the ball reaches the striker (contact, or the pass time), then take the ready position;
+  - the simulation's start positions are unchanged;
+  - before the trajectory exists, the arrival time is estimated from the delivery's speed, so the walk-in doesn't jump. Probe: 2.26 → 1.54 → 1.09 → 0.43 → 0.13 → 0 m, monotonic.
+- **Debug:** `?debug` exposes the pose functions (`__cm.fig`) for deterministic pose strips.
+
+**Not in this slice:** throw stride and approach (r6), pull and cut clips (r7), spin actions (r8), left-handed batters (r9), rigged keeper, umpire and fielders (r10). See BMR-002 §8.

@@ -2,6 +2,13 @@
 
 All notable changes to Cricket Mania are recorded here. Dates are UTC+2 (Gaborone).
 
+## 2026-12-06 — BMR-002 and VIG-001 r5: role biomechanics, first slice
+- BMR-002: a cited biomechanics specification for every role (batter and its shots, pace, spin, fielder, keeper, umpire, right- and left-handers), with measurable checks and a build order. Sources SRC-073–099; registry tiers aligned to Directive §6 (SRC-071/072 corrected).
+- Drive: the bottom hand releases after the extension (wrist bend 97° → at most 86° holding, 5° released).
+- Keeper: crouch → out of the stance → rises with the bounce to gather at about waist height, with a give.
+- Umpire: 3.5 m behind the stumps, in line, out of the run-up; hands clasped; watches the front foot at the stride.
+- Fielders: walk in 2.4 m and set as the ball reaches the striker. No simulation change.
+
 ## 2026-12-06 — VIG-001 r4: a real two-handed cricket grip
 - Batting clips: hands oppose round the handle, V's between the splice and the outside edge (SRC-071, SRC-072). Fingers close round the handle (axis through the finger-curl centre). Diagonal grip. Elbows placed so the forearms point into the hands (wrist bend at most 41–74° except the drive's follow-through).
 - Runtime arm IK follows the clip's grip in the bat's frame (no fixed offsets). Game LODs, animation files and markers regenerated.

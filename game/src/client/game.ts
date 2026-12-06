@@ -19,7 +19,7 @@ let assetsP: Promise<CharAssets> | null = null;
 const characterAssets = () => (assetsP ??= loadCharacters());
 import {
   BatterRig, InstancedRigs, type BowlerStyle, familyFor, handWorld, makeRig, placeRig, poseBowler, poseHands, poseKeeper, poseReady,
-  poseRun, poseSignal, poseThrow, poseUmpire, type Rig,
+  poseRun, poseSignal, poseThrow, poseUmpire, poseWalk, type Rig,
 } from './figure';
 import { play } from './audio';
 import type { Stage } from './stage';
@@ -331,14 +331,21 @@ abstract class BaseMode {
     // keeper
     const kp = snap && kIdx >= 0 ? snap.fielders[kIdx]! : null;
     if (kp && snap && (kp.speed > 0.3 || this.ballNear(kp.pos, snap.ball))) this.poseFielder(this.keeper, 'keeper', kp.pos, kp.speed, kIdx, snap.ball, t);
-    else { const h = kp?.pos ?? this.field[kIdx]?.home ?? [G.batterStumpsX + 13, 0.4, 0]; placeRig(this.keeper, h, [-1, 0, 0]); poseKeeper(this.keeper); }
-    // fielders (instanced)
-    const others = this.field.map((f, i) => ({ f, i })).filter(x => x.f.role !== 'bowler' && x.f.role !== 'keeper');
-    others.forEach(({ f, i }, k) => {
-      const rig = this.crowd.rigs[k]; if (!rig) return;
-      const s = snap?.fielders[i];
-      this.poseFielder(rig, `f${i}`, s?.pos ?? f.home, s?.speed ?? 0, i, snap?.ball ?? null, t);
-    });
+    else { const h = kp?.pos ?? this.field[kIdx]?.home ?? [G.batterStumpsX + 13, 0.4, 0]; placeRig(this.keeper, h, [-1, 0, 0]); this.keeperPhase(h, t, live); }
+    // fielders (instanced): walk in with the bowler and set as the ball reaches the striker (BMR-002 §4), then the play
+    // until the delivery is computed (at the front-foot call), estimate its arrival from the release speed, so the
+    // walk-in does not jump when the real trajectory appears (it then differs by a few hundredths of a second)
+    const tSet = this.traj ? (this.res?.contact?.t ?? passTime(this.traj))
+      : G.batterCreaseX / (0.9 * (DELIVERIES[this.deliveryId]?.speed ?? 30));   // bowling crease at x = 0
+    {
+      const others = this.field.map((f, i) => ({ f, i })).filter(x => x.f.role !== 'bowler' && x.f.role !== 'keeper');
+      others.forEach(({ f, i }, k) => {
+        const rig = this.crowd.rigs[k]; if (!rig) return;
+        const s = snap?.fielders[i];
+        if (!s && this.walkIn(rig, `f${i}`, f.home, t, tSet)) return;
+        this.poseFielder(rig, `f${i}`, s?.pos ?? f.home, s?.speed ?? 0, i, snap?.ball ?? null, t);
+      });
+    }
     this.crowd.sync();
     // ball: in the hand until release; the play's ball once it has started; otherwise the delivery
     if (this.phase === 'runup' || (this.phase === 'live' && t < 0)) { if (skB) skB.ballWorld(this.ball.position); else handWorld(this.bowler, style.arm, this.ball.position); this.ball.visible = true; }
@@ -356,7 +363,9 @@ abstract class BaseMode {
       if (i < 3) { c.rotation.x = broken ? (i - 1) * 0.25 : 0; c.rotation.z = broken ? 0.35 : 0; }
       else { c.position.y = G.stumpHeight + 0.012 + (broken ? 0.25 + 0.1 * i : 0); c.rotation.z = broken ? i : 0; }
     });
-    // umpire
+    // umpire: in line behind the bowler's stumps, about 3.5 m back (SRC-079), a little to the side away from the run-up
+    // (a bowler over the wicket runs in on his bowling-arm side)
+    placeRig(this.umpire, [G.bowlerStumpsX - UMPIRE_BACK, style.arm === 'R' ? -0.3 : 0.3, 0], [1, 0, 0]);
     if (this.signal && (this.phase === 'dead' || this.phase === 'live')) poseSignal(this.umpire, this.signal, now / 1000);
     else poseUmpire(this.umpire, t);
     const b = this.traj?.events.bounce;
@@ -378,6 +387,46 @@ abstract class BaseMode {
     return { striking };
   }
 
+  /**
+   * Keeper phases (BMR-002 §5): full crouch through the run-up; out of the stance onto the balls of the feet at the
+   * delivery stride; gloves low until the bounce; then body and gloves rise with the ball to gather it about waist
+   * height where it reaches him, with a short give. Frozen at the bat's contact (the play takes over from there).
+   */
+  private keeperPhase(h: Vec3, t: number, live: boolean) {
+    const tr = this.traj;
+    if (!tr || !live || this.phase === 'dead') { poseKeeper(this.keeper, this.phase === 'dead' ? 0.7 : 0.15); return; }
+    const tc = this.res?.contact?.t ?? null, tt = tc !== null ? Math.min(t, tc) : t;
+    let rise = tt < -0.45 ? 0 : 0.15 * Math.min(1, (tt + 0.45) / 0.35), handsH: number | null = null, give = 0;
+    const tb = tr.events.bounce?.t;
+    const at = arrivalAt(tr.samples, h[0]);                     // where and when the ball reaches him
+    if (tb !== undefined && at && tt >= tb) {
+      const u = Math.min(1, (tt - tb) / Math.max(0.05, at.t - tb)), e = u * u * (3 - 2 * u);
+      const z = Math.max(0.15, at.p[2]);
+      rise = rise + (Math.min(1, Math.max(0.15, (z - 0.48) / 0.44)) - rise) * e;   // pelvis to the ball's height
+      handsH = 0.12 + (z - 0.12) * e;
+      if (tt > at.t) give = Math.min(1, (tt - at.t) / 0.12);
+    }
+    poseKeeper(this.keeper, rise, handsH, give);
+  }
+
+  /** Fielders walk in 2-3 steps with the bowler (SRC-078) and arrive at their place as the ball reaches the striker. */
+  private walkIn(rig: Rig, key: string, home: Vec3, t: number, tSet: number): boolean {
+    const dx = G.batterStumpsX - home[0], dy = -home[1], d = Math.hypot(dx, dy);
+    if (d < WALK_IN.closeCatcher) return false;                // slips, gully, short leg: already set
+    const dir: Vec3 = [dx / d, dy / d, 0];
+    const pre = this.phase === 'ready' || this.phase === 'aim';
+    const walking = (this.phase === 'runup' || this.phase === 'live') && t < tSet;
+    if (!pre && !walking) return false;
+    const t0 = tSet - WALK_IN.dist / WALK_IN.speed;
+    const u = pre ? 0 : Math.min(1, Math.max(0, (t - t0) / (tSet - t0)));
+    const p: Vec3 = [home[0] - dir[0] * WALK_IN.dist * (1 - u), home[1] - dir[1] * WALK_IN.dist * (1 - u), 0];
+    placeRig(rig, p, dir);
+    if (pre || u <= 0) poseReady(rig, 0.15);
+    else if (u < 0.92) poseWalk(rig, this.cycle(key, p) * 2.6 / 1.5, 0.15 + 0.35 * u);
+    else poseReady(rig, 0.6);                                  // the ready ('goalkeeper') position as the ball arrives
+    return true;
+  }
+
   private ballNear(p: Vec3, ball: Vec3) { return Math.hypot(ball[0] - p[0], ball[1] - p[1]) < 3; }
   private poseFielder(rig: Rig, key: string, pos: Vec3, speed: number, idx: number, ball: Vec3 | null, t: number) {
     const ev = this.playSim?.events ?? [], name = this.fielderName(idx);
@@ -391,6 +440,23 @@ abstract class BaseMode {
     else poseReady(rig, this.phase === 'live' ? 0.6 : 0.3);
   }
 }
+
+/** When and how high the delivery reaches x (sim): from the samples, or extrapolated ballistically past the last one
+ *  (the flight is only integrated to 3 m behind the stumps; a keeper standing back is ~13 m). Presentation only. */
+function arrivalAt(samples: readonly { t: number; p: Vec3 }[], x: number): { t: number; p: Vec3 } | null {
+  const hit = samples.find(q => q.p[0] >= x); if (hit) return hit;
+  const n = samples.length; if (n < 2) return null;
+  const a = samples[n - 2]!, b = samples[n - 1]!, dt = b.t - a.t; if (dt <= 0) return null;
+  const vx = (b.p[0] - a.p[0]) / dt, vz = (b.p[2] - a.p[2]) / dt; if (vx <= 0.5) return null;
+  const tau = (x - b.p[0]) / vx;
+  return { t: b.t + tau, p: [x, b.p[1] + (b.p[1] - a.p[1]) / dt * tau, Math.max(0.05, b.p[2] + vz * tau - 4.905 * tau * tau)] };
+}
+
+/** Walk-in (BMR-002 §4; SRC-078: 2-3 steps): distance (m), walking speed (m/s), and the distance from the striker
+ *  inside which a fielder is a close catcher and does not walk in. PROPOSAL values. */
+const WALK_IN = { dist: 2.4, speed: 1.5, closeCatcher: 15 };
+/** Bowler's-end umpire distance behind the stumps (m): SRC-079 suggests about 3-4 m. */
+const UMPIRE_BACK = 3.5;
 
 /** You bat; the computer bowls and fields. */
 /** Loft intent for the lofted drive (deg past vertical at contact; RES-003 §3.1): Q lower, E higher. */
