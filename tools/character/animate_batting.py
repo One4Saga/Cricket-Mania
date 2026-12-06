@@ -16,7 +16,7 @@ from mathutils import Vector, Matrix, Euler, Quaternion
 
 ARGS = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:]
 BLEND = ARGS[ARGS.index('--blend') + 1]; OUT = ARGS[ARGS.index('--out') + 1]
-SHOT = ARGS[ARGS.index('--shot') + 1] if '--shot' in ARGS else 'defence'   # defence | drive
+SHOT = ARGS[ARGS.index('--shot') + 1] if '--shot' in ARGS else 'defence'   # defence | drive | backdef
 FPS = 60
 bpy.ops.wm.open_mainfile(filepath=BLEND)
 scene = bpy.context.scene; scene.render.fps = FPS
@@ -82,7 +82,7 @@ BODY = [
 # feet: (x, y) position and yaw; z = ankle height when planted
 FOOT_L = [(0.00, -0.04, -0.22, -62), (0.80, -0.04, -0.22, -62), (1.05, -0.14, -0.74, -40), (T_END, -0.14, -0.74, -40)]   # front foot strides to the ball
 FOOT_R = [(0.00, 0.02, 0.24, -92), (0.45, 0.02, 0.24, -92), (0.60, -0.03, 0.29, -96), (T_END, -0.03, 0.29, -96)]       # back foot: back and across in the trigger
-LIFT_L = (0.82, 1.03, 0.07)    # front foot clears the ground between these times
+LIFT = {'L': (0.82, 1.03, 0.07)}   # per foot: lifted between these times, peak height (m)
 # bat: hands point H, toe point T, face direction F
 BAT = [
     (0.00, V((-0.30, -0.02, 0.84)), V((-0.22, 0.30, 0.03)), V((-0.55, -0.83, 0.0))),     # grounded behind the back toe
@@ -108,6 +108,26 @@ if SHOT == 'drive':
         (1.22, V((-0.20, -0.70, 0.96)), V((-0.15, -1.25, 0.32)), V((0.0, -0.6, 0.8))),     # extension through the line
         (1.50, V((-0.12, -0.46, 1.52)), V((-0.04, -0.12, 2.30)), V((0.2, -0.95, 0.3))),    # high finish over the front shoulder
         (2.00, V((-0.12, -0.46, 1.50)), V((-0.04, -0.13, 2.28)), V((0.2, -0.95, 0.3))),
+    ]
+if SHOT == 'backdef':
+    # Back-foot defence (PROPOSAL; references to be added to VBR-002): from the backlift the back foot steps back and
+    # across toward off stump, landing parallel to the crease; the front foot follows back beside it; the body stays tall
+    # and side-on, head over the ball; the bat comes down straight with the handle ahead of the blade (face angled down),
+    # meeting the ball at about hip height under the eyes beside the back pad (contact 0.25 m deeper than the stance,
+    # as in the simulation's back-foot contact point).
+    BODY[4:] = [
+        (1.08, V((-0.08, 0.35, PELVIS_H - 0.08)), -94, -88, 10, 4),     # weight over the back foot
+        (1.60, V((-0.08, 0.35, PELVIS_H - 0.08)), -94, -88, 11, 4),
+        (2.00, V((-0.07, 0.32, PELVIS_H - 0.09)), -93, -88, 10, 3),
+    ]
+    FOOT_R[:] = [(0.00, 0.02, 0.24, -92), (0.45, 0.02, 0.24, -92), (0.60, -0.03, 0.29, -96), (0.82, -0.03, 0.29, -96),
+                 (0.98, -0.13, 0.52, -92), (T_END, -0.13, 0.52, -92)]          # back and across, parallel to the crease
+    FOOT_L[:] = [(0.00, -0.04, -0.22, -62), (0.92, -0.04, -0.22, -62), (1.08, -0.06, 0.04, -66), (T_END, -0.06, 0.04, -66)]  # front foot follows back
+    LIFT.clear(); LIFT.update({'R': (0.82, 0.98, 0.06), 'L': (0.92, 1.08, 0.05)})
+    BAT[4:] = [
+        (1.08, V((-0.26, 0.16, 1.04)), V((-0.24, 0.36, 0.20)), V((0.05, -0.93, -0.36))),   # contact: under the eyes, handle ahead
+        (1.60, V((-0.26, 0.15, 1.03)), V((-0.24, 0.35, 0.19)), V((0.05, -0.93, -0.36))),   # held: soft hands, ball dropped dead
+        (2.00, V((-0.27, 0.11, 1.00)), V((-0.24, 0.28, 0.16)), V((-0.1, -0.95, -0.3))),
     ]
 GRIP_TOP, GRIP_BOTTOM = 0.035, -0.055        # top (left) and bottom (right) hand centres along the handle from H
 PALM_OFF = 0.045                             # wrist joint behind the handle (back of the bat) - PROPOSAL
@@ -138,7 +158,8 @@ for f in frames:
     for side, track in (('L', FOOT_L), ('R', FOOT_R)):
         x, y, yaw = keyed([(k[0], k[1]) for k in track], t), keyed([(k[0], k[2]) for k in track], t), keyed([(k[0], k[3]) for k in track], t)
         z = ANKLE_H
-        if side == 'L' and LIFT_L[0] < t < LIFT_L[1]: z += LIFT_L[2] * math.sin(math.pi * (t - LIFT_L[0]) / (LIFT_L[1] - LIFT_L[0]))
+        lf = LIFT.get(side)
+        if lf and lf[0] < t < lf[1]: z += lf[2] * math.sin(math.pi * (t - lf[0]) / (lf[1] - lf[0]))
         tgt, pole = IK[('leg', side)]; tgt.location = V((x, y, z))
         toe = V((math.sin(math.radians(yaw)), -math.cos(math.radians(yaw)), 0))     # rest toes point -Y; rotz(yaw)
         pole.location = V((x, y, 0.5)) + toe * 1.0                                   # knees over the toes
@@ -241,7 +262,7 @@ worst = max(max(m['gripErrL'], m['gripErrR']) for m in measures)
 cf = int(1.08 * FPS)
 json.dump({'fps': FPS, 'start_t': 0.0, 'contacts': [], 'release_point': measures[cf]['hands'],   # viewer: the marker shows the hands at the contact pose
            'events': {'stance': 0, 'trigger': int(0.55 * FPS), 'backlift': int(0.80 * FPS), 'contact': cf, 'BR': cf},
-           'measures': measures, 'gripErrMax': worst, 'shot': {'defence': 'forward defence', 'drive': 'straight drive'}[SHOT]}, open(OUT.replace('.glb', '_markers.json'), 'w'))
+           'measures': measures, 'gripErrMax': worst, 'shot': {'defence': 'forward defence', 'drive': 'straight drive', 'backdef': 'back-foot defence'}[SHOT]}, open(OUT.replace('.glb', '_markers.json'), 'w'))
 bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', export_animations=True, export_animation_mode='SCENE',
                           export_skins=True, export_yup=True, export_force_sampling=True, export_frame_range=False)
 print('BATTING', json.dumps({'frames': len(frames), 'gripErrMax_m': round(worst, 4), 'batShiftMax_m': round(max(SHIFT.values()), 3),

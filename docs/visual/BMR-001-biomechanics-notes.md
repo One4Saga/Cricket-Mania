@@ -150,3 +150,25 @@ Review 20: a 0.1 mm grip error is a *constraint* measure. Moving the bat up to 2
 - The bottom arm is at its reach limit in the stance and the defence. It should be looser: the grip and hand spacing, or the shoulder line, need revisiting.
 - In the defence the head should be over the front knee; here it is about 16 cm behind the front ankle.
 - Weight on the front foot in the defence is 0.73–0.74 by the pelvis proxy. This is a pelvis-position proxy, not a centre-of-mass calculation.
+
+## Back-foot defence (first pass, 2026-12-06; PROPOSAL, references to be added to VBR-002)
+
+**Movement:** from the shared stance, trigger and backlift:
+- the back foot steps back and across toward off stump, landing parallel to the crease;
+- the front foot follows back beside it;
+- the body stays tall and side-on, with the head over the ball;
+- the bat comes down straight with the handle ahead of the blade (face angled down) and meets the ball at about hip height under the eyes, beside the back pad;
+- the hands play 0.24 m deeper than in the stance, close to the simulation's back-foot contact point (0.25 m).
+
+**Pose check** (implementation measurements):
+
+| Measure | Value |
+|---|---|
+| Bat shift | 0 |
+| Grip error | 0 |
+| Body correction | ≤ 3.9 cm |
+| Weight-front proxy at contact | 0.38 (mostly on the back foot, as it should be) |
+
+The first attempt had the weight at 0.58 on the front foot, with the pelvis midway between the feet. Moving the pelvis back over the back foot, and playing the bat deeper with it, fixed this.
+
+Generalised foot lifts: any foot can lift during a step (`LIFT` per side).
