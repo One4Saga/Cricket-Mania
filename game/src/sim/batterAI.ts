@@ -10,7 +10,7 @@
 import { BALL, GEOMETRY as G, PITCHES } from './params';
 import { type Sample, type Trajectory, simulateDelivery } from './ball';
 import { DELIVERIES, aeroFor } from './delivery';
-import { BAT, SHOTS, type ShotId, handsHeightFor, idealSwingStart } from './bat';
+import { BAT, SHOTS, STEER_T, findContact, type Foot, type ShotId, type ShotInput, contactXFor, handsHeightFor, idealSwingStart } from './bat';
 import { type Rng, gauss } from './rng';
 import { type Vec3 } from './vec';
 
@@ -35,19 +35,32 @@ export interface Situation {
 
 /** Pick a shot direction (aimDeg, + = off side) within [lo, hi] that is farthest, in angle, from the visible fielders
  *  in front of square. Ring fielders count more than boundary riders (a gap in the ring is runs). */
-export function chooseGap(field: readonly Vec3[], lo: number, hi: number): number {
+export function chooseGap(field: readonly Vec3[], lo: number, hi: number, deepOnly = false): number {
   let best = (lo + hi) / 2, bestScore = -Infinity;
   for (let a = lo; a <= hi; a += 2.5) {
     let score = Infinity;
     for (const f of field) {
       const dx = G.batterStumpsX - f[0], dy = f[1], r = Math.hypot(dx, dy);
       if (r < 8 || dx < -2) continue;                                   // close catchers and fielders behind square
+      if (deepOnly && r < DEEP_R) continue;                             // a loft clears the ring: only the deep matters
       const ang = Math.atan2(dy, dx) * 180 / Math.PI;
       score = Math.min(score, Math.abs(ang - a) * (r < 40 ? 1 : 1.6));
     }
     if (score > bestScore) { bestScore = score; best = a; }
   }
   return best;
+}
+
+/** Fielders this far from the striker are "in the deep" (on or near the rope). */
+const DEEP_R = 45;
+/** Visible deep fielders within an angular range in front of square. */
+export function deepIn(field: readonly Vec3[], lo: number, hi: number): number {
+  let n = 0;
+  for (const f of field) {
+    const dx = G.batterStumpsX - f[0], dy = f[1], r = Math.hypot(dx, dy), ang = Math.atan2(dy, dx) * 180 / Math.PI;
+    if (r >= DEEP_R && dx > -2 && ang >= lo - 10 && ang <= hi + 10) n++;
+  }
+  return n;
 }
 
 /** Deliveries this batter has seen in the innings (their types are revealed by flight after each ball). */
@@ -147,9 +160,19 @@ function quadFit(ts: number[], ys: number[]) {
 }
 
 export interface AIDecision {
-  shot: ShotId | null; ts: number; aimDeg: number; yLine: number; handsZ: number;
+  shot: ShotId | null; ts: number; aimDeg: number; yLine: number; handsZ: number; foot: Foot;
+  /** Loft intent for a lofted stroke (same mechanic as the player's Q/E). */
+  loftDeg?: number;
+  /** The contact time the batter's own prediction expects (sets when the last useful look can be). */
+  plannedContact?: number;
+  /** BAT-006: when the shot and footwork were decided (the step cannot start earlier). */
+  decidedAt?: number;
+  /** BAT-007: the late correction of line and hands height, effective only after it was seen. */
+  steer?: { t: number; yLine: number; handsZ: number };
   /** The swing start the batter's own prediction called for (before motor noise); used for late adjustment. */
   planned?: number;
+  /** The earliest swing start the first read allowed (decision + reaction); refine() never goes earlier (BAT-005). */
+  earliest?: number;
   reason: string;          // cricket-language explanation for feedback/debug
   read: { length: number; line: number; height: number } | null;
 }
@@ -157,7 +180,7 @@ export interface AIDecision {
 /** Cricket judgement. Lengths in m from the striker's stumps. */
 export function decide(obs: Observation, profile: BatterProfile, situation: Situation, rng: Rng): AIDecision {
   const pred = predict(obs);
-  const none = (reason: string, read: AIDecision['read'] = null): AIDecision => ({ shot: null, ts: 0, aimDeg: 0, yLine: 0, handsZ: BAT.handsZ, reason, read });
+  const none = (reason: string, read: AIDecision['read'] = null): AIDecision => ({ shot: null, ts: 0, aimDeg: 0, yLine: 0, handsZ: BAT.handsZ, foot: 'front', reason, read });
   if (!pred) return none('did not pick it up');
   const b = pred.find((q, i) => i > 0 && q.p[2] <= 0.0365 && pred[i - 1]!.p[2] > q.p[2]);   // first predicted bounce
   const atBat = pred.find(q => q.p[0] >= BAT.handsX) ?? pred[pred.length - 1]!;
@@ -173,21 +196,30 @@ export function decide(obs: Observation, profile: BatterProfile, situation: Situ
     const rrr = situation.runsNeeded / situation.ballsLeft * 6;
     aggression += Math.max(-0.2, Math.min(0.45, (rrr - 7.5) * 0.06));
   } else if (situation.ballsLeft <= 12) aggression += 0.25;             // setting a total: late-innings acceleration
+  if (situation.ballsLeft <= 18) aggression += 0.1;                     // final overs (either innings): urgency
   if (situation.wicketsDown >= 3 && situation.ballsBowled < situation.oversTotal * 2) aggression -= 0.2;   // early collapse: consolidate
+  if (situation.wicketsDown >= 7 && situation.ballsLeft > 18) aggression -= 0.1;                          // tail exposed: protect wickets
   aggression = Math.max(0, Math.min(1, aggression));
 
   // Cricket knowledge (lengths scaled for spin, which is slower and dips)
   const full = spin ? 2.5 : 3.5, good = spin ? 5.5 : 7.5;
   const onStumps = Math.abs(line) <= G.stumpHalfWidth + 0.08;
   const outsideOff = line > 0.28, legSide = line < -0.25;
-  let shot: ShotId | null; let reason: string; let aim = 0;
+  let shot: ShotId | null; let reason: string; let aim = 0; let loftDeg: number | undefined;
+  const [aLo, aHi] = outsideOff ? [10, 70] : legSide ? [-70, -10] : [-35, 35];
+  const deep = situation.field ? deepIn(situation.field, aLo, aHi) : 2;   // without field info assume a guarded deep
   if (height > 1.35) { shot = null; reason = 'short and rising — sways out of the line'; }
   else if (length < 1.0 && length >= 0) { shot = 'defend'; reason = 'yorker — digs it out'; }
   else if (length < 0) { shot = aggression > 0.4 ? 'drive' : 'defend'; reason = 'full toss — puts it away'; }
   else if (outsideOff && !(length < full) && rng() < profile.discipline) { shot = null; reason = 'outside off — leaves it'; }
   else if (length < full) {
-    shot = aggression > 0.6 && rng() < aggression ? 'loft' : 'drive';
-    reason = length < 2 ? 'overpitched — drives' : 'full — gets forward and drives';
+    // Situational power hitting (D-026): lofts become attractive with intent AND an empty deep in that arc.
+    const lure = aggression + (deep === 0 ? 0.2 : deep === 1 ? 0.05 : -0.1);
+    shot = lure > 0.5 && rng() < lure ? 'loft' : 'drive';
+    reason = shot === 'loft' ? (deep === 0 ? 'full — goes over the top, nobody in the deep' : 'full — takes on the fielder in the deep')
+      : length < 2 ? 'overpitched — drives' : 'full — gets forward and drives';
+  } else if (spin && length < good && aggression > 0.65 && deep <= 1 && rng() < (aggression - 0.5) * profile.skill) {
+    shot = 'loft'; reason = 'spin, good length — skilled attacking batter goes over the top';
   } else if (length < good) {
     shot = onStumps || !outsideOff ? (aggression > 0.75 && rng() < 0.4 ? 'drive' : 'defend') : 'drive';
     reason = onStumps ? 'good length on the stumps — defends' : 'good length — plays at it';
@@ -195,20 +227,30 @@ export function decide(obs: Observation, profile: BatterProfile, situation: Situ
     shot = 'defend'; reason = 'short — back and across, defends (pull and cut arrive in M5)';
   }
   if (shot === 'drive' || shot === 'loft') {
-    const [lo, hi] = outsideOff ? [10, 70] : legSide ? [-70, -10] : [-35, 35];
-    aim = situation.field ? chooseGap(situation.field, lo, hi) + (rng() - 0.5) * 10 * (1.2 - profile.skill) : lo + (hi - lo) * rng();
+    aim = situation.field ? chooseGap(situation.field, aLo, aHi, shot === 'loft') + (rng() - 0.5) * 10 * (1.2 - profile.skill) : aLo + (aHi - aLo) * rng();
+    // Loft intent: for six over an empty deep, high; otherwise medium-high to clear a ring fielder.
+    if (shot === 'loft') loftDeg = deep === 0 || aggression > 0.8 ? 32 : 24;
   }
   if (!shot) return none(reason, read);
 
+  // Footwork from the read length (public information): forward to anything pitched up, back to the short ball.
+  // Weaker batters misjudge the in-between lengths more often.
+  const backFrom = spin ? 4.6 : 6.4;   // PROVISIONAL length (m from stumps) beyond which the batter goes back
+  const fuzz = (1.2 - profile.skill) * 1.2 * (rng() - 0.5);
+  const foot: Foot = length >= 0 && length + fuzz > backFrom ? 'back' : 'front';
   // Execution: plan the swing on the PREDICTED flight, then reaction limit and motor noise.
-  const yLine = line + gauss(rng) * 0.03 * (1.4 - profile.skill);
-  const handsZ = handsHeightFor(pred);
-  const ideal = idealSwingStart(pred, { shot, aimDeg: aim, yLine, handsZ });
+  const atFoot = pred.find(q => q.p[0] >= contactXFor(foot)) ?? atBat;
+  const yLine = atFoot.p[1] + gauss(rng) * 0.03 * (1.4 - profile.skill);
+  const handsZ = handsHeightFor(pred, foot);
+  const decidedAt = obs.tObs;
+  const ideal = idealSwingStart(pred, { shot, aimDeg: aim, yLine, handsZ, foot, decidedAt, ...(loftDeg === undefined ? {} : { loftDeg }) });
   if (ideal === null) return none('could not get a bat on it — leaves', read);
   const earliest = obs.tObs + profile.reaction;
   let ts = ideal + gauss(rng) * profile.timingSigma;
   if (ts < earliest) { ts = earliest; reason += ' (hurried)'; }
-  return { shot, ts, aimDeg: aim, yLine, handsZ, reason, read, planned: ideal };
+  const lf = loftDeg === undefined ? {} : { loftDeg };
+  const pc = findContact(pred, { shot, aimDeg: aim, yLine, handsZ, foot, decidedAt, ts: ideal, ...lf });
+  return { shot, ts, aimDeg: aim, yLine, handsZ, foot, decidedAt, ...lf, plannedContact: pc ? pc.t : ideal + 0.5 * SHOTS[shot].T, reason: `${reason}${foot === 'back' ? ' (back foot)' : ''}`, read, planned: ideal, earliest };
 }
 
 /** Late adjustment: the shot and its timing are committed; the bat line and hands height still follow the ball
@@ -217,16 +259,32 @@ export function refine(plan: AIDecision, late: Observation, profile: BatterProfi
   if (!plan.shot) return plan;
   const pred = predict(late);
   if (!pred) return plan;
-  const atBat = pred.find(q => q.p[0] >= BAT.handsX);
+  const atBat = pred.find(q => q.p[0] >= contactXFor(plan.foot));
   if (!atBat) return plan;
-  const yLine = atBat.p[1] + gauss(rng) * 0.02 * (1.4 - profile.skill), handsZ = handsHeightFor(pred);
+  const yLine = atBat.p[1] + gauss(rng) * 0.02 * (1.4 - profile.skill), handsZ = handsHeightFor(pred, plan.foot);
+  // BAT-007: the correction starts after this look and is complete one visuomotor delay after it; the bat's path
+  // before the look is unchanged.
+  const steer = { t: late.tObs + AI.visuomotor - STEER_T, yLine, handsZ };
   // Swing-speed modulation: what was seen late can shift the timing a little (up to ~30 ms for the best players).
+  // Timing can only be changed while the swing has not started, and never to before the batter could have acted on
+  // this later look (or on the first read). Once the swing is under way only the bat's line and height are steered.
   let ts = plan.ts;
-  if (plan.planned !== undefined) {
-    const again = idealSwingStart(pred, { shot: plan.shot, aimDeg: plan.aimDeg, yLine, handsZ });
-    if (again !== null) { const lim = 0.035 * profile.skill; ts += Math.max(-lim, Math.min(lim, again - plan.planned)); }
+  const minTs = Math.max(plan.earliest ?? -Infinity, late.tObs + AI.visuomotor);
+  if (plan.planned !== undefined && late.tObs < plan.ts && minTs <= plan.ts) {
+    const again = idealSwingStart(pred, { shot: plan.shot, aimDeg: plan.aimDeg, yLine: plan.yLine, handsZ: plan.handsZ, foot: plan.foot, decidedAt: plan.decidedAt, steer, ...(plan.loftDeg === undefined ? {} : { loftDeg: plan.loftDeg }) });
+    if (again !== null) { const lim = 0.035 * profile.skill; ts = Math.max(minTs, ts + Math.max(-lim, Math.min(lim, again - plan.planned))); }
   }
-  return { ...plan, ts, yLine, handsZ };
+  return { ...plan, ts, steer };
+}
+
+/** The authoritative shot record for a decision (null = no stroke offered). */
+export function shotInputOf(d: AIDecision): ShotInput | null {
+  if (!d.shot) return null;
+  const s: ShotInput = { shot: d.shot, ts: d.ts, aimDeg: d.aimDeg, yLine: d.yLine, handsZ: d.handsZ, foot: d.foot };
+  if (d.decidedAt !== undefined) s.decidedAt = d.decidedAt;
+  if (d.steer) s.steer = d.steer;
+  if (d.loftDeg !== undefined) s.loftDeg = d.loftDeg;
+  return s;
 }
 
 /** One full ball for the computer batter. `traj` reaches the AI only through observe(). */
@@ -235,8 +293,9 @@ export function playBall(traj: Trajectory, deliveryId: string, profile: BatterPr
   const premeditate = rng() < 0.15 * (situation.runsNeeded !== null && situation.ballsLeft > 0 && situation.runsNeeded / situation.ballsLeft > 1.6 ? 3 : 1);
   const plan = decide(observe(traj, premeditate ? AI.decisionTime * 0.6 : AI.decisionTime, profile, cue, rng), profile, situation, rng);
   if (!plan.shot) return plan;
-  // The bat keeps being steered during the downswing until ~visuomotor delay before the expected contact.
-  const lastLook = Math.max(plan.ts - AI.lateLag, plan.ts + 0.8 * SHOTS[plan.shot].T - AI.visuomotor);
+  // The last look that can still steer the bat is one visuomotor delay before the contact the batter expects.
+  const expected = plan.plannedContact ?? plan.ts + 0.5 * SHOTS[plan.shot].T;
+  const lastLook = Math.max(plan.ts - AI.lateLag, expected - AI.visuomotor);
   return refine(plan, observe(traj, lastLook, profile, cue, rng), profile, rng);
 }
 

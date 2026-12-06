@@ -4,6 +4,7 @@
  * one shadow-casting light with a tight frustum around the pitch.
  */
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { GEOMETRY as G, DEFAULT_VENUE, type Vec3 } from '../sim';
 import { toThree } from './coords';
 
@@ -64,18 +65,25 @@ export function buildStage(): Stage {
   for (let i = 0; i <= 24; i++) { const a = -Math.PI / 2 + Math.PI * i / 24; outline.push([G.batterStumpsX + r30 * Math.cos(a), r30 * Math.sin(a), 0.02]); }
   for (let i = 0; i <= 24; i++) { const a = Math.PI / 2 + Math.PI * i / 24; outline.push([G.bowlerStumpsX + r30 * Math.cos(a), r30 * Math.sin(a), 0.02]); }
   for (const s of [-1, 1]) for (let i = 1; i < 8; i++) outline.push([G.bowlerStumpsX + (G.batterStumpsX - G.bowlerStumpsX) * i / 8, s * r30, 0.02]);
-  for (const p of outline) { const d = new THREE.Mesh(dotGeo, dotMat); d.rotation.x = -Math.PI / 2; toThree(p, d.position); dots.add(d); }
-  scene.add(dots);
+  // one instanced draw call for all 64 discs (was 64 meshes - the largest share of the stage's draw calls; PERF-V)
+  const inst = new THREE.InstancedMesh(dotGeo, dotMat, outline.length), mtx = new THREE.Matrix4(), q = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0));
+  outline.forEach((p, i) => inst.setMatrixAt(i, mtx.compose(toThree(p), q, new THREE.Vector3(1, 1, 1))));
+  dots.add(inst); scene.add(dots);
 
   // pitch strip and creases (Laws 6-7)
   flatRect(scene, G.bowlerStumpsX - 1.6, G.batterStumpsX + 1.6, -G.pitchHalfWidth, G.pitchHalfWidth, 0.01, 0xcdb683);
   const white = 0xf8f8f4, lineW = 0.05;
-  for (const x of [0, G.batterCreaseX]) flatRect(scene, x - lineW / 2, x + lineW / 2, -1.83, 1.83, 0.012, white, false);   // popping creases
-  for (const x of [G.bowlerStumpsX, G.batterStumpsX]) flatRect(scene, x - lineW / 2, x + lineW / 2, -1.32, 1.32, 0.012, white, false); // bowling creases
+  // all crease lines in one merged mesh (one draw call; was 8 meshes)
+  const creases = new THREE.Group();
+  for (const x of [0, G.batterCreaseX]) flatRect(creases, x - lineW / 2, x + lineW / 2, -1.83, 1.83, 0.012, white, false);   // popping creases
+  for (const x of [G.bowlerStumpsX, G.batterStumpsX]) flatRect(creases, x - lineW / 2, x + lineW / 2, -1.32, 1.32, 0.012, white, false); // bowling creases
   for (const s of [-1, 1]) {                                                                                       // return creases
-    flatRect(scene, G.bowlerStumpsX - 1.22, 0, s * 1.32 - lineW / 2, s * 1.32 + lineW / 2, 0.012, white, false);
-    flatRect(scene, G.batterStumpsX, G.batterCreaseX + 2.44, s * 1.32 - lineW / 2, s * 1.32 + lineW / 2, 0.012, white, false);
+    flatRect(creases, G.bowlerStumpsX - 1.22, 0, s * 1.32 - lineW / 2, s * 1.32 + lineW / 2, 0.012, white, false);
+    flatRect(creases, G.batterStumpsX, G.batterCreaseX + 2.44, s * 1.32 - lineW / 2, s * 1.32 + lineW / 2, 0.012, white, false);
   }
+  creases.updateMatrixWorld(true);
+  const lines = mergeGeometries(creases.children.map(c => { const m = c as THREE.Mesh; return m.geometry.clone().applyMatrix4(m.matrixWorld); }));
+  scene.add(new THREE.Mesh(lines, new THREE.MeshLambertMaterial({ color: white })));
 
   // stands: an original low-poly bowl with a coloured fascia
   const standGeo = new THREE.CylinderGeometry(DEFAULT_VENUE.boundaryRadius + 34, DEFAULT_VENUE.boundaryRadius + 14, 16, 64, 1, true);

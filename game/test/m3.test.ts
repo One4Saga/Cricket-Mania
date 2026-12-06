@@ -4,7 +4,7 @@ import { GEOMETRY as G } from '../src/sim/params';
 import { DEFAULT_VENUE, outcomeFromPlay, resolveBall, type Resolution } from '../src/sim/adjudicate';
 import { handsHeightFor, idealSwingStart, type ShotId } from '../src/sim/bat';
 import { FIELD_PRESETS, TRAITS, layoutField, placement, type Fielder, type FielderTraits } from '../src/sim/field';
-import { PlaySim, RUNNERS, type PlayInput } from '../src/sim/play';
+import { PlaySim, RUNNERS, chooseRunOutEnd, type PlayInput } from '../src/sim/play';
 import { OUTFIELD_DEFAULT, simulateFree } from '../src/sim/ball';
 import { applyBall, newMatch } from '../src/sim/match';
 
@@ -41,9 +41,17 @@ describe('fielding play (M3)', () => {
     expect(a.events[0]!.kind).toBe('contact'); expect(a.events.at(-1)!.kind).toBe('dead');
   });
   it('a fielder under a lofted shot attempts the catch; good hands usually hold it', () => {
-    const { tr, r } = shot(2.5, 0.05, 'loft', 0, 0.012);
+    // a loft that comes down inside the field (since M5's calibrated power swing, the cleanest ones clear the rope)
+    let pick: ReturnType<typeof shot> | null = null;
+    for (const late of [0.012, 0.016, 0.02, 0.008, 0.024]) for (const L of [2.5, 3.5]) {
+      const x = shot(L, 0.05, 'loft', 0, late);
+      const s = x.r.after?.samples ?? [], peak = Math.max(0, ...s.map(q => q.p[2]));
+      const l = s.find(q => q.p[2] < 1.6 && q.t > 0.5), inField = l && Math.hypot(l.p[0] - (G.bowlerStumpsX + G.batterStumpsX) / 2, l.p[1]) < 60;
+      if (!pick && peak > 3 && inField) pick = x;
+    }
+    const { tr, r } = pick!;
     const land = r.after!.samples.find(s => s.p[2] < 1.6 && s.t > 0.5)!.p;
-    expect(r.kind === 'runs' || r.kind === 'four' || r.kind === 'six').toBe(true);
+    expect(r.kind === 'runs' || r.kind === 'four').toBe(true);
     let caught = 0, tries = 0;
     for (let seed = 1; seed <= 20; seed++) {
       const f = std(TRAITS.athlete); f[2] = { ...f[2]!, home: [land[0], land[1], 0] };
@@ -53,8 +61,34 @@ describe('fielding play (M3)', () => {
     }
     expect(tries).toBe(20); expect(caught).toBeGreaterThan(12);
   });
+  it('on a no-ball or free hit a catch is possession, not a dismissal: play stays live (Law 21.17; free-hit PC 21.18.2; Codex PR #17)', () => {
+    let pick: ReturnType<typeof shot> | null = null;
+    for (const late of [0.012, 0.016, 0.02, 0.008, 0.024]) for (const L of [2.5, 3.5]) {
+      const x = shot(L, 0.05, 'loft', 0, late);
+      const s = x.r.after?.samples ?? [], peak = Math.max(0, ...s.map(q => q.p[2]));
+      const l = s.find(q => q.p[2] < 1.6 && q.t > 0.5), inField = l && Math.hypot(l.p[0] - (G.bowlerStumpsX + G.batterStumpsX) / 2, l.p[1]) < 60;
+      if (!pick && peak > 3 && inField) pick = x;
+    }
+    const { tr, r } = pick!;
+    const land = r.after!.samples.find(s => s.p[2] < 1.6 && s.t > 0.5)!.p;
+    let held = 0;
+    for (let seed = 1; seed <= 20; seed++) {
+      const f = std(TRAITS.athlete); f[2] = { ...f[2]!, home: [land[0], land[1], 0] };
+      const legal = play(tr, r, f, { seed }).runToEnd();
+      const nb = play(tr, r, f, { seed, catchDismisses: false }).runToEnd();
+      expect(nb.dismissal?.kind).not.toBe('caught');
+      if (legal.dismissal?.kind === 'caught') {
+        held++;
+        const c = nb.events.find(e => e.kind === 'catch')!;
+        expect(c.detail).toContain('not out');
+        expect(nb.events.at(-1)!.t).toBeGreaterThan(c.t);          // the ball did not die at the catch
+      }
+    }
+    expect(held).toBeGreaterThan(10);
+  });
   const findFour = () => {
-    for (const sh of ['drive', 'loft'] as const) for (const L of [2.5, 3, 4]) for (const a of [0, 20, 40, -20, -40]) { const x = shot(L, 0.05, sh, a); if (x.r.kind === 'four') return x; }
+    // angled first: a straight drive goes at the bowler, who stays in the 'empty' field below
+    for (const sh of ['drive', 'loft'] as const) for (const L of [2.5, 3, 4]) for (const a of [20, 40, -20, -40, 0]) { const x = shot(L, 0.05, sh, a); if (x.r.kind === 'four') return x; }
     throw new Error('no four found');
   };
   it('a ball along the ground through an empty region reaches the boundary for four', () => {
@@ -141,5 +175,13 @@ describe('boundary completion (Law 19; review 14 PHY-012)', () => {
     expect(res.boundary).toBe(6);
     const ev = res.events.find(e => e.kind === 'boundary')!;
     expect(ev.t).toBeGreaterThan(c.t + crossing.t + 0.05);             // the six is scored at the landing beyond, later
+  });
+});
+
+describe('run-out end choice (Codex PR #17)', () => {
+  it('throws to the end with the larger margin: the batter more likely to be run out', () => {
+    expect(chooseRunOutEnd([{ end: 'S', margin: 2 }, { end: 'B', margin: -1 }])).toBe('S');
+    expect(chooseRunOutEnd([{ end: 'S', margin: -0.5 }, { end: 'B', margin: 0.3 }])).toBe('B');
+    expect(chooseRunOutEnd([])).toBeNull();
   });
 });

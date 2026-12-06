@@ -9,7 +9,7 @@ describe('bowling action release synchronisation', () => {
   for (const [fam, id] of [['pace', 'pace'], ['finger', 'offbreak'], ['wrist', 'legbreak']] as const)
     for (const arm of ['R', 'L'] as const)
       it(`${fam} ${arm}-arm: the bowling hand is at the simulated release point at t = 0`, () => {
-        const r = makeRig({ shirt: '#fff' }, 1.9), y0 = arm === 'R' ? -0.22 : 0.22;
+        const r = makeRig({ shirt: '#fff' }, 1.9), y0 = arm === 'R' ? 0.22 : -0.22;   // over the wicket (ICC App. A 9)
         placeRig(r, poseBowler(r, { arm, family: fam, runup: 1.4, speed: 6 }, 0, y0), [1, 0, 0]);
         const h = fromThree(handWorld(r, arm, new THREE.Vector3()));
         const rel = [0, y0, DELIVERIES[id]!.releaseHeight];

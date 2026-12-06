@@ -76,7 +76,7 @@ describe('computer batter', () => {
     const pro = errs(PROFILES.pro), tail = errs(PROFILES.tailender);
     expect(pro).toBeGreaterThan(0);          // never perfect
     expect(pro).toBeLessThan(tail);
-  });
+  }, 20000);
   it('makes cricket choices: leaves wide outside off, drives the overpitched ball, defends a yorker, sways from a bouncer', () => {
     const rng = mulberry32(11), prof = PROFILES.pro;
     const choose = (id: string, L: number, y: number) => decide(perceive(deliver(id, L, y), id, prof, { recent: [] }, false, rng), prof, sit, rng);
@@ -95,7 +95,7 @@ describe('computer batter', () => {
       return n;
     };
     expect(lofts(30)).toBeGreaterThan(lofts(6));
-  });
+  }, 20000);   // AI searches many swing starts per ball
   it('genuinely succeeds and fails: a pro connects with most good-length balls but not all, and is dismissed sometimes', () => {
     const rng = mulberry32(21); let contact = 0, out = 0, mem = { recent: [] as string[] };
     const ids = Object.keys(DELIVERIES);
@@ -109,7 +109,7 @@ describe('computer batter', () => {
     }
     expect(contact).toBeGreaterThan(25); expect(contact).toBeLessThan(60);
     expect(out).toBeLessThan(15);
-  });
+  }, 20000);   // AI searches many swing starts per ball
 });
 
 describe('no privileged information (CM-000: the AI never cheats)', () => {

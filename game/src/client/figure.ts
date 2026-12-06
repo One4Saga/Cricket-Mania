@@ -121,7 +121,7 @@ export const familyFor = (deliveryId: string): ActionFamily =>
 export function poseBowler(r: Rig, style: BowlerStyle, t: number, y0: number): Vec3 {
   rest(r);
   const spin = style.family === 'finger' || style.family === 'wrist';
-  const mir = style.arm === 'R' ? 1 : -1;                    // mirror for left-armers
+  const mir = style.arm === 'R' ? -1 : 1;                    // mirror for left-armers (sign fixed with the coords.ts world mapping, 2026-12-06)
   const B = style.arm, F = style.arm === 'R' ? 'L' : 'R';   // bowling arm, front (non-bowling) arm
   const stride = spin ? 0.18 : 0.26;                          // s: delivery stride
   const gather = spin ? 0.18 : 0.24;                          // s: bound before the stride
@@ -207,21 +207,26 @@ export class BatterRig {
     poseRun(r, phase, speed);
   }
   /** @param th bat swing angle (deg) @param stride 0..1 front-foot stride @param follow 0..1 follow-through lean */
-  update(yLine: number, th: number, aimDeg: number, handsZ: number, stride: number, follow: number) {
+  /** @param foot footwork (M5); the body steps to the simulated contact position (sim batterMotion) */
+  update(yLine: number, th: number, aimDeg: number, handsZ: number, stride: number, follow: number, foot: 'front' | 'back' = 'front', handsX: number = BAT.handsX) {
     const r = this.rig;
     for (const s of ['L', 'R'] as const) r.shoulder[s].visible = false;
     this.armL.visible = this.armR.visible = true;
     if (this.carried) this.carried.visible = false;
     rest(r);
     // RH batter: side-on, chest to the off side (+y), feet either side of the line, front (left) foot toward the bowler
-    placeRig(r, [BAT.handsX + 0.32 + 0.05 * (1 - stride), yLine - 0.36, 0], [0.1, 1, 0]);
+    // front foot: the front (left) leg strides down the pitch; back foot: the whole body moves back toward the stumps
+    // the body is placed from the authoritative hands position (sim handsXAt via batterMotion), so it carries the bat
+    const fwd = foot === 'front' ? stride : 0;
+    placeRig(r, [handsX + 0.32 + 0.05 * (1 - fwd), yLine - 0.36, 0], [0.1, 1, 0]);
+    stride = fwd;
     r.pelvis.position.y = (0.9 - 0.08 * stride) * r.k;
     r.spine.rotation.x = 0.32 + 0.12 * stride - 0.15 * follow; r.spine.rotation.z = -0.1 * stride;
     r.hip.L.rotation.z = -0.25 - 0.55 * stride; r.knee.L.rotation.x = -(-0.3 - 0.3 * stride);   // left leg strides down the pitch (-x)
     r.hip.R.rotation.z = 0.12; r.knee.R.rotation.x = -(-0.35 + 0.2 * stride);
     r.hip.L.rotation.x = -(0.15); r.hip.R.rotation.x = -(0.1);
     // hands from the authoritative bat frame
-    const f = batFrame(th, aimDeg, yLine, handsZ);
+    const f = batFrame(th, aimDeg, yLine, handsZ, handsX);
     toThree(f.H, this.b);
     for (const [side, arm] of [['L', this.armL], ['R', this.armR]] as const) {
       r.root.updateMatrixWorld(true);
