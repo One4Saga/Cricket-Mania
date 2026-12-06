@@ -2,6 +2,9 @@
 
 All notable changes to Cricket Mania are recorded here. Dates are UTC+2 (Gaborone).
 
+## 2026-12-06 — VIG-001 r3: skinned batter faces the bowler
+- Merged the world-mapping fix; the skinned batter is turned a half turn (clips authored with the bowler at +z). Grip stays exact (0° error).
+
 ## 2026-12-06 — Correctness: the rendered world was mirrored; right-armers bowled round the wicket
 - `coords.ts`: the sim's +y (a right-hander's off side) is the bowler's LEFT (Wikipedia, "Off side"). The mapping is now a rotation, not a mirror. Every scene since M1 had been drawn mirror-imaged.
 - Bowlers now release over the wicket (ICC App. A 9): right-armers on the off side. They had been bowling round the wicket.

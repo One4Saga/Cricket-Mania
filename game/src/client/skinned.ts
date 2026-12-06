@@ -184,7 +184,12 @@ export class SkinnedBatter {
     for (const x of Object.values(this.batAct)) if (x) { x.play(); x.weight = 0; }
     this.batNode = this.root.getObjectByName('Bat') ?? null;
     if (this.batNode) this.batAxes = batLocalAxes(this.batNode);
-    const hands = (mk: Markers) => ({ stance: fromBlender(mk.measures[0]!.hands), contact: fromBlender(mk.measures[Math.round(EV.contact * mk.fps)]!.hands) });
+    // The clips are authored with the bowler at +z and the off side at -x; in the game the bowler is at -z and a
+    // right-hander's off side at +x (coords.ts). A half turn about the vertical maps one onto the other and keeps him a
+    // real right-hander. (Without it - VIG r1/r2 - he faced his own stumps.)
+    this.root.rotation.y = Math.PI;
+    const turn = (v: THREE.Vector3) => v.set(-v.x, v.y, -v.z);
+    const hands = (mk: Markers) => ({ stance: turn(fromBlender(mk.measures[0]!.hands)), contact: turn(fromBlender(mk.measures[Math.round(EV.contact * mk.fps)]!.hands)) });
     this.handsAt = { defence: hands(a.batterMk), drive: hands(a.driveMk), backdef: hands(a.backdefMk) };
     this.root.traverse(o => { if ((o as THREE.Bone).isBone) this.bones[o.name] = o as THREE.Bone; });
     scene.add(this.root);

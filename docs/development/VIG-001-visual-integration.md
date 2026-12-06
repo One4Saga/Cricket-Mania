@@ -123,3 +123,19 @@ Notes:
   - The next experiment is LOD0 only within about 12 m, plus a cheaper shadow caster (LOD2 in the shadow pass).
 - **File size grew:** the batter's game file is 2.0 MB, up from 1.5 MB, because Blender exports vertex colours as floats. Packing them as bytes is a cheap follow-up.
 - Still software-rendered. Only an N150 run counts.
+
+
+## r3 (2026-12-06): batter faces the bowler; world no longer mirrored
+
+- **Root cause** of "the batter faces his own stumps": `coords.ts` mirrored the whole world (see M5-notes, correctness fix). The skinned clips were authored correctly as a right-hander.
+- **Fix:**
+  - the M5 world-mapping fix is merged in;
+  - the skinned batter root is given a half turn about the vertical, and the clip hand anchors are turned with it.
+- **Probe results (software renderer, not hardware):**
+  - front foot (left) at z 17.28 and back foot at z 18.31, striker's stumps at 18.9, so the front foot is nearer the bowler;
+  - both feet on the leg side of the stump line;
+  - arm IK error < 1e-5 m; grip error 0° per frame.
+- **Bowler:**
+  - no change needed: right shoulder at the bowler's right (−x);
+  - a right-armer releases at x +0.2 (the off side) with the stumps to his right, i.e. over the wicket per ICC App. A 9;
+  - left-armers are mirrored.
