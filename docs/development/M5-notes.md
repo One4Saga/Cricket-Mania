@@ -98,6 +98,50 @@ Old CM-SIM-0.3 records still reconstruct their scores, but they are no longer ph
       - This goes to the shot-family work: each family gets its own swing plane and hand path.
     - **Not modelled:** spin imparted by the bat, bat flex, per-batter strength and bat mass, pitch roughness. The venue is a circle.
 
+## Slice 4: six-hitting mechanics and situational aggression — CM-SIM-0.5 (D-025, D-026; RES-003)
+
+Old 0.4 records reconstruct their scores but are not physics-replayable.
+
+**Loft intent** (RES-003 §3.1):
+- `ShotInput.loftDeg`: the face angle planned at contact, within each family's `loftRange`. Drive: −4 to 14°. Lofted drive: 14 to 34°.
+- Players set it with **Q/E** (low 18°, medium 26°, high 32°), shown in the HUD. The computer batter chooses it from the situation.
+- Timing then varies the loft *around* the intent instead of deciding it.
+
+**Hands drive through the line** (RES-003 §3.2):
+- `ShotFamily.handDrive`: hands translate toward the bowler during the swing, centred on contact. 0.40 m for the lofted drive, 0.25 m for the drive. The value is PROVISIONAL (no hand-speed source).
+- The lofted drive is recalibrated to T 0.18 s.
+- Bat-tip speed is about 26 m/s at contact, and exit speed about 34 m/s off a 22 m/s ball. Both are within 1 SD of SRC-065 (tip 28.4 ± 2.5; launch 33.5 ± 2.6 m/s off ~25 m/s).
+
+**Set-back along the swing direction:**
+- The loft set-back and the hand drive now follow the angled swing, not just the pitch.
+- Before this fix an angled loft (aim ±25°) met the ball 7.6 cm off centre, beyond the 5.4 cm half-width, so it edged. Now it meets about 2 cm from centre. This was the main cause of the "angled lofts miss when slightly early" result in slice 3.
+
+**Situational computer-batter aggression** (D-026). Same mechanics as players; public information only:
+- final overs (≤ 18 balls) raise urgency;
+- a deep tail with overs left lowers it;
+- lofts become attractive with an empty deep in the chosen arc and are aimed at gaps between *deep* fielders;
+- loft intent is high (32°) into an empty deep or at high aggression, and 24° otherwise;
+- a skilled attacking batter goes over the top against spin on a good length.
+
+**Diagnostics** (OBSERVED in simulation; `outcomes-CM-SIM-0.5.md`). Lofted drive at the family default intent, all deliveries:
+
+| Timing | Six 0.4 → 0.5 | Four 0.4 → 0.5 | Missed/bowled 0.4 → 0.5 |
+|---|---|---|---|
+| −15 ms | 0 → 0% | 34 → 45% | 40 → 15% |
+| −8 ms | 10 → 13% | 50 → 56% | 40 → 0.2% |
+| 0 | 30 → 52% | 30 → 48% | 0.6 → 0% |
+| +8 ms | 0 → 10% | 63 → 90% | 0 → 0% |
+| +15 ms | 0 → 0% | 85 → 100% | 0 → 0% |
+
+- With a chosen intent (unit test and RES-003 sweep), a loft against pace clears the rope from 8 ms early to 8 ms late.
+- **Spin:** boundaries, but still no sixes. Exit about 32 m/s off a 15 m/s ball carries at most about 70 m at the best launch.
+  - This is expected: the slog sweep and advancing down the pitch (shot families) are what make the ball hittable for six off spin. A power value would be wrong (D-025).
+- **Computer batter:** 900 balls with real fields, 60/30/12 balls left and 0/4/8 down.
+  - 120 lofts, 16 sixes and 37 lofts missed or bowled. Power hitting carries risk.
+  - Lofts by balls left: 18 / 34 / 68. Fewest lofts (21) against the defensive field.
+  - The pro scores 0.83 runs a ball, club 0.63, tailender 0.57.
+  - **Open:** the tailender lofts nearly as often as the pro (39 vs 48). Batting styles and capabilities are the next AI step.
+
 ## Open
 - **Footwork depth (BAT-001):** body position, balance, weight transfer and reach are still to come. So are shot-specific movements, a distinct controlled loft and power hit, and cross-bat strokes with their own contact geometry.
 - **Still to build in M5:** a pull, cut and sweep shot set (with cross-bat contact geometry), bowling variations (seam/wrist, crease position), player attributes, a tactical AI captain, and balance.

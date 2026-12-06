@@ -16,6 +16,8 @@ import { GEOMETRY as G, PITCHES, type PitchProfile } from '../src/sim/params';
 import { BAT, SHOTS, bladePoint, frameAt, handsHeightFor, idealSwingStart, contactXFor, type Foot, type ShotId, type ShotInput } from '../src/sim/bat';
 import { resolveBall, terminalTime, type Resolution, type VenueGeometry } from '../src/sim/adjudicate';
 import { PROFILES, playBall, shotInputOf, type Situation } from '../src/sim/batterAI';
+import { FIELD_PRESETS, TRAITS, layoutField } from '../src/sim/field';
+const FIELD_NAMES = Object.keys(FIELD_PRESETS);
 import { mulberry32 } from '../src/sim/rng';
 import { SIM_VERSION } from '../src/sim/match';
 
@@ -95,9 +97,12 @@ it('outcome distributions', () => {
       const id = ids[Math.floor(rng() * ids.length)]!, spin = DELIVERIES[id]!.spinRev > 0;
       const L = spin ? 1.5 + rng() * 5 : 1.5 + rng() * 8, line = -0.25 + rng() * 0.6;
       const tr = delivered(id, L, line);
-      const d = playBall(tr, id, prof, { recent: [] }, { ...sit, runsNeeded: i % 2 ? 90 : null }, rng);
+      // a real field and match phase (the game passes both): presets rotate; 60 / 30 / 12 balls left; 0 / 4 / 8 down
+      const preset = FIELD_NAMES[i % FIELD_NAMES.length]!, ballsLeft = [60, 30, 12][Math.floor(i / 3) % 3]!, wk = [0, 4, 8][Math.floor(i / 9) % 3]!;
+      const field = layoutField(preset, 10, 4, () => TRAITS.regular).map(f => f.home);
+      const d = playBall(tr, id, prof, { recent: [] }, { ...sit, ballsLeft, wicketsDown: wk, ballsBowled: 60 - ballsLeft, runsNeeded: i % 2 ? Math.round(ballsLeft * 1.5) : null, field }, rng);
       const si = shotInputOf(d);
-      B.push({ layer: 'B', profile: pname, delivery: id, length: +L.toFixed(2), line: +line.toFixed(2), shot: d.shot ?? 'none', foot: d.foot, ...measure(resolveBall(tr, si), si) });
+      B.push({ layer: 'B', profile: pname, field: preset, ballsLeft, wicketsDown: wk, delivery: id, length: +L.toFixed(2), line: +line.toFixed(2), shot: d.shot ?? 'none', foot: d.foot, ...measure(resolveBall(tr, si), si) });
     }
   }
   // ---------- Layer C ----------
@@ -148,8 +153,12 @@ ${tb(A.filter(r => r.shot === 'drive'), 'aim')}
 ### By line error at near-ideal timing
 ${tb(A.filter(r => r.aim === 0 && Math.abs(r.timingMs as number) <= 15), 'lineErr')}
 
-## B. Computer batter by capability — ${B.length} balls (seeded, mixed deliveries, half chasing 90)
+## B. Computer batter by capability — ${B.length} balls (seeded, mixed deliveries; field presets ${FIELD_NAMES.join('/')}; 60/30/12 balls left; 0/4/8 down; half chasing 9 an over)
 ${tb(B, 'profile')}
+### By balls left (match phase)
+${tb(B, 'ballsLeft')}
+### By field preset
+${tb(B, 'field')}
 ### By shot chosen
 ${tb(B, 'shot')}
 

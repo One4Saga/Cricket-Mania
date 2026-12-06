@@ -324,6 +324,8 @@ window.addEventListener('keydown', e => {
   if (e.code === 'KeyF') g.shot('defend', e.timeStamp);
   if (g instanceof BattingMode && (e.code === 'KeyW' || e.code === 'ArrowUp')) g.setFoot('front', e.timeStamp);
   if (g instanceof BattingMode && (e.code === 'KeyS' || e.code === 'ArrowDown')) g.setFoot('back', e.timeStamp);
+  if (g instanceof BattingMode && e.code === 'KeyQ') g.setLoft(-1);
+  if (g instanceof BattingMode && e.code === 'KeyE') g.setLoft(1);
   if (e.code === 'KeyB') g.cycleBowler();
   if (e.code === 'KeyG') g.cycleField();
   if (e.code === 'KeyR') g.runCall('run', e.timeStamp);
