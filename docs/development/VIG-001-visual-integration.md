@@ -139,3 +139,42 @@ Notes:
   - no change needed: right shoulder at the bowler's right (−x);
   - a right-armer releases at x +0.2 (the off side) with the stumps to his right, i.e. over the wicket per ICC App. A 9;
   - left-armers are mirrored.
+
+
+## r4 (2026-12-06): the batter's grip
+
+**What was wrong** (Founder: "improve how the batter grips the bat"). The per-frame grip match from r2 was exact, but the authored grip it copied was not a cricket grip:
+- both wrists sat behind the handle, so the hands did not oppose each other;
+- only the wrist-to-knuckle direction was set, so the roll of the hand (which way the fingers close) was left free;
+- seen from the bowler, the top glove sat flat in front of the handle with its fingers not round it.
+
+**The grip model now** (`animate_batting.py`; sources SRC-071, SRC-072):
+- Hands close together near the top of the handle (unchanged: hand centres 3.5 cm above and 5.5 cm below the hands point).
+- Each hand gets a full frame:
+  - the knuckle line runs down the handle, index uppermost;
+  - the palm faces the handle axis;
+  - the handle axis passes through the centre of the middle finger's curl, measured from the rig, so the fingers close round it.
+- The hands hold the handle from opposite sides (PROPOSAL, following from SRC-071's aligned V's):
+  - the top hand's back faces the face side, turned 45° toward the outside edge, which puts the V midway between the splice and the edge;
+  - the bottom hand comes from the back.
+- The handle crosses the palm diagonally: 30° top hand, 15° bottom hand (PROPOSAL, chosen by the wrist-bend sweep below).
+- **Elbows:** each elbow is placed on its reachable circle where the forearm points most nearly into the hand (70%), blended with the authored hint (30%: high front elbow).
+  - Before this the hand target lay 75–150° from the forearm.
+
+**Measurements** (Blender, every frame; wrist bend = angle between forearm and hand, rest 5°):
+
+| Clip | Wrist-target error | Handle off finger-curl centre | Max wrist bend L / R |
+|---|---|---|---|
+| forward defence | 0.0 mm | 0.0 mm | 41° / 69° |
+| straight drive | 0.0 mm | 0.0 mm | 74° / 97° (follow-through, frames 72–78; 38° / 68° at contact) |
+| back-foot defence | 0.1 mm | 0.0 mm | 44° / 69° |
+
+Sweep (defence; V 30/45/60°, diagonal 0/15/30°, elbow weight 0.7/1.0): the top hand's bend is lowest at a 30° diagonal, the bottom hand's at 15°. The V angle matters less.
+
+**Runtime** (`skinned.ts`): the arm IK no longer uses fixed grip offsets.
+- Each frame, each wrist's position is taken in the clip bat's frame and carried onto the drawn bat. The wrist orientation is carried the same way (r2).
+- The clips' grip therefore comes through exactly, whatever it is. In play: IK residual about 1e-6 m and grip error under 0.1°.
+
+**Open:**
+- The drive's follow-through peaks at about 97° of combined bottom-wrist bend. Real follow-throughs often loosen the bottom hand; a bottom-hand release is a candidate refinement.
+- The thumbs keep the r1 curl.

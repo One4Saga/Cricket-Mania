@@ -152,7 +152,7 @@ function batLocalAxes(node: THREE.Object3D): { toe: THREE.Vector3; back: THREE.V
   // so the back is the opposite side. The first version had this inverted (gloves turned ~180 deg on the handle).
   return { toe, back: unit(T, mean > mid ? -1 : 1) };
 }
-const GRIP_TOP = 0.035, GRIP_BOTTOM = -0.055, PALM_OFF = 0.045;   // as authored (animate_batting.py)
+const GRIP_TOP = 0.035, GRIP_BOTTOM = -0.055, PALM_OFF = 0.045;   // fallback only (no clip bat): the r1-r3 fixed grip offsets
 type ClipName = 'defence' | 'drive' | 'backdef';
 const EV = { trigger: 0.55, backlift: 0.80, contact: 1.08, end: 2.0 };   // clip seconds (both clips share them)
 
@@ -232,9 +232,13 @@ export class SkinnedBatter {
     // The authored grip, relative to the authored bat: each wrist's world orientation and the clip bat's frame, before IK.
     const qWrist = { L: this.bone('wrist.L').getWorldQuaternion(new THREE.Quaternion()), R: this.bone('wrist.R').getWorldQuaternion(new THREE.Quaternion()) };
     let clipBasis: THREE.Matrix4 | null = null;
-    if (this.batNode && this.batAxes) {
+    // and each wrist's position in the clip bat's frame (the authored grip's hand placement, r4: no fixed offsets)
+    const wristLocal: { L: THREE.Vector3; R: THREE.Vector3 } | null = this.batNode && this.batAxes ? { L: new THREE.Vector3(), R: new THREE.Vector3() } : null;
+    if (this.batNode && this.batAxes && wristLocal) {
       const q = this.batNode.getWorldQuaternion(new THREE.Quaternion());
       clipBasis = basis(this.batAxes.toe.clone().applyQuaternion(q), this.batAxes.back.clone().applyQuaternion(q));
+      const Hc0 = this.batNode.getWorldPosition(new THREE.Vector3()), inv = clipBasis.clone().transpose();
+      for (const side of ['L', 'R'] as const) this.bone(`wrist.${side}`).getWorldPosition(wristLocal[side]).sub(Hc0).applyMatrix4(inv);
     }
     // the drawn bat: clip bat blended into the authoritative bat
     let H = toThree(f.H), up = toThree([-f.b[0], -f.b[1], -f.b[2]]).normalize(), back = toThree([-f.n0[0], -f.n0[1], -f.n0[2]]).normalize();
@@ -253,8 +257,12 @@ export class SkinnedBatter {
       this.batNode.visible = true; this.batNode.updateMatrixWorld(true);
     } else if (this.batNode) this.batNode.visible = false;
     // arms onto the drawn bat
-    this.ikErr.L = this.solveArm('L', H.clone().addScaledVector(up, GRIP_TOP).addScaledVector(back, PALM_OFF));
-    this.ikErr.R = this.solveArm('R', H.clone().addScaledVector(up, GRIP_BOTTOM).addScaledVector(back, PALM_OFF));
+    const drawnBasis = basis(up.clone().negate(), back);
+    for (const side of ['L', 'R'] as const) {
+      const T = wristLocal ? wristLocal[side].clone().applyMatrix4(drawnBasis).add(H)
+        : H.clone().addScaledVector(up, side === 'L' ? GRIP_TOP : GRIP_BOTTOM).addScaledVector(back, PALM_OFF);   // no clip bat
+      this.ikErr[side] = this.solveArm(side, T);
+    }
     // Grip: turn each wrist so the glove holds the REAL bat exactly as it held the authored bat (the rotation taking the
     // authored bat's frame to the real bat's frame, applied to the authored wrist). Without this the wrists kept the
     // clip's orientation relative to the forearm, and the gloves sat crooked whenever the real bat was angled differently.

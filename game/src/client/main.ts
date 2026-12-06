@@ -356,4 +356,4 @@ if (quick === 'bat' || quick === 'bowl') {
   pendingSetup = { human: 'kites', opponent: 'rams', overs: Number(params.get('overs') ?? 1) || 1 };
   tossResult = { coin: 'heads', humanWon: true, choice: quick, humanBatsFirst: quick === 'bat' }; startMatch();
 }
-if (params.has('debug')) (window as unknown as { __cm: unknown }).__cm = { get game() { return game(); }, get session() { return session; }, settings, renderer, perfStats, setPaused, show };
+if (params.has('debug')) (window as unknown as { __cm: unknown }).__cm = { get game() { return game(); }, get session() { return session; }, settings, renderer, camera, perfStats, setPaused, show };

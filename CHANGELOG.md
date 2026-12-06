@@ -2,6 +2,11 @@
 
 All notable changes to Cricket Mania are recorded here. Dates are UTC+2 (Gaborone).
 
+## 2026-12-06 — VIG-001 r4: a real two-handed cricket grip
+- Batting clips: hands oppose round the handle, V's between the splice and the outside edge (SRC-071, SRC-072). Fingers close round the handle (axis through the finger-curl centre). Diagonal grip. Elbows placed so the forearms point into the hands (wrist bend at most 41–74° except the drive's follow-through).
+- Runtime arm IK follows the clip's grip in the bat's frame (no fixed offsets). Game LODs, animation files and markers regenerated.
+- Source registry: SRC-071, SRC-072.
+
 ## 2026-12-06 — VIG-001 r3: skinned batter faces the bowler
 - Merged the world-mapping fix; the skinned batter is turned a half turn (clips authored with the bowler at +z). Grip stays exact (0° error).
 
